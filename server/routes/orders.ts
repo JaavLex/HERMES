@@ -124,7 +124,7 @@ router.post('/', async (req, res) => {
 			entityId: order.id,
 			entityName: `Order for ${platoon}/${company}`,
 			description: `Created order for ${personInChargeRank} ${personInChargeName} (${platoon}/${company})`,
-			details: { platoon, company, personInChargeName, itemCount: items.length }
+			details: { platoon, company, personInChargeName, itemCount: items.length },
 		});
 
 		res.status(201).json(order);
@@ -152,7 +152,7 @@ router.patch('/:id/status', async (req, res) => {
 			entityId: id,
 			entityName: `Order for ${order.platoon}/${order.company}`,
 			description: `Order status changed to ${status}`,
-			details: { status }
+			details: { status },
 		});
 
 		res.json(order);

@@ -420,8 +420,12 @@ select:focus {
 
 /* Spinning animation for sync button */
 @keyframes spin {
-	from { transform: rotate(0deg); }
-	to { transform: rotate(360deg); }
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .spinning {
@@ -590,7 +594,7 @@ select:focus {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	background: rgba(255,255,255,0.15);
+	background: rgba(255, 255, 255, 0.15);
 	padding: 4px 12px;
 	border-radius: 4px;
 	font-size: 0.85rem;
@@ -641,13 +645,13 @@ select:focus {
 	padding: 12px 14px;
 	background: white;
 	border-radius: 8px;
-	box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 	cursor: pointer;
 	transition: all 0.15s;
 }
 
 .dash-metric:hover {
-	box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 	transform: translateY(-1px);
 }
 
@@ -721,7 +725,7 @@ select:focus {
 .dash-card {
 	background: white;
 	border-radius: 8px;
-	box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
@@ -730,7 +734,7 @@ select:focus {
 }
 
 .dash-card:hover {
-	box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .dash-card-header {
@@ -998,7 +1002,8 @@ select:focus {
 	white-space: nowrap;
 }
 
-.dash-ammo-more, .dash-ammo-empty {
+.dash-ammo-more,
+.dash-ammo-empty {
 	font-size: 0.7rem;
 	color: var(--text-secondary);
 	text-align: center;
@@ -1145,14 +1150,14 @@ select:focus {
 	border-radius: 6px;
 	font-size: 0.8rem;
 	font-weight: 500;
-	box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 	cursor: pointer;
 	transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
 .dash-status-item:hover {
 	transform: translateY(-1px);
-	box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
 .dash-status-item.ok {
@@ -1365,13 +1370,13 @@ select:focus {
 	}
 
 	.cal-event-link {
-		border: 1px solid rgba(255,255,255,0.5) !important;
+		border: 1px solid rgba(255, 255, 255, 0.5) !important;
 		font-size: 7pt !important;
 		padding: 1px 4px !important;
 	}
 
 	.cal-priority-badge {
-		background: rgba(0,0,0,0.3) !important;
+		background: rgba(0, 0, 0, 0.3) !important;
 		font-size: 7pt !important;
 		padding: 1px 4px !important;
 	}
@@ -2521,7 +2526,7 @@ textarea::-moz-placeholder {
 	margin-top: 4px;
 	/* Custom scrollbar for the links section */
 	scrollbar-width: thin;
-	scrollbar-color: rgba(255,255,255,0.3) transparent;
+	scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
 }
 
 .cal-event-links-wrapper::-webkit-scrollbar {
@@ -2533,12 +2538,12 @@ textarea::-moz-placeholder {
 }
 
 .cal-event-links-wrapper::-webkit-scrollbar-thumb {
-	background: rgba(255,255,255,0.3);
+	background: rgba(255, 255, 255, 0.3);
 	border-radius: 2px;
 }
 
 .cal-event-links-wrapper::-webkit-scrollbar-thumb:hover {
-	background: rgba(255,255,255,0.5);
+	background: rgba(255, 255, 255, 0.5);
 }
 
 .cal-event-header {
@@ -4894,8 +4899,12 @@ textarea::-moz-placeholder {
 }
 
 @keyframes spin {
-	from { transform: rotate(0deg); }
-	to { transform: rotate(360deg); }
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .route-gen-logs {

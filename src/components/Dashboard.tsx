@@ -88,7 +88,10 @@ interface EARL {
 }
 
 // Reverse geocode to get city name from coordinates
-async function getCityFromCoordinates(lat: number, lng: number): Promise<string | null> {
+async function getCityFromCoordinates(
+	lat: number,
+	lng: number
+): Promise<string | null> {
 	try {
 		const response = await fetch(
 			`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`,
@@ -97,7 +100,13 @@ async function getCityFromCoordinates(lat: number, lng: number): Promise<string 
 		if (!response.ok) return null;
 		const data = await response.json();
 		const address = data.address;
-		return address?.city || address?.town || address?.village || address?.municipality || null;
+		return (
+			address?.city ||
+			address?.town ||
+			address?.village ||
+			address?.municipality ||
+			null
+		);
 	} catch {
 		return null;
 	}
@@ -115,7 +124,11 @@ export default function Dashboard() {
 	const [areaName, setAreaName] = useState<string>('');
 	const [currentTime, setCurrentTime] = useState(new Date());
 	const [journalExists, setJournalExists] = useState<boolean>(false);
-	const [weather, setWeather] = useState<{ temp: number; condition: string; icon: string } | null>(null);
+	const [weather, setWeather] = useState<{
+		temp: number;
+		condition: string;
+		icon: string;
+	} | null>(null);
 
 	// Update time every minute
 	useEffect(() => {
@@ -128,7 +141,16 @@ export default function Dashboard() {
 		const fetchData = async () => {
 			try {
 				const today = format(new Date(), 'yyyy-MM-dd');
-				const [persRes, vehRes, trailRes, supRes, ordRes, calRes, pointsRes, journalRes] = await Promise.all([
+				const [
+					persRes,
+					vehRes,
+					trailRes,
+					supRes,
+					ordRes,
+					calRes,
+					pointsRes,
+					journalRes,
+				] = await Promise.all([
 					fetch('/api/personnel').catch(() => null),
 					fetch('/api/vehicles').catch(() => null),
 					fetch('/api/trailers').catch(() => null),
@@ -146,9 +168,11 @@ export default function Dashboard() {
 				if (ordRes?.ok) setOrders(await ordRes.json());
 				if (calRes?.ok) {
 					const events = await calRes.json();
-					setTodayEvents(events.sort((a: CalendarEvent, b: CalendarEvent) => 
-						a.startTime.localeCompare(b.startTime)
-					));
+					setTodayEvents(
+						events.sort((a: CalendarEvent, b: CalendarEvent) =>
+							a.startTime.localeCompare(b.startTime)
+						)
+					);
 				}
 				if (pointsRes?.ok) {
 					const points = await pointsRes.json();
@@ -157,7 +181,7 @@ export default function Dashboard() {
 						setEarl(earlPoint);
 						const city = await getCityFromCoordinates(earlPoint.lat, earlPoint.lng);
 						setAreaName(city || earlPoint.name);
-						
+
 						// Fetch weather using EARL coordinates
 						try {
 							const weatherRes = await fetch(
@@ -170,16 +194,37 @@ export default function Dashboard() {
 								// Map WMO weather codes to conditions
 								let condition = 'Clear';
 								let icon = 'sun';
-								if (code === 0) { condition = 'Clear'; icon = 'sun'; }
-								else if (code <= 3) { condition = 'Partly Cloudy'; icon = 'cloud-sun'; }
-								else if (code <= 49) { condition = 'Foggy'; icon = 'fog'; }
-								else if (code <= 59) { condition = 'Drizzle'; icon = 'rain'; }
-								else if (code <= 69) { condition = 'Rain'; icon = 'rain'; }
-								else if (code <= 79) { condition = 'Snow'; icon = 'snow'; }
-								else if (code <= 84) { condition = 'Rain Showers'; icon = 'rain'; }
-								else if (code <= 86) { condition = 'Snow Showers'; icon = 'snow'; }
-								else if (code <= 99) { condition = 'Thunderstorm'; icon = 'lightning'; }
-								else { condition = 'Cloudy'; icon = 'cloud'; }
+								if (code === 0) {
+									condition = 'Clear';
+									icon = 'sun';
+								} else if (code <= 3) {
+									condition = 'Partly Cloudy';
+									icon = 'cloud-sun';
+								} else if (code <= 49) {
+									condition = 'Foggy';
+									icon = 'fog';
+								} else if (code <= 59) {
+									condition = 'Drizzle';
+									icon = 'rain';
+								} else if (code <= 69) {
+									condition = 'Rain';
+									icon = 'rain';
+								} else if (code <= 79) {
+									condition = 'Snow';
+									icon = 'snow';
+								} else if (code <= 84) {
+									condition = 'Rain Showers';
+									icon = 'rain';
+								} else if (code <= 86) {
+									condition = 'Snow Showers';
+									icon = 'snow';
+								} else if (code <= 99) {
+									condition = 'Thunderstorm';
+									icon = 'lightning';
+								} else {
+									condition = 'Cloudy';
+									icon = 'cloud';
+								}
 								setWeather({ temp, condition, icon });
 							} else {
 								setWeather(null);
@@ -209,42 +254,60 @@ export default function Dashboard() {
 
 	// Computed stats
 	const presentPersonnel = personnel.filter(p => p.presence).length;
-	const availablePersonnel = personnel.filter(p => p.presence && p.readiness === 'AVAILABLE').length;
-	const busyPersonnel = personnel.filter(p => p.presence && p.readiness === 'BUSY').length;
+	const availablePersonnel = personnel.filter(
+		p => p.presence && p.readiness === 'AVAILABLE'
+	).length;
+	const busyPersonnel = personnel.filter(
+		p => p.presence && p.readiness === 'BUSY'
+	).length;
 
 	// Vehicle availability: functional and not assigned to anyone
 	const isVehicleAvailable = (v: Vehicle) => !v.assignedToId && !v.customDriverName;
 	const operationalVehicles = vehicles.filter(v => v.isFunctional).length;
-	const availableVehicles = vehicles.filter(v => v.isFunctional && isVehicleAvailable(v)).length;
-	
+	const availableVehicles = vehicles.filter(
+		v => v.isFunctional && isVehicleAvailable(v)
+	).length;
+
 	// Trailer availability: functional and not assigned to anyone
 	const isTrailerAvailable = (t: Trailer) => !t.assignedToId && !t.customDriverName;
 	const operationalTrailers = trailers.filter(t => t.isFunctional).length;
-	const availableTrailers = trailers.filter(t => t.isFunctional && isTrailerAvailable(t)).length;
+	const availableTrailers = trailers.filter(
+		t => t.isFunctional && isTrailerAvailable(t)
+	).length;
 
 	// Fleet fuel
 	const totalVehCapacity = vehicles.reduce((s, v) => s + (v.fuelCapacity || 0), 0);
 	const totalVehFuel = vehicles.reduce((s, v) => s + (v.currentFuel || 0), 0);
-	const fleetFuelPct = totalVehCapacity > 0 ? Math.round((totalVehFuel / totalVehCapacity) * 100) : 0;
+	const fleetFuelPct =
+		totalVehCapacity > 0 ? Math.round((totalVehFuel / totalVehCapacity) * 100) : 0;
 
 	// Tanker fuel
-	const fuelTankers = trailers.filter(t => t.trailerType === 'FUEL_TANKER' && t.isFunctional);
+	const fuelTankers = trailers.filter(
+		t => t.trailerType === 'FUEL_TANKER' && t.isFunctional
+	);
 	const tankerCapacity = fuelTankers.reduce((s, t) => s + (t.fuelCapacity || 0), 0);
 	const tankerFuel = fuelTankers.reduce((s, t) => s + (t.currentFuel || 0), 0);
-	const tankerPct = tankerCapacity > 0 ? Math.round((tankerFuel / tankerCapacity) * 100) : 0;
+	const tankerPct =
+		tankerCapacity > 0 ? Math.round((tankerFuel / tankerCapacity) * 100) : 0;
 
 	// Supplies - low stock count
-	const lowStockCount = supplies.filter(s => s.minLevel && s.quantity < s.minLevel).length;
+	const lowStockCount = supplies.filter(
+		s => s.minLevel && s.quantity < s.minLevel
+	).length;
 
 	// Ammo (Class V) summary
 	const ammoSupplies = supplies.filter(s => s.natoClass === 'CLASS_V');
-	const ammoLowStock = ammoSupplies.filter(s => s.minLevel && s.quantity < s.minLevel).length;
+	const ammoLowStock = ammoSupplies.filter(
+		s => s.minLevel && s.quantity < s.minLevel
+	).length;
 
 	// Transport status color calculation (based on unavailable percentage)
 	const getTransportStatusColor = () => {
 		const totalTransport = vehicles.length + trailers.length;
 		if (totalTransport === 0) return 'ok';
-		const unavailable = vehicles.filter(v => !v.isFunctional).length + trailers.filter(t => !t.isFunctional).length;
+		const unavailable =
+			vehicles.filter(v => !v.isFunctional).length +
+			trailers.filter(t => !t.isFunctional).length;
 		const unavailablePct = (unavailable / totalTransport) * 100;
 		if (unavailablePct >= 80) return 'error';
 		if (unavailablePct >= 60) return 'critical';
@@ -258,12 +321,19 @@ export default function Dashboard() {
 	const deliveredOrders = orders.filter(o => o.status === 'DELIVERED').length;
 
 	// Events - filter to only mission-relevant types
-	const missionEvents = todayEvents.filter(e => 
-		e.isPriorityMission || e.eventType === 'SUPPLY_MISSION' || e.eventType === 'TRANSPORT'
+	const missionEvents = todayEvents.filter(
+		e =>
+			e.isPriorityMission ||
+			e.eventType === 'SUPPLY_MISSION' ||
+			e.eventType === 'TRANSPORT'
 	);
 	const priorityEvents = missionEvents.filter(e => e.isPriorityMission);
-	const supplyEvents = missionEvents.filter(e => e.eventType === 'SUPPLY_MISSION' && !e.isPriorityMission);
-	const transportEvents = missionEvents.filter(e => e.eventType === 'TRANSPORT' && !e.isPriorityMission);
+	const supplyEvents = missionEvents.filter(
+		e => e.eventType === 'SUPPLY_MISSION' && !e.isPriorityMission
+	);
+	const transportEvents = missionEvents.filter(
+		e => e.eventType === 'TRANSPORT' && !e.isPriorityMission
+	);
 	const activeEvents = missionEvents.filter(e => {
 		const now = format(currentTime, 'HH:mm');
 		return e.startTime <= now && (!e.endTime || e.endTime >= now);
@@ -277,7 +347,8 @@ export default function Dashboard() {
 		return '';
 	};
 
-	const getFuelColor = (pct: number) => pct > 50 ? '#27ae60' : pct > 25 ? '#f39c12' : '#e74c3c';
+	const getFuelColor = (pct: number) =>
+		pct > 50 ? '#27ae60' : pct > 25 ? '#f39c12' : '#e74c3c';
 
 	return (
 		<div className="dashboard-monitor">
@@ -311,7 +382,9 @@ export default function Dashboard() {
 							<Users size={20} />
 						</div>
 						<div className="dash-metric-content">
-							<div className="dash-metric-value">{presentPersonnel}/{personnel.length}</div>
+							<div className="dash-metric-value">
+								{presentPersonnel}/{personnel.length}
+							</div>
 							<div className="dash-metric-label">Personnel Present</div>
 							<div className="dash-metric-sub">
 								<span className="available">{availablePersonnel} available</span>
@@ -326,7 +399,9 @@ export default function Dashboard() {
 							<Truck size={20} />
 						</div>
 						<div className="dash-metric-content">
-							<div className="dash-metric-value">{operationalVehicles}/{vehicles.length}</div>
+							<div className="dash-metric-value">
+								{operationalVehicles}/{vehicles.length}
+							</div>
 							<div className="dash-metric-label">Vehicles Operational</div>
 							<div className="dash-metric-sub">
 								<span className="available">{availableVehicles} available</span>
@@ -340,7 +415,9 @@ export default function Dashboard() {
 							<Car size={20} />
 						</div>
 						<div className="dash-metric-content">
-							<div className="dash-metric-value">{operationalTrailers}/{trailers.length}</div>
+							<div className="dash-metric-value">
+								{operationalTrailers}/{trailers.length}
+							</div>
 							<div className="dash-metric-label">Trailers Operational</div>
 							<div className="dash-metric-sub">
 								<span className="available">{availableTrailers} available</span>
@@ -350,52 +427,89 @@ export default function Dashboard() {
 
 					{/* Fleet Fuel */}
 					<div className="dash-metric">
-						<div className="dash-metric-icon" style={{ background: getFuelColor(fleetFuelPct) }}>
+						<div
+							className="dash-metric-icon"
+							style={{ background: getFuelColor(fleetFuelPct) }}
+						>
 							<Fuel size={20} />
 						</div>
 						<div className="dash-metric-content">
-							<div className="dash-metric-value" style={{ color: getFuelColor(fleetFuelPct) }}>
+							<div
+								className="dash-metric-value"
+								style={{ color: getFuelColor(fleetFuelPct) }}
+							>
 								{fleetFuelPct}%
 							</div>
 							<div className="dash-metric-label">Fleet Fuel</div>
 							<div className="dash-fuel-bar">
-								<div style={{ width: `${fleetFuelPct}%`, background: getFuelColor(fleetFuelPct) }} />
+								<div
+									style={{
+										width: `${fleetFuelPct}%`,
+										background: getFuelColor(fleetFuelPct),
+									}}
+								/>
 							</div>
 						</div>
 					</div>
 
 					{/* Tanker Supply */}
 					<div className="dash-metric">
-						<div className="dash-metric-icon" style={{ background: getFuelColor(tankerPct) }}>
+						<div
+							className="dash-metric-icon"
+							style={{ background: getFuelColor(tankerPct) }}
+						>
 							<Droplets size={20} />
 						</div>
 						<div className="dash-metric-content">
-							<div className="dash-metric-value" style={{ color: getFuelColor(tankerPct) }}>
+							<div
+								className="dash-metric-value"
+								style={{ color: getFuelColor(tankerPct) }}
+							>
 								{tankerFuel.toLocaleString()}L
 							</div>
 							<div className="dash-metric-label">Fuel Supply ({tankerPct}%)</div>
 							<div className="dash-fuel-bar">
-								<div style={{ width: `${tankerPct}%`, background: getFuelColor(tankerPct) }} />
+								<div
+									style={{
+										width: `${tankerPct}%`,
+										background: getFuelColor(tankerPct),
+									}}
+								/>
 							</div>
 						</div>
 					</div>
 
 					{/* Ammunition (Class V) */}
-					<div className="dash-metric dash-metric-ammo" onClick={() => navigate('/supplies')}>
-						<div className="dash-metric-icon" style={{ background: ammoLowStock > 0 ? '#e74c3c' : '#27ae60' }}>
+					<div
+						className="dash-metric dash-metric-ammo"
+						onClick={() => navigate('/supplies')}
+					>
+						<div
+							className="dash-metric-icon"
+							style={{ background: ammoLowStock > 0 ? '#e74c3c' : '#27ae60' }}
+						>
 							<Target size={20} />
 						</div>
 						<div className="dash-metric-content">
 							<div className="dash-metric-label">Ammunition (Class V)</div>
 							<div className="dash-ammo-list">
 								{ammoSupplies.slice(0, 3).map(a => (
-									<div key={a.id} className={`dash-ammo-item ${a.minLevel && a.quantity < a.minLevel ? 'low' : ''}`}>
+									<div
+										key={a.id}
+										className={`dash-ammo-item ${
+											a.minLevel && a.quantity < a.minLevel ? 'low' : ''
+										}`}
+									>
 										<span className="ammo-name">{a.name}</span>
-										<span className="ammo-qty">{a.quantity.toLocaleString()} {a.unit}</span>
+										<span className="ammo-qty">
+											{a.quantity.toLocaleString()} {a.unit}
+										</span>
 									</div>
 								))}
 								{ammoSupplies.length > 3 && (
-									<div className="dash-ammo-more">+{ammoSupplies.length - 3} more</div>
+									<div className="dash-ammo-more">
+										+{ammoSupplies.length - 3} more
+									</div>
 								)}
 								{ammoSupplies.length === 0 && (
 									<div className="dash-ammo-empty">No ammo tracked</div>
@@ -408,7 +522,10 @@ export default function Dashboard() {
 				{/* Row 2: Details Grid */}
 				<div className="dash-section dash-details">
 					{/* Today's Missions */}
-					<div className="dash-card dash-events" onClick={() => navigate('/calendar')}>
+					<div
+						className="dash-card dash-events"
+						onClick={() => navigate('/calendar')}
+					>
 						<div className="dash-card-header">
 							<Calendar size={16} />
 							<span>Today's Missions</span>
@@ -442,7 +559,9 @@ export default function Dashboard() {
 									<div key={e.id} className={`dash-event-item ${getEventColor(e)}`}>
 										<span className="time">{e.startTime}</span>
 										<span className="title">{e.title}</span>
-										<span className="type-badge">{e.eventType.replace('_', ' ')}</span>
+										<span className="type-badge">
+											{e.eventType.replace('_', ' ')}
+										</span>
 									</div>
 								))}
 								{missionEvents.length > 5 && (
@@ -481,7 +600,10 @@ export default function Dashboard() {
 					</div>
 
 					{/* Supplies Inventory */}
-					<div className="dash-card dash-supplies" onClick={() => navigate('/supplies')}>
+					<div
+						className="dash-card dash-supplies"
+						onClick={() => navigate('/supplies')}
+					>
 						<div className="dash-card-header">
 							<Package size={16} />
 							<span>Supplies Inventory</span>
@@ -491,15 +613,30 @@ export default function Dashboard() {
 						</div>
 						<div className="dash-card-body">
 							<div className="dash-inventory-list">
-								{supplies.filter(s => s.natoClass !== 'CLASS_V').slice(0, 6).map(s => (
-									<div key={s.id} className={`dash-inventory-item ${s.minLevel && s.quantity < s.minLevel ? 'low' : ''}`}>
-										<span className="item-name">{s.name}</span>
-										<span className="item-qty">{s.quantity.toLocaleString()} {s.unit}</span>
-										{s.minLevel && s.quantity < s.minLevel && <AlertTriangle size={12} />}
-									</div>
-								))}
+								{supplies
+									.filter(s => s.natoClass !== 'CLASS_V')
+									.slice(0, 6)
+									.map(s => (
+										<div
+											key={s.id}
+											className={`dash-inventory-item ${
+												s.minLevel && s.quantity < s.minLevel ? 'low' : ''
+											}`}
+										>
+											<span className="item-name">{s.name}</span>
+											<span className="item-qty">
+												{s.quantity.toLocaleString()} {s.unit}
+											</span>
+											{s.minLevel && s.quantity < s.minLevel && (
+												<AlertTriangle size={12} />
+											)}
+										</div>
+									))}
 								{supplies.filter(s => s.natoClass !== 'CLASS_V').length > 6 && (
-									<div className="dash-more">+{supplies.filter(s => s.natoClass !== 'CLASS_V').length - 6} more items</div>
+									<div className="dash-more">
+										+{supplies.filter(s => s.natoClass !== 'CLASS_V').length - 6}{' '}
+										more items
+									</div>
 								)}
 								{supplies.filter(s => s.natoClass !== 'CLASS_V').length === 0 && (
 									<div className="dash-empty">No supplies tracked</div>
@@ -509,7 +646,10 @@ export default function Dashboard() {
 					</div>
 
 					{/* Transport Quick View */}
-					<div className={`dash-card dash-transport ${getTransportStatusColor()}`} onClick={() => navigate('/transport')}>
+					<div
+						className={`dash-card dash-transport ${getTransportStatusColor()}`}
+						onClick={() => navigate('/transport')}
+					>
 						<div className="dash-card-header">
 							<Navigation size={16} />
 							<span>Transport Status</span>
@@ -521,11 +661,25 @@ export default function Dashboard() {
 									{vehicles.slice(0, 6).map(v => (
 										<div
 											key={v.id}
-											className={`dash-status-dot ${v.isFunctional ? (isVehicleAvailable(v) ? 'available' : 'busy') : 'down'}`}
-											title={`${v.name}: ${v.isFunctional ? (isVehicleAvailable(v) ? 'Available' : 'In Use') : 'Not Operational'}`}
+											className={`dash-status-dot ${
+												v.isFunctional
+													? isVehicleAvailable(v)
+														? 'available'
+														: 'busy'
+													: 'down'
+											}`}
+											title={`${v.name}: ${
+												v.isFunctional
+													? isVehicleAvailable(v)
+														? 'Available'
+														: 'In Use'
+													: 'Not Operational'
+											}`}
 										/>
 									))}
-									{vehicles.length > 6 && <span className="more">+{vehicles.length - 6}</span>}
+									{vehicles.length > 6 && (
+										<span className="more">+{vehicles.length - 6}</span>
+									)}
 								</div>
 							</div>
 							<div className="dash-transport-row">
@@ -534,11 +688,25 @@ export default function Dashboard() {
 									{trailers.slice(0, 6).map(t => (
 										<div
 											key={t.id}
-											className={`dash-status-dot ${t.isFunctional ? (isTrailerAvailable(t) ? 'available' : 'busy') : 'down'}`}
-											title={`${t.name}: ${t.isFunctional ? (isTrailerAvailable(t) ? 'Available' : 'In Use') : 'Not Operational'}`}
+											className={`dash-status-dot ${
+												t.isFunctional
+													? isTrailerAvailable(t)
+														? 'available'
+														: 'busy'
+													: 'down'
+											}`}
+											title={`${t.name}: ${
+												t.isFunctional
+													? isTrailerAvailable(t)
+														? 'Available'
+														: 'In Use'
+													: 'Not Operational'
+											}`}
 										/>
 									))}
-									{trailers.length > 6 && <span className="more">+{trailers.length - 6}</span>}
+									{trailers.length > 6 && (
+										<span className="more">+{trailers.length - 6}</span>
+									)}
 								</div>
 							</div>
 						</div>
@@ -548,7 +716,10 @@ export default function Dashboard() {
 				{/* Row 3: Status Indicators */}
 				<div className="dash-section dash-status-row">
 					{/* Company Journal Status */}
-					<div className={`dash-status-item ${journalExists ? 'ok' : 'error'}`} onClick={() => navigate('/journal')}>
+					<div
+						className={`dash-status-item ${journalExists ? 'ok' : 'error'}`}
+						onClick={() => navigate('/journal')}
+					>
 						{journalExists ? <CheckCircle size={16} /> : <XCircle size={16} />}
 						<FileText size={16} />
 						<span>Company Journal</span>
@@ -564,10 +735,15 @@ export default function Dashboard() {
 							{weather.icon === 'fog' && <CloudFog size={16} />}
 							{weather.icon === 'lightning' && <CloudLightning size={16} />}
 							<Thermometer size={16} />
-							<span>{weather.condition} • {weather.temp}°C</span>
+							<span>
+								{weather.condition} • {weather.temp}°C
+							</span>
 						</div>
 					) : (
-						<div className={`dash-status-item ${earl ? 'warning' : 'error'}`} onClick={() => navigate('/map')}>
+						<div
+							className={`dash-status-item ${earl ? 'warning' : 'error'}`}
+							onClick={() => navigate('/map')}
+						>
 							<XCircle size={16} />
 							<Cloud size={16} />
 							<span>{earl ? 'Weather unavailable' : 'Set EARL for weather'}</span>
@@ -582,13 +758,17 @@ export default function Dashboard() {
 					{vehicles.filter(v => !v.isFunctional).length > 0 && (
 						<div className="dash-status-item error">
 							<XCircle size={16} />
-							<span>{vehicles.filter(v => !v.isFunctional).length} Vehicle(s) Down</span>
+							<span>
+								{vehicles.filter(v => !v.isFunctional).length} Vehicle(s) Down
+							</span>
 						</div>
 					)}
 					{trailers.filter(t => !t.isFunctional).length > 0 && (
 						<div className="dash-status-item error">
 							<XCircle size={16} />
-							<span>{trailers.filter(t => !t.isFunctional).length} Trailer(s) Down</span>
+							<span>
+								{trailers.filter(t => !t.isFunctional).length} Trailer(s) Down
+							</span>
 						</div>
 					)}
 				</div>

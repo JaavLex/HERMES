@@ -308,15 +308,15 @@ enum NATOSupplyClass {
 
 // Activity Log for tracking all system changes
 model ActivityLog {
-  id          String       @id @default(cuid())
-  module      LogModule    // Which part of the app
-  action      LogAction    // What type of action
-  entityType  String?      // e.g., "Vehicle", "Personnel", "Order"
-  entityId    String?      // ID of the affected entity
-  entityName  String?      // Human-readable name of entity
-  description String       // Full description of the action
-  details     String?      // JSON for extra data
-  timestamp   DateTime     @default(now())
+  id          String    @id @default(cuid())
+  module      LogModule // Which part of the app
+  action      LogAction // What type of action
+  entityType  String? // e.g., "Vehicle", "Personnel", "Order"
+  entityId    String? // ID of the affected entity
+  entityName  String? // Human-readable name of entity
+  description String // Full description of the action
+  details     String? // JSON for extra data
+  timestamp   DateTime  @default(now())
 }
 
 enum LogModule {

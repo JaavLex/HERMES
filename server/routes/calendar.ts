@@ -173,7 +173,7 @@ router.post('/', async (req, res) => {
 			entityId: event.id,
 			entityName: title,
 			description: `Created calendar event: ${title}`,
-			details: { eventType, date, isPriorityMission }
+			details: { eventType, date, isPriorityMission },
 		});
 
 		res.status(201).json({ ...event, linkedOrders });

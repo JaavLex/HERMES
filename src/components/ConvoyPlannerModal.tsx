@@ -745,37 +745,59 @@ export default function ConvoyPlannerModal({
 								backgroundColor: 'white',
 							}}
 						>
-							<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative' }}>
+							<div
+								style={{
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'space-between',
+									position: 'relative',
+								}}
+							>
 								{/* Progress line background */}
-								<div style={{
-									position: 'absolute',
-									top: '50%',
-									left: '10%',
-									right: '10%',
-									height: '3px',
-									backgroundColor: '#e5e7eb',
-									transform: 'translateY(-50%)',
-									zIndex: 0,
-								}} />
+								<div
+									style={{
+										position: 'absolute',
+										top: '50%',
+										left: '10%',
+										right: '10%',
+										height: '3px',
+										backgroundColor: '#e5e7eb',
+										transform: 'translateY(-50%)',
+										zIndex: 0,
+									}}
+								/>
 								{/* Progress line filled */}
-								<div style={{
-									position: 'absolute',
-									top: '50%',
-									left: '10%',
-									width: `${(['points', 'avoid', 'generate', 'review'].indexOf(planningStep) / 3) * 80}%`,
-									height: '3px',
-									backgroundColor: '#4b5320',
-									transform: 'translateY(-50%)',
-									zIndex: 1,
-									transition: 'width 0.3s ease',
-								}} />
-								
+								<div
+									style={{
+										position: 'absolute',
+										top: '50%',
+										left: '10%',
+										width: `${
+											(['points', 'avoid', 'generate', 'review'].indexOf(
+												planningStep
+											) /
+												3) *
+											80
+										}%`,
+										height: '3px',
+										backgroundColor: '#4b5320',
+										transform: 'translateY(-50%)',
+										zIndex: 1,
+										transition: 'width 0.3s ease',
+									}}
+								/>
+
 								{['points', 'avoid', 'generate', 'review'].map((step, idx) => {
-									const stepIndex = ['points', 'avoid', 'generate', 'review'].indexOf(planningStep);
+									const stepIndex = [
+										'points',
+										'avoid',
+										'generate',
+										'review',
+									].indexOf(planningStep);
 									const isCompleted = idx < stepIndex;
 									const isCurrent = step === planningStep;
 									const stepLabels = ['Points', 'Avoid', 'Generate', 'Review'];
-									
+
 									return (
 										<div
 											key={step}
@@ -797,10 +819,20 @@ export default function ConvoyPlannerModal({
 													justifyContent: 'center',
 													fontSize: '14px',
 													fontWeight: 'bold',
-													backgroundColor: isCurrent ? '#4b5320' : isCompleted ? '#4b5320' : 'white',
+													backgroundColor: isCurrent
+														? '#4b5320'
+														: isCompleted
+														? '#4b5320'
+														: 'white',
 													color: isCurrent || isCompleted ? 'white' : '#9ca3af',
-													border: isCurrent ? '3px solid #4b5320' : isCompleted ? '3px solid #4b5320' : '3px solid #d1d5db',
-													boxShadow: isCurrent ? '0 0 0 4px rgba(75, 83, 32, 0.2)' : 'none',
+													border: isCurrent
+														? '3px solid #4b5320'
+														: isCompleted
+														? '3px solid #4b5320'
+														: '3px solid #d1d5db',
+													boxShadow: isCurrent
+														? '0 0 0 4px rgba(75, 83, 32, 0.2)'
+														: 'none',
 													transition: 'all 0.3s ease',
 												}}
 											>
@@ -811,7 +843,11 @@ export default function ConvoyPlannerModal({
 													marginTop: '6px',
 													fontSize: '11px',
 													fontWeight: isCurrent ? '600' : '400',
-													color: isCurrent ? '#4b5320' : isCompleted ? '#4b5320' : '#9ca3af',
+													color: isCurrent
+														? '#4b5320'
+														: isCompleted
+														? '#4b5320'
+														: '#9ca3af',
 													transition: 'all 0.3s ease',
 												}}
 											>

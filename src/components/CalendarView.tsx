@@ -429,7 +429,9 @@ export default function CalendarView() {
 				}
 
 				// Update personnel readiness based on current time and events
-				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(console.error);
+				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
+					console.error
+				);
 			} catch (error) {
 				console.error('Error fetching data:', error);
 			}
@@ -439,7 +441,9 @@ export default function CalendarView() {
 
 		// Set up periodic readiness update every minute
 		const readinessInterval = setInterval(() => {
-			fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(console.error);
+			fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
+				console.error
+			);
 		}, 60000); // Every minute
 
 		return () => clearInterval(readinessInterval);
@@ -562,7 +566,9 @@ export default function CalendarView() {
 				setShowEventModal(false);
 				refetchEvents();
 				// Update personnel readiness based on current events
-				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(console.error);
+				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
+					console.error
+				);
 				alert(editingEvent ? 'Event updated!' : 'Event created!');
 			} else {
 				alert('Failed to save event');
@@ -584,7 +590,9 @@ export default function CalendarView() {
 			if (response.ok) {
 				refetchEvents();
 				// Update personnel readiness after deleting event
-				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(console.error);
+				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
+					console.error
+				);
 			} else {
 				alert('Failed to delete event');
 			}
@@ -992,7 +1000,10 @@ export default function CalendarView() {
 							<Printer size={16} />
 							Print
 						</button>
-						<button className="btn-secondary" onClick={() => openJournal(currentDate)}>
+						<button
+							className="btn-secondary"
+							onClick={() => openJournal(currentDate)}
+						>
 							<BookOpen size={16} />
 							Open Journal
 						</button>
@@ -1254,7 +1265,10 @@ export default function CalendarView() {
 														{event.endTime ? ` - ${event.endTime}` : ''}
 													</span>
 													<span className="cal-summary-title">{event.title}</span>
-													<span className="cal-summary-type" style={{ color: eventColor }}>
+													<span
+														className="cal-summary-type"
+														style={{ color: eventColor }}
+													>
 														<TypeIcon size={12} />
 													</span>
 												</div>
@@ -1264,10 +1278,11 @@ export default function CalendarView() {
 													)}
 												</div>
 											</summary>
-											
+
 											<div className="cal-event-content">
 												<div className="cal-card-type" style={{ color: eventColor }}>
-													<TypeIcon size={12} /> {typeConfig?.label || event.eventType}
+													<TypeIcon size={12} />{' '}
+													{typeConfig?.label || event.eventType}
 												</div>
 
 												{/* Legacy single personnel */}
@@ -1280,7 +1295,9 @@ export default function CalendarView() {
 												{/* Multi-personnel assignment */}
 												{linkedPersonnelIds.length > 0 && (
 													<div className="cal-card-section-inline">
-														<span className="cal-section-label"><User size={12} /> Personnel:</span>
+														<span className="cal-section-label">
+															<User size={12} /> Personnel:
+														</span>
 														<div className="cal-card-links">
 															{linkedPersonnelIds.map(id => (
 																<button
@@ -1298,7 +1315,9 @@ export default function CalendarView() {
 												{/* Squad/Group assignments */}
 												{linkedSquadIds.length > 0 && (
 													<div className="cal-card-section-inline">
-														<span className="cal-section-label"><Users size={12} /> Groups:</span>
+														<span className="cal-section-label">
+															<Users size={12} /> Groups:
+														</span>
 														<div className="cal-card-links">
 															{linkedSquadIds.map(id => (
 																<button
@@ -1321,7 +1340,9 @@ export default function CalendarView() {
 												{/* Route assignments */}
 												{linkedRouteIds.length > 0 && (
 													<div className="cal-card-section-inline">
-														<span className="cal-section-label"><Route size={12} /> Routes:</span>
+														<span className="cal-section-label">
+															<Route size={12} /> Routes:
+														</span>
 														<div className="cal-card-links">
 															{linkedRouteIds.map(id => (
 																<button
@@ -1339,7 +1360,9 @@ export default function CalendarView() {
 												{/* Convoy assignments */}
 												{linkedConvoyIds.length > 0 && (
 													<div className="cal-card-section-inline">
-														<span className="cal-section-label"><Navigation size={12} /> Convoys:</span>
+														<span className="cal-section-label">
+															<Navigation size={12} /> Convoys:
+														</span>
 														<div className="cal-card-links">
 															{linkedConvoyIds.map(id => (
 																<button
@@ -1357,7 +1380,9 @@ export default function CalendarView() {
 												{/* Vehicle assignments */}
 												{linkedVehicleIds.length > 0 && (
 													<div className="cal-card-section-inline">
-														<span className="cal-section-label"><Truck size={12} /> Vehicles:</span>
+														<span className="cal-section-label">
+															<Truck size={12} /> Vehicles:
+														</span>
 														<div className="cal-card-links">
 															{linkedVehicleIds.map(id => {
 																const vehicle = vehicles.find(v => v.id === id);
@@ -1383,7 +1408,9 @@ export default function CalendarView() {
 												{/* Trailer assignments */}
 												{linkedTrailerIds.length > 0 && (
 													<div className="cal-card-section-inline">
-														<span className="cal-section-label"><Car size={12} /> Trailers:</span>
+														<span className="cal-section-label">
+															<Car size={12} /> Trailers:
+														</span>
 														<div className="cal-card-links">
 															{linkedTrailerIds.map(id => {
 																const trailer = trailers.find(t => t.id === id);
@@ -1413,7 +1440,9 @@ export default function CalendarView() {
 												{/* Linked orders */}
 												{event.linkedOrders && event.linkedOrders.length > 0 && (
 													<div className="cal-card-section-inline">
-														<span className="cal-section-label"><ClipboardList size={12} /> Orders:</span>
+														<span className="cal-section-label">
+															<ClipboardList size={12} /> Orders:
+														</span>
 														<div className="cal-card-links">
 															{event.linkedOrders.map(order => (
 																<button
