@@ -100,31 +100,23 @@ export default function JournalManager() {
       });
 
       if (response.ok) {
-        const newEntry = await response.json();
-        if (editingEntry) {
-          setEntries(prev => prev.map(e => e.id === editingEntry.id ? newEntry : e));
-        } else {
-          setEntries(prev => [...prev, newEntry]);
+        // Refetch all entries to ensure consistency
+        await fetchEntries();
+        // Set the date filter to show the saved entry
+        if (formData.date) {
+          setSelectedDate(formData.date as string);
         }
       } else {
-        // Mock for development
-        const newEntry = {
-          id: `entry_${Math.random().toString(36).substr(2, 9)}`,
-          ...formData,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        } as JournalEntry;
-        
-        if (editingEntry) {
-          setEntries(prev => prev.map(e => e.id === editingEntry.id ? { ...editingEntry, ...formData } : e));
-        } else {
-          setEntries(prev => [...prev, newEntry]);
-        }
+        const errorData = await response.json();
+        console.error('Error saving journal entry:', errorData);
+        alert(`Failed to save entry: ${errorData.error || 'Unknown error'}`);
+        return;
       }
 
       resetForm();
     } catch (error) {
       console.error('Error saving journal entry:', error);
+      alert('Failed to save entry. Please check the console for details.');
     }
   };
 
@@ -166,7 +158,9 @@ export default function JournalManager() {
 
   const filteredEntries = entries.filter(entry => {
     if (selectedDate) {
-      return entry.date === selectedDate;
+      // Compare dates properly - entry.date is ISO string, selectedDate is yyyy-MM-dd
+      const entryDateStr = format(new Date(entry.date), 'yyyy-MM-dd');
+      return entryDateStr === selectedDate;
     }
     return true;
   }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -275,8 +269,17 @@ export default function JournalManager() {
             className="form-input"
             style={{ width: '160px' }}
           />
+          {selectedDate && (
+            <button
+              className="btn btn-secondary"
+              onClick={() => setSelectedDate('')}
+              style={{ padding: '6px 12px' }}
+            >
+              Show All
+            </button>
+          )}
           <span style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}>
-            {filteredEntries.length} entries {selectedDate ? 'for selected date' : 'total'}
+            {filteredEntries.length} {filteredEntries.length === 1 ? 'entry' : 'entries'} {selectedDate ? 'for selected date' : 'total'}
           </span>
         </div>
         <button
@@ -481,7 +484,7 @@ export default function JournalManager() {
                 {entry.notes && (
                   <div style={{ marginBottom: '16px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '6px' }}>
                     <strong>Daily Notes:</strong>
-                    <p style={{ margin: '8px 0 0 0' }}>{entry.notes}</p>
+                    <p style={{ margin: '8px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.notes}</p>
                   </div>
                 )}
 
@@ -493,22 +496,26 @@ export default function JournalManager() {
                     <div style={{ fontSize: '12px' }}>
                       {entry.retrospectivePersonnel && (
                         <div style={{ marginBottom: '8px' }}>
-                          <strong>Personnel:</strong> {entry.retrospectivePersonnel}
+                          <strong>Personnel:</strong>
+                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.retrospectivePersonnel}</p>
                         </div>
                       )}
                       {entry.retrospectiveInstruction && (
                         <div style={{ marginBottom: '8px' }}>
-                          <strong>Instruction:</strong> {entry.retrospectiveInstruction}
+                          <strong>Instruction:</strong>
+                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.retrospectiveInstruction}</p>
                         </div>
                       )}
                       {entry.retrospectiveLogistics && (
                         <div style={{ marginBottom: '8px' }}>
-                          <strong>Logistics:</strong> {entry.retrospectiveLogistics}
+                          <strong>Logistics:</strong>
+                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.retrospectiveLogistics}</p>
                         </div>
                       )}
                       {entry.retrospectiveConduct && (
                         <div style={{ marginBottom: '8px' }}>
-                          <strong>Conduct:</strong> {entry.retrospectiveConduct}
+                          <strong>Conduct:</strong>
+                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.retrospectiveConduct}</p>
                         </div>
                       )}
                     </div>
@@ -520,22 +527,26 @@ export default function JournalManager() {
                     <div style={{ fontSize: '12px' }}>
                       {entry.perspectivePersonnel && (
                         <div style={{ marginBottom: '8px' }}>
-                          <strong>Personnel:</strong> {entry.perspectivePersonnel}
+                          <strong>Personnel:</strong>
+                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.perspectivePersonnel}</p>
                         </div>
                       )}
                       {entry.perspectiveInstruction && (
                         <div style={{ marginBottom: '8px' }}>
-                          <strong>Instruction:</strong> {entry.perspectiveInstruction}
+                          <strong>Instruction:</strong>
+                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.perspectiveInstruction}</p>
                         </div>
                       )}
                       {entry.perspectiveLogistics && (
                         <div style={{ marginBottom: '8px' }}>
-                          <strong>Logistics:</strong> {entry.perspectiveLogistics}
+                          <strong>Logistics:</strong>
+                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.perspectiveLogistics}</p>
                         </div>
                       )}
                       {entry.perspectiveConduct && (
                         <div style={{ marginBottom: '8px' }}>
-                          <strong>Conduct:</strong> {entry.perspectiveConduct}
+                          <strong>Conduct:</strong>
+                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.perspectiveConduct}</p>
                         </div>
                       )}
                     </div>

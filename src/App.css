@@ -43,10 +43,13 @@ body {
 .layout {
   display: flex;
   min-height: 100vh;
+  width: 100vw;
+  overflow: hidden;
 }
 
 .sidebar {
   width: 250px;
+  flex-shrink: 0;
   background: linear-gradient(180deg, var(--olive-dark) 0%, var(--drab-dark) 100%);
   color: var(--text-light);
   padding: 20px 0;
@@ -106,6 +109,10 @@ body {
   flex: 1;
   padding: 20px;
   background-color: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
 }
 
 /* Remove padding for calendar page */
@@ -1079,8 +1086,9 @@ textarea::-moz-placeholder {
 .calendar-page {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 40px);
+  flex: 1;
   width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -1199,6 +1207,7 @@ textarea::-moz-placeholder {
 /* Main Calendar Content */
 .cal-main {
   flex: 1;
+  width: 100%;
   overflow: hidden;
   display: flex;
 }
@@ -1208,11 +1217,14 @@ textarea::-moz-placeholder {
   display: flex;
   flex-direction: column;
   flex: 1;
+  width: 100%;
+  min-width: 0;
   overflow: hidden;
 }
 
 .cal-week-header {
   display: flex;
+  width: 100%;
   background: var(--bg-secondary);
   border-bottom: 2px solid var(--border);
   flex-shrink: 0;
@@ -1303,6 +1315,8 @@ textarea::-moz-placeholder {
 .cal-week-body {
   display: flex;
   flex: 1;
+  width: 100%;
+  min-width: 0;
   overflow-y: auto;
 }
 
@@ -1359,21 +1373,20 @@ textarea::-moz-placeholder {
 .cal-events-layer {
   position: absolute;
   top: 0;
-  left: 4px;
-  right: 4px;
+  left: 2px;
+  right: 2px;
 }
 
 .cal-event {
   position: absolute;
-  left: 0;
-  right: 0;
   border-radius: 4px;
-  padding: 2px 6px;
+  padding: 2px 4px;
   cursor: pointer;
   overflow: hidden;
   font-size: 0.75rem;
   color: white;
   box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  box-sizing: border-box;
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
@@ -1383,12 +1396,13 @@ textarea::-moz-placeholder {
   z-index: 10;
 }
 
-.cal-event.marker {
-  border-radius: 2px;
-  padding: 0;
+.cal-event.no-end-time {
+  border-radius: 6px;
+  padding: 2px 4px;
+  overflow: visible;
 }
 
-.cal-event-inner {
+.cal-event-content {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -1412,6 +1426,7 @@ textarea::-moz-placeholder {
   flex-direction: column;
   flex: 1;
   width: 100%;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -1445,15 +1460,18 @@ textarea::-moz-placeholder {
 .cal-day-content {
   display: flex;
   flex: 1;
+  min-height: 0;
+  min-width: 0;
   overflow: hidden;
-  width: 100%;
 }
 
 /* Timeline */
 .cal-timeline {
   display: flex;
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg-primary);
 }
 
@@ -1478,6 +1496,7 @@ textarea::-moz-placeholder {
 .cal-timeline-events {
   flex: 1;
   position: relative;
+  min-width: 0;
 }
 
 .cal-time-slots-day {
@@ -1503,31 +1522,25 @@ textarea::-moz-placeholder {
 /* Event Cards in Day View */
 .cal-event-day {
   position: absolute;
-  left: 0;
-  right: 0;
   border-radius: 8px;
-  padding: 12px 16px;
+  padding: 10px 12px;
   cursor: pointer;
   color: white;
   background: var(--accent);
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: box-shadow 0.15s;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .cal-event-day:hover {
-  transform: translateX(4px);
   box-shadow: 0 4px 12px rgba(0,0,0,0.25);
   z-index: 10;
 }
 
-.cal-event-day.marker {
-  height: 3px !important;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  border-radius: 2px;
-  background: #e74c3c;
+.cal-event-day.no-end-time {
+  padding: 8px 12px;
+  overflow: visible;
 }
 
 .cal-event-day.priority {
@@ -1612,6 +1625,77 @@ textarea::-moz-placeholder {
   background: rgba(243, 156, 18, 0.4);
 }
 
+/* Timeline Event Links */
+.cal-event-links-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.cal-event-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  background: rgba(255,255,255,0.2);
+  border: none;
+  border-radius: 4px;
+  color: white;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-event-link:hover {
+  background: rgba(255,255,255,0.4);
+  transform: translateY(-1px);
+}
+
+.cal-event-link.personnel {
+  background: rgba(33, 150, 243, 0.3);
+}
+
+.cal-event-link.squad {
+  background: rgba(156, 39, 176, 0.3);
+}
+
+.cal-event-link.squad.command {
+  background: rgba(255, 152, 0, 0.4);
+}
+
+.cal-event-link.route {
+  background: rgba(76, 175, 80, 0.3);
+}
+
+.cal-event-link.convoy {
+  background: rgba(233, 30, 99, 0.3);
+}
+
+.cal-event-link.vehicle {
+  background: rgba(0, 188, 212, 0.3);
+}
+
+.cal-event-link.trailer {
+  background: rgba(255, 193, 7, 0.3);
+}
+
+.cal-event-link.order {
+  background: rgba(103, 58, 183, 0.3);
+}
+
+.cal-event-link.order.pending {
+  background: rgba(255, 152, 0, 0.4);
+}
+
+.cal-event-link.order.delivered {
+  background: rgba(76, 175, 80, 0.4);
+}
+
 /* Marker style events */
 .cal-marker-content {
   display: flex;
@@ -1637,13 +1721,13 @@ textarea::-moz-placeholder {
 
 /* Events Sidebar */
 .cal-events-sidebar {
-  width: 380px;
+  width: 320px;
+  flex-shrink: 0;
   background: var(--bg-secondary);
   border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  flex-shrink: 0;
 }
 
 .cal-events-sidebar h3 {
@@ -1991,3 +2075,1566 @@ textarea::-moz-placeholder {
   font-size: 1rem;
   font-weight: 600;
 }
+
+/* Event Type Selector */
+.cal-event-type-select {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.cal-event-type-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--bg-tertiary);
+}
+
+.cal-event-type-option input[type="radio"] {
+  display: none;
+}
+
+.cal-event-type-option:hover {
+  border-color: var(--type-color, var(--accent));
+  background: var(--bg-secondary);
+}
+
+.cal-event-type-option.selected {
+  border-color: var(--type-color, var(--accent));
+  background: var(--type-color, var(--accent));
+  color: white;
+}
+
+.cal-event-type-option svg {
+  flex-shrink: 0;
+}
+
+.cal-event-type-option span {
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+/* Event Type Badge */
+.cal-event-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+}
+
+.cal-card-type {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+/* Event Card Border Colors */
+.cal-event-card {
+  border-left-width: 4px;
+  border-left-style: solid;
+}
+
+/* ============ CALENDAR MULTI-ASSIGNMENT STYLES ============ */
+
+.cal-form-section {
+  margin-top: 20px;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.cal-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 12px 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cal-section-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0 0 12px 0;
+  font-style: italic;
+}
+
+.cal-multi-select {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-tertiary);
+}
+
+.cal-multi-select.personnel-select,
+.cal-multi-select.squads-select {
+  max-height: 200px;
+}
+
+.cal-multi-select.vehicles-select,
+.cal-multi-select.trailers-select {
+  max-height: 150px;
+}
+
+.cal-multi-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border-bottom: 1px solid var(--border);
+}
+
+.cal-multi-option:last-child {
+  border-bottom: none;
+}
+
+.cal-multi-option:hover {
+  background: var(--bg-hover);
+}
+
+.cal-multi-option.selected {
+  background: rgba(52, 152, 219, 0.15);
+  border-color: rgba(52, 152, 219, 0.3);
+}
+
+.cal-multi-option.command-squad.selected {
+  background: rgba(155, 89, 182, 0.15);
+  border-color: rgba(155, 89, 182, 0.3);
+}
+
+.cal-multi-option input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.cal-no-items {
+  padding: 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-style: italic;
+  margin: 0;
+}
+
+.cal-route-type {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: #95a5a6;
+  color: white;
+}
+
+.cal-route-type.primary {
+  background: #27ae60;
+}
+
+.cal-route-type.waiting_loop {
+  background: #f39c12;
+}
+
+.cal-route-type.decoy {
+  background: #e74c3c;
+}
+
+.cal-personnel-rank {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #34495e;
+  color: white;
+  min-width: 80px;
+  text-align: center;
+}
+
+.cal-squad-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #3498db;
+  color: white;
+}
+
+.cal-squad-badge.command {
+  background: #9b59b6;
+  width: auto;
+  padding: 0 8px;
+  border-radius: 4px;
+}
+
+.cal-vehicle-type,
+.cal-trailer-type {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #2c3e50;
+  color: white;
+  text-transform: uppercase;
+}
+
+.cal-license-plate {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+/* Assignment Mode Toggle */
+.cal-assignment-mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.cal-mode-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.cal-mode-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.cal-mode-btn.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+
+/* Legacy field styling */
+.cal-legacy-field {
+  opacity: 0.7;
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  border: 1px dashed var(--border);
+}
+
+.cal-legacy-field label {
+  font-size: 0.85rem;
+}
+
+/* Make modal scrollable for larger content */
+.cal-modal {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.cal-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Event card sections */
+.cal-card-section {
+  margin: 8px 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.cal-card-section:first-of-type {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.cal-card-section-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.cal-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cal-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.cal-link-btn:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+
+.cal-link-btn.personnel {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.cal-link-btn.squad {
+  background: #f3e5f5;
+  color: #7b1fa2;
+}
+
+.cal-link-btn.squad.command {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.cal-link-btn.squad .cmd-badge {
+  background: #e65100;
+  color: white;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.cal-link-btn.route {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.cal-link-btn.convoy {
+  background: #fce4ec;
+  color: #c2185b;
+}
+
+.cal-link-btn.vehicle {
+  background: #e0f7fa;
+  color: #00838f;
+}
+
+.cal-link-btn.trailer {
+  background: #fff8e1;
+  color: #f57f17;
+}
+
+.cal-link-btn.order {
+  background: #ede7f6;
+  color: #512da8;
+}
+
+.cal-link-btn.order.pending {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.cal-link-btn.order.delivered {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+/* Detail Modal Styling */
+.cal-detail-modal {
+  max-width: 500px;
+  width: 100%;
+}
+
+.cal-detail-modal.squad-modal {
+  max-width: 600px;
+}
+
+.cal-detail-content {
+  padding: 16px 0;
+}
+
+.cal-detail-row {
+  display: flex;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.cal-detail-row:last-child {
+  border-bottom: none;
+}
+
+.cal-detail-row .label {
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 140px;
+  flex-shrink: 0;
+}
+
+.cal-detail-row .value {
+  color: var(--text-primary);
+}
+
+.cal-detail-row .value.status-badge {
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.cal-detail-row .value.status-badge.pending {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.cal-detail-row .value.status-badge.delivered {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.cal-detail-row .value.route-type-badge {
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.cal-detail-section {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.cal-detail-section .label {
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.cal-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cal-detail-person {
+  padding: 8px 12px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.cal-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+}
+
+/* Personnel Modal Styles */
+.personnel-modal {
+  max-width: 550px;
+}
+
+/* Order Detail Modal Styles */
+.order-detail-modal {
+  max-width: 700px;
+}
+
+.order-detail-modal .cal-detail-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.order-items-table-wrapper {
+  overflow-x: auto;
+  margin-top: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.order-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.order-items-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid var(--border);
+}
+
+.order-items-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.order-items-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.order-items-table tbody tr:hover {
+  background: var(--bg-tertiary);
+}
+
+.order-items-table .nato-class-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #3d5a47;
+  color: white;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.order-items-table .used-positive {
+  color: #c62828;
+  font-weight: 600;
+}
+
+/* Vehicle & Trailer Modal Styles */
+.vehicle-modal,
+.trailer-modal {
+  max-width: 550px;
+}
+
+.vehicle-status-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.vehicle-status-badges .status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.vehicle-status-badges .status-badge.operational {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.vehicle-status-badges .status-badge.non-operational {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.vehicle-status-badges .status-badge.fuel-tanker {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.cal-detail-row .value.vehicle-plate {
+  font-family: 'Courier New', monospace;
+  font-weight: 600;
+  background: var(--bg-tertiary);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.fuel-gauge-container {
+  margin-top: 8px;
+}
+
+.fuel-gauge {
+  height: 24px;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.fuel-gauge-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+  border-radius: 12px 0 0 12px;
+}
+
+.fuel-gauge-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.9rem;
+}
+
+.fuel-gauge-info .fuel-amount {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.fuel-gauge-info .fuel-capacity {
+  color: var(--text-secondary);
+}
+
+.fuel-gauge-info .fuel-percent {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+/* Journal Modal Styles */
+.journal-modal {
+  max-width: 700px;
+}
+
+.journal-loading {
+  text-align: center;
+  padding: 32px;
+  color: var(--text-secondary);
+}
+
+.journal-section {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.journal-section h4 {
+  margin: 0 0 8px 0;
+  color: var(--olive-dark);
+  font-size: 0.95rem;
+}
+
+.journal-text {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.journal-pilc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+.journal-pilc-section h4 {
+  margin: 0 0 12px 0;
+  color: var(--olive-dark);
+  font-size: 0.95rem;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pilc-item {
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+}
+
+.pilc-item strong {
+  color: var(--text-secondary);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.pilc-item p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.4;
+}
+
+.journal-meta {
+  display: flex;
+  gap: 20px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.journal-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+}
+
+.journal-empty svg {
+  color: var(--border);
+  margin-bottom: 16px;
+}
+
+.journal-empty h3 {
+  margin: 0 0 8px 0;
+  color: var(--text-primary);
+}
+
+.journal-empty p {
+  margin: 0;
+}
+
+.personnel-status-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.personnel-status-badges .status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.personnel-status-badges .status-badge.present {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.personnel-status-badges .status-badge.absent {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.personnel-status-badges .status-badge.weapon-restriction {
+  background: #ffebee;
+  color: #c62828;
+  border: 1px solid #ef5350;
+}
+
+.personnel-status-badges .status-badge.medical {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.license-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.license-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #e3f2fd;
+  color: #1565c0;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.no-data {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.personnel-notes {
+  margin: 8px 0 0 0;
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
+/* ============ ORGANIGRAM STYLES ============ */
+
+.organigram-container {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.organigram-container .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.organigram-container .header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.organigram-container .header-left h1 {
+  font-size: 1.75rem;
+  color: var(--olive-dark);
+}
+
+.organigram-container .header-stats {
+  display: flex;
+  gap: 12px;
+}
+
+.organigram-container .stat-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--olive-medium);
+  color: white;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.organigram-container .stat-badge.available {
+  background: var(--success);
+}
+
+/* Command Squad Card */
+.command-squad-card {
+  background: linear-gradient(135deg, var(--olive-dark) 0%, var(--olive-medium) 100%);
+  color: white;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.command-squad-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.command-squad-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.command-squad-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.command-role {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.role-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.role-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.acting-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  opacity: 0.9;
+}
+
+.acting-checkbox input {
+  cursor: pointer;
+}
+
+.acting-checkbox.small {
+  font-size: 0.75rem;
+}
+
+.role-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Helpers Section */
+.helpers-section {
+  grid-column: 1 / -1;
+}
+
+.helpers-section .role-header {
+  margin-bottom: 12px;
+}
+
+.btn-add-helper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 4px;
+  color: white;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-add-helper:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.helpers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.helpers-list .role-person {
+  background: rgba(0, 0, 0, 0.15);
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+
+.no-helpers {
+  text-align: center;
+  opacity: 0.7;
+  font-size: 0.85rem;
+  padding: 16px;
+}
+
+.btn-assign {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  color: white;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+  justify-content: center;
+}
+
+.btn-assign:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* Personnel Badge */
+.personnel-badge {
+  flex: 1;
+}
+
+.personnel-badge-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.personnel-rank {
+  background: rgba(0, 0, 0, 0.2);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.personnel-name {
+  font-size: 0.95rem;
+}
+
+.personnel-badge-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.personnel-function {
+  background: rgba(0, 0, 0, 0.15);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.personnel-licenses {
+  color: var(--accent-gold);
+}
+
+.personnel-restrictions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffcc00;
+}
+
+.weapon-restriction-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #e74c3c;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.med-badge {
+  background: #3498db;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+/* Squads Section */
+.squads-section {
+  margin-top: 24px;
+}
+
+.squads-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.squads-header h2 {
+  font-size: 1.25rem;
+  color: var(--olive-dark);
+}
+
+.add-squad-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.add-squad-form input {
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  width: 200px;
+}
+
+.squads-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 16px;
+}
+
+/* Squad Card */
+.squad-card {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.squad-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.squad-header:hover {
+  background: #ddd;
+}
+
+.squad-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.squad-title h3 {
+  font-size: 1rem;
+  color: var(--olive-dark);
+}
+
+.squad-title input {
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border: 1px solid var(--olive-medium);
+  border-radius: 4px;
+}
+
+.member-count {
+  font-size: 0.8rem;
+  color: var(--olive-light);
+}
+
+.squad-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.squad-content {
+  padding: 16px;
+}
+
+.squad-leader-section {
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.squad-leader-section .role-title {
+  color: var(--olive-dark);
+}
+
+.squad-leader-section .personnel-badge {
+  color: var(--text-dark);
+}
+
+.squad-leader-section .personnel-rank {
+  background: var(--olive-medium);
+  color: white;
+}
+
+.squad-leader-section .personnel-licenses {
+  color: var(--olive-medium);
+}
+
+.squad-leader-section .btn-assign {
+  background: white;
+  border-color: var(--olive-medium);
+  color: var(--olive-dark);
+}
+
+.squad-leader-section .btn-assign:hover {
+  background: var(--olive-light);
+  color: white;
+}
+
+/* Squad Leader remove button */
+.squad-leader-section .btn-icon-small.danger {
+  background: rgba(231, 76, 60, 0.15);
+  color: #e74c3c;
+}
+
+.squad-leader-section .btn-icon-small.danger svg {
+  stroke: #e74c3c;
+}
+
+.squad-leader-section .btn-icon-small.danger:hover {
+  background: #e74c3c;
+  color: white;
+}
+
+.squad-leader-section .btn-icon-small.danger:hover svg {
+  stroke: white;
+}
+
+/* Squad Members */
+.squad-members-section {
+  border-top: 1px solid var(--border-color);
+  padding-top: 12px;
+}
+
+.members-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--olive-dark);
+}
+
+.btn-add-member {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: var(--success);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-add-member:hover {
+  background: #3d6a4a;
+}
+
+.no-members {
+  text-align: center;
+  color: var(--olive-light);
+  font-size: 0.85rem;
+  padding: 16px;
+}
+
+.members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.member-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--bg-primary);
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+
+.member-row .personnel-badge {
+  color: var(--text-dark);
+}
+
+.member-row .personnel-rank {
+  background: var(--olive-medium);
+  color: white;
+}
+
+.member-row .personnel-licenses {
+  color: var(--olive-medium);
+}
+
+.member-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Member row remove button */
+.member-row .btn-icon-small.danger {
+  background: rgba(231, 76, 60, 0.15);
+  color: #e74c3c;
+}
+
+.member-row .btn-icon-small.danger svg {
+  stroke: #e74c3c;
+}
+
+.member-row .btn-icon-small.danger:hover {
+  background: #e74c3c;
+  color: white;
+}
+
+.member-row .btn-icon-small.danger:hover svg {
+  stroke: white;
+}
+
+/* No Squads State */
+.no-squads {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  color: var(--olive-light);
+}
+
+.no-squads p {
+  margin: 16px 0;
+  font-size: 1.1rem;
+}
+
+/* Button Styles */
+.btn-icon-small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--olive-light);
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-icon-small svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.btn-icon-small:hover {
+  background: var(--bg-secondary);
+  color: var(--olive-dark);
+}
+
+.btn-icon-small.danger {
+  color: #e74c3c;
+  background: rgba(231, 76, 60, 0.15);
+}
+
+.btn-icon-small.danger:hover {
+  background: #e74c3c;
+  color: white;
+}
+
+.btn-icon-small.danger svg {
+  stroke: currentColor;
+}
+
+/* Command Squad remove buttons need to be visible on dark background */
+.command-squad-card .btn-icon-small.danger {
+  background: rgba(255, 100, 100, 0.3);
+  color: white;
+}
+
+.command-squad-card .btn-icon-small.danger svg {
+  stroke: white;
+}
+
+.command-squad-card .btn-icon-small.danger:hover {
+  background: #e74c3c;
+  color: white;
+}
+
+.btn-icon.success {
+  background: var(--success);
+  color: white;
+}
+
+.btn-icon.success:hover {
+  background: #3d6a4a;
+}
+
+/* Personnel Selector Modal */
+.personnel-selector-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.personnel-selector {
+  background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.personnel-selector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.personnel-selector-header h3 {
+  font-size: 1.1rem;
+  color: var(--olive-dark);
+}
+
+.personnel-selector-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.no-personnel {
+  text-align: center;
+  color: var(--olive-light);
+  padding: 40px 20px;
+}
+
+.personnel-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  margin-bottom: 8px;
+}
+
+.personnel-option:hover {
+  background: var(--olive-light);
+  color: white;
+  border-color: var(--olive-light);
+}
+
+.personnel-option:hover .option-function,
+.personnel-option:hover .option-licenses {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.personnel-option-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.option-rank {
+  background: var(--olive-medium);
+  color: white;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.option-name {
+  font-size: 0.95rem;
+}
+
+.personnel-option-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--olive-light);
+  padding-left: 2px;
+}
+
+.option-function {
+  background: var(--bg-secondary);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.weapon-restriction-indicator {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #e74c3c;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.restriction-icon {
+  color: #e67e22;
+}
+
+.med-indicator {
+  background: #3498db;
+  color: white;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+/* Loading and Error States */
+.loading-state,
+.error-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  font-size: 1.1rem;
+  color: var(--olive-light);
+}
+

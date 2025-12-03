@@ -104,10 +104,19 @@ router.post('/', async (req, res) => {
 			date,
 			startTime,
 			endTime,
+			eventType,
 			isPriorityMission,
 			linkedPersonnelId,
 			linkedOrderIds,
 			notes,
+			// New multi-assignment fields
+			assignmentMode,
+			linkedPersonnelIds,
+			linkedSquadIds,
+			linkedRouteIds,
+			linkedConvoyIds,
+			linkedVehicleIds,
+			linkedTrailerIds,
 		} = req.body;
 
 		const event = await prisma.calendarEvent.create({
@@ -116,6 +125,7 @@ router.post('/', async (req, res) => {
 				date: new Date(date),
 				startTime,
 				endTime: endTime || null,
+				eventType: eventType || 'INSTRUCTION',
 				isPriorityMission: isPriorityMission || false,
 				linkedPersonnelId: linkedPersonnelId || null,
 				linkedOrderIds:
@@ -123,6 +133,32 @@ router.post('/', async (req, res) => {
 						? JSON.stringify(linkedOrderIds)
 						: null,
 				notes: notes || null,
+				// New multi-assignment fields
+				assignmentMode: assignmentMode || 'PERSONNEL',
+				linkedPersonnelIds:
+					linkedPersonnelIds && linkedPersonnelIds.length > 0
+						? JSON.stringify(linkedPersonnelIds)
+						: null,
+				linkedSquadIds:
+					linkedSquadIds && linkedSquadIds.length > 0
+						? JSON.stringify(linkedSquadIds)
+						: null,
+				linkedRouteIds:
+					linkedRouteIds && linkedRouteIds.length > 0
+						? JSON.stringify(linkedRouteIds)
+						: null,
+				linkedConvoyIds:
+					linkedConvoyIds && linkedConvoyIds.length > 0
+						? JSON.stringify(linkedConvoyIds)
+						: null,
+				linkedVehicleIds:
+					linkedVehicleIds && linkedVehicleIds.length > 0
+						? JSON.stringify(linkedVehicleIds)
+						: null,
+				linkedTrailerIds:
+					linkedTrailerIds && linkedTrailerIds.length > 0
+						? JSON.stringify(linkedTrailerIds)
+						: null,
 			},
 		});
 
@@ -145,10 +181,19 @@ router.put('/:id', async (req, res) => {
 			date,
 			startTime,
 			endTime,
+			eventType,
 			isPriorityMission,
 			linkedPersonnelId,
 			linkedOrderIds,
 			notes,
+			// New multi-assignment fields
+			assignmentMode,
+			linkedPersonnelIds,
+			linkedSquadIds,
+			linkedRouteIds,
+			linkedConvoyIds,
+			linkedVehicleIds,
+			linkedTrailerIds,
 		} = req.body;
 
 		const event = await prisma.calendarEvent.update({
@@ -158,6 +203,7 @@ router.put('/:id', async (req, res) => {
 				date: date ? new Date(date) : undefined,
 				startTime,
 				endTime: endTime === '' ? null : endTime,
+				eventType: eventType || undefined,
 				isPriorityMission,
 				linkedPersonnelId: linkedPersonnelId === '' ? null : linkedPersonnelId,
 				linkedOrderIds:
@@ -165,6 +211,32 @@ router.put('/:id', async (req, res) => {
 						? JSON.stringify(linkedOrderIds)
 						: null,
 				notes: notes === '' ? null : notes,
+				// New multi-assignment fields
+				assignmentMode: assignmentMode || undefined,
+				linkedPersonnelIds:
+					linkedPersonnelIds && linkedPersonnelIds.length > 0
+						? JSON.stringify(linkedPersonnelIds)
+						: null,
+				linkedSquadIds:
+					linkedSquadIds && linkedSquadIds.length > 0
+						? JSON.stringify(linkedSquadIds)
+						: null,
+				linkedRouteIds:
+					linkedRouteIds && linkedRouteIds.length > 0
+						? JSON.stringify(linkedRouteIds)
+						: null,
+				linkedConvoyIds:
+					linkedConvoyIds && linkedConvoyIds.length > 0
+						? JSON.stringify(linkedConvoyIds)
+						: null,
+				linkedVehicleIds:
+					linkedVehicleIds && linkedVehicleIds.length > 0
+						? JSON.stringify(linkedVehicleIds)
+						: null,
+				linkedTrailerIds:
+					linkedTrailerIds && linkedTrailerIds.length > 0
+						? JSON.stringify(linkedTrailerIds)
+						: null,
 			},
 		});
 

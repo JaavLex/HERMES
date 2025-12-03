@@ -8,7 +8,8 @@ import {
   Truck,
   Shield,
   ClipboardList,
-  Calendar
+  Calendar,
+  Network
 } from 'lucide-react';
 
 interface LayoutProps {
@@ -41,6 +42,12 @@ export default function Layout({ children }: LayoutProps) {
               <NavLink to="/personnel" className="nav-link">
                 <Users size={16} />
                 Personnel
+              </NavLink>
+            </li>
+            <li className="nav-item">
+              <NavLink to="/organigram" className="nav-link">
+                <Network size={16} />
+                Organigram
               </NavLink>
             </li>
             <li className="nav-item">

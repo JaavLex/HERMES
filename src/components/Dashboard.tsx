@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Users, Package, Truck, Activity, MapPin, Fuel, AlertTriangle, Droplets } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Users, Package, Truck, Activity, MapPin, Fuel, AlertTriangle, Droplets, Calendar, GraduationCap, Dumbbell } from 'lucide-react';
+import { format } from 'date-fns';
 
 interface DashboardStats {
   totalPersonnel: number;
@@ -54,6 +56,33 @@ interface Supply {
   minLevel?: number;
 }
 
+type EventType = 'INSTRUCTION' | 'SUPPLY_MISSION' | 'TRANSPORT' | 'EXERCISE' | 'MEETING' | 'OTHER';
+
+interface CalendarEvent {
+  id: string;
+  title: string;
+  date: string;
+  startTime: string;
+  endTime?: string | null;
+  eventType: EventType;
+  isPriorityMission: boolean;
+  notes?: string | null;
+}
+
+const EVENT_TYPE_CONFIG: Record<EventType, { label: string; color: string; icon: typeof GraduationCap }> = {
+  INSTRUCTION: { label: 'Instruction', color: '#3498db', icon: GraduationCap },
+  SUPPLY_MISSION: { label: 'Supply Mission', color: '#27ae60', icon: Package },
+  TRANSPORT: { label: 'Transport', color: '#9b59b6', icon: Truck },
+  EXERCISE: { label: 'Exercise', color: '#f39c12', icon: Dumbbell },
+  MEETING: { label: 'Meeting', color: '#1abc9c', icon: Users },
+  OTHER: { label: 'Other', color: '#7f8c8d', icon: Calendar },
+};
+
+const PRIORITY_COLOR = '#e74c3c';
+
+// Event types to show on dashboard
+const DASHBOARD_EVENT_TYPES: EventType[] = ['TRANSPORT', 'SUPPLY_MISSION'];
+
 // Reverse geocode to get city name from coordinates using Nominatim
 async function getCityFromCoordinates(lat: number, lng: number): Promise<string | null> {
   try {
@@ -82,6 +111,7 @@ async function getCityFromCoordinates(lat: number, lng: number): Promise<string 
 }
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats>({
     totalPersonnel: 0,
     presentPersonnel: 0,
@@ -101,6 +131,41 @@ export default function Dashboard() {
   });
   const [earl, setEarl] = useState<EARL | null>(null);
   const [areaOfOperations, setAreaOfOperations] = useState<string | null>(null);
+  const [todayEvents, setTodayEvents] = useState<CalendarEvent[]>([]);
+
+  // Fetch today's calendar events
+  useEffect(() => {
+    const fetchTodayEvents = async () => {
+      try {
+        const today = format(new Date(), 'yyyy-MM-dd');
+        const res = await fetch(`/api/calendar?date=${today}`);
+        if (res.ok) {
+          const events = await res.json();
+          // Filter to only show Transport, Supply Mission, and Priority missions
+          const filtered = events.filter((e: CalendarEvent) => 
+            e.isPriorityMission || DASHBOARD_EVENT_TYPES.includes(e.eventType)
+          );
+          // Sort by priority first, then by start time
+          const sorted = filtered.sort((a: CalendarEvent, b: CalendarEvent) => {
+            // Priority missions first
+            if (a.isPriorityMission && !b.isPriorityMission) return -1;
+            if (!a.isPriorityMission && b.isPriorityMission) return 1;
+            // Then by event type importance (TRANSPORT, SUPPLY_MISSION first)
+            const typeOrder = { TRANSPORT: 0, SUPPLY_MISSION: 1, EXERCISE: 2, INSTRUCTION: 3, MEETING: 4, OTHER: 5 };
+            const aOrder = typeOrder[a.eventType] ?? 5;
+            const bOrder = typeOrder[b.eventType] ?? 5;
+            if (aOrder !== bOrder) return aOrder - bOrder;
+            // Then by time
+            return a.startTime.localeCompare(b.startTime);
+          });
+          setTodayEvents(sorted);
+        }
+      } catch (error) {
+        console.error('Error fetching today events:', error);
+      }
+    };
+    fetchTodayEvents();
+  }, []);
 
   useEffect(() => {
     // Fetch dashboard stats from API
@@ -437,21 +502,109 @@ export default function Dashboard() {
 
       <div className="card">
         <div className="card-header">
-          <h2 className="card-title">Today's Priority Actions</h2>
+          <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Calendar size={20} />
+            Today's Events
+          </h2>
+          <button 
+            onClick={() => navigate('/calendar')}
+            style={{
+              padding: '6px 12px',
+              background: 'var(--olive-dark)',
+              color: 'white',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontSize: '13px',
+              fontWeight: '500'
+            }}
+          >
+            View Calendar
+          </button>
         </div>
         <div>
-          <div style={{ marginBottom: '12px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '6px' }}>
-            <strong>08:00</strong> - Morning personnel count and equipment check
-          </div>
-          <div style={{ marginBottom: '12px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '6px' }}>
-            <strong>10:30</strong> - Fuel resupply convoy departure to LOG Point Alpha
-          </div>
-          <div style={{ marginBottom: '12px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '6px' }}>
-            <strong>14:00</strong> - Vehicle maintenance inspection - Duro fleet
-          </div>
-          <div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: '6px' }}>
-            <strong>16:00</strong> - Daily report compilation and transmission
-          </div>
+          {todayEvents.length === 0 ? (
+            <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+              No events scheduled for today
+            </div>
+          ) : (
+            todayEvents.slice(0, 5).map(event => {
+              const config = EVENT_TYPE_CONFIG[event.eventType];
+              const IconComponent = config?.icon || GraduationCap;
+              const eventColor = event.isPriorityMission ? PRIORITY_COLOR : (config?.color || '#3498db');
+              
+              return (
+                <div 
+                  key={event.id}
+                  onClick={() => navigate('/calendar')}
+                  style={{ 
+                    marginBottom: '12px', 
+                    padding: '12px 16px', 
+                    background: event.isPriorityMission ? 'rgba(231, 76, 60, 0.1)' : 'var(--bg-secondary)', 
+                    borderRadius: '6px',
+                    borderLeft: `4px solid ${eventColor}`,
+                    border: event.isPriorityMission ? `2px solid ${PRIORITY_COLOR}` : undefined,
+                    borderLeftWidth: '4px',
+                    cursor: 'pointer',
+                    transition: 'background 0.15s',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px'
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = event.isPriorityMission ? 'rgba(231, 76, 60, 0.2)' : 'var(--bg-tertiary)'}
+                  onMouseLeave={e => e.currentTarget.style.background = event.isPriorityMission ? 'rgba(231, 76, 60, 0.1)' : 'var(--bg-secondary)'}
+                >
+                  <div style={{ 
+                    background: eventColor, 
+                    color: 'white', 
+                    padding: '6px',
+                    borderRadius: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    {event.isPriorityMission ? <AlertTriangle size={18} /> : <IconComponent size={18} />}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
+                      <strong>{event.startTime}{event.endTime ? ` - ${event.endTime}` : ''}</strong>
+                      {event.isPriorityMission && (
+                        <span style={{ 
+                          background: PRIORITY_COLOR, 
+                          color: 'white', 
+                          padding: '2px 8px', 
+                          borderRadius: '4px',
+                          fontSize: '11px',
+                          fontWeight: 'bold',
+                          textTransform: 'uppercase'
+                        }}>
+                          Priority
+                        </span>
+                      )}
+                    </div>
+                    <div>{event.title}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      {config?.label || event.eventType}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+          {todayEvents.length > 5 && (
+            <div 
+              onClick={() => navigate('/calendar')}
+              style={{ 
+                padding: '10px', 
+                textAlign: 'center', 
+                color: 'var(--accent)',
+                cursor: 'pointer',
+                fontWeight: '500'
+              }}
+            >
+              +{todayEvents.length - 5} more events
+            </div>
+          )}
         </div>
       </div>
 

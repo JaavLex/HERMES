@@ -139,18 +139,85 @@ model LogisticalOrder {
 }
 
 model CalendarEvent {
-  id                  String     @id @default(cuid())
+  id                  String         @id @default(cuid())
   title               String
-  date                DateTime   // The day of the event
-  startTime           String     // "08:00" format
-  endTime             String?    // "16:00" format, null for marker events
-  isPriorityMission   Boolean    @default(false)
-  linkedPersonnelId   String?    // Personnel assigned to event
-  linkedOrderIds      String?    // JSON array of order IDs
+  date                DateTime       // The day of the event
+  startTime           String         // "08:00" format
+  endTime             String?        // "16:00" format, null for marker events
+  eventType           EventType      @default(INSTRUCTION)
+  isPriorityMission   Boolean        @default(false)
+  linkedPersonnelId   String?        // Personnel assigned to event (legacy, single)
+  linkedOrderIds      String?        // JSON array of order IDs
   notes               String?
+  
+  // Multi-assignment fields
+  assignmentMode      AssignmentMode @default(PERSONNEL)
+  linkedPersonnelIds  String?        // JSON array of personnel IDs
+  linkedSquadIds      String?        // JSON array of squad IDs (includes command squad)
+  linkedRouteIds      String?        // JSON array of route IDs
+  linkedConvoyIds     String?        // JSON array of convoy IDs (localStorage IDs)
+  linkedVehicleIds    String?        // JSON array of vehicle IDs
+  linkedTrailerIds    String?        // JSON array of trailer IDs
+  
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+enum AssignmentMode {
+  PERSONNEL   // Assign individual people
+  GROUPS      // Assign squads/groups
+}
+
+// ============ ORGANIGRAM / SQUAD MANAGEMENT ============
+
+model CommandSquad {
+  id                  String     @id @default(cuid())
+  name                String     @default("Command Squad")
+  platoonLeaderId     String?    // Personnel ID of platoon leader
+  helperIds           String?    // JSON array of Personnel IDs for helpers
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
+  
+  // Related squads under command
+  squads              Squad[]
 }
+
+model Squad {
+  id                  String        @id @default(cuid())
+  name                String        // e.g., "Squad 1", "Alpha Squad"
+  order               Int           @default(0) // For ordering squads
+  squadLeaderId       String?       // Personnel ID of squad leader
+  squadLeaderActing   Boolean       @default(false) // Is acting platoon leader
+  commandSquadId      String
+  commandSquad        CommandSquad  @relation(fields: [commandSquadId], references: [id], onDelete: Cascade)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  
+  // Squad members
+  members             SquadMember[]
+}
+
+model SquadMember {
+  id                  String     @id @default(cuid())
+  personnelId         String     // Personnel ID
+  squadId             String
+  squad               Squad      @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  isActingSquadLeader Boolean    @default(false) // Is acting squad leader
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  
+  @@unique([personnelId]) // A person can only be in one squad
+}
+
+enum EventType {
+  INSTRUCTION
+  SUPPLY_MISSION
+  TRANSPORT
+  EXERCISE
+  MEETING
+  OTHER
+}
+
 // Note: OrderItem JSON structure:
 // {
 //   supplyId?: string,      // Reference to supply (for general supplies)

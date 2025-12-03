@@ -13,6 +13,17 @@ import {
 	ClipboardList,
 	X,
 	ExternalLink,
+	Truck,
+	Package,
+	GraduationCap,
+	Dumbbell,
+	Route,
+	Navigation,
+	Users,
+	Car,
+	Fuel,
+	Wrench,
+	AlertCircle,
 } from 'lucide-react';
 import {
 	format,
@@ -24,6 +35,35 @@ import {
 	isSameDay,
 	parseISO,
 } from 'date-fns';
+import RouteViewerModal from './RouteViewerModal';
+import ConvoyViewerModal from './ConvoyViewerModal';
+
+interface JournalEntry {
+	id: string;
+	date: string;
+	notes?: string;
+	retrospectivePersonnel?: string;
+	retrospectiveInstruction?: string;
+	retrospectiveLogistics?: string;
+	retrospectiveConduct?: string;
+	perspectivePersonnel?: string;
+	perspectiveInstruction?: string;
+	perspectiveLogistics?: string;
+	perspectiveConduct?: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
+interface OrderItem {
+	supplyId?: string;
+	trailerId?: string;
+	name: string;
+	natoClass: string;
+	quantity: number;
+	returned: number;
+	unit: string;
+	sourceName?: string;
+}
 
 interface LogisticalOrder {
 	id: string;
@@ -33,7 +73,11 @@ interface LogisticalOrder {
 	personInChargeName: string;
 	personInChargeRank: string;
 	status: string;
+	notes?: string;
+	orderItems?: string | OrderItem[];
 }
+
+type AssignmentMode = 'PERSONNEL' | 'GROUPS';
 
 interface CalendarEvent {
 	id: string;
@@ -41,14 +85,36 @@ interface CalendarEvent {
 	date: string;
 	startTime: string;
 	endTime?: string | null;
+	eventType: EventType;
 	isPriorityMission: boolean;
 	linkedPersonnelId?: string | null;
 	linkedOrderIds?: string | null;
 	linkedOrders?: LogisticalOrder[];
 	notes?: string | null;
+	// New multi-assignment fields
+	assignmentMode?: AssignmentMode;
+	linkedPersonnelIds?: string | null;
+	linkedSquadIds?: string | null;
+	linkedRouteIds?: string | null;
+	linkedConvoyIds?: string | null;
+	linkedVehicleIds?: string | null;
+	linkedTrailerIds?: string | null;
 	createdAt: string;
 	updatedAt: string;
 }
+
+type EventType = 'INSTRUCTION' | 'SUPPLY_MISSION' | 'TRANSPORT' | 'EXERCISE' | 'MEETING' | 'OTHER';
+
+const EVENT_TYPE_CONFIG: Record<EventType, { label: string; color: string; icon: typeof GraduationCap }> = {
+	INSTRUCTION: { label: 'Instruction', color: '#3498db', icon: GraduationCap },
+	SUPPLY_MISSION: { label: 'Supply Mission', color: '#27ae60', icon: Package },
+	TRANSPORT: { label: 'Transport', color: '#9b59b6', icon: Truck },
+	EXERCISE: { label: 'Exercise', color: '#f39c12', icon: Dumbbell },
+	MEETING: { label: 'Meeting', color: '#1abc9c', icon: User },
+	OTHER: { label: 'Other', color: '#7f8c8d', icon: ClipboardList },
+};
+
+const PRIORITY_COLOR = '#e74c3c';
 
 interface Personnel {
 	id: string;
@@ -56,6 +122,132 @@ interface Personnel {
 	lastName: string;
 	rank: string;
 	function: string;
+	licenses?: string | string[];
+	weaponRestriction?: boolean;
+	presence?: boolean;
+	medicalExemption?: boolean;
+	notes?: string | null;
+}
+
+interface MapPoint {
+	id: string;
+	name: string;
+	type: string;
+	lat: number;
+	lng: number;
+}
+
+interface AvoidArea {
+	id: string;
+	name: string;
+	bounds: [[number, number], [number, number]];
+	reason: string;
+}
+
+interface MustGoPoint {
+	id: string;
+	name: string;
+	lat: number;
+	lng: number;
+	priority: number;
+}
+
+interface DbRoute {
+	id: string;
+	name: string;
+	type: string;
+	geometry?: {
+		type: string;
+		coordinates: [number, number][];
+	};
+	fromPoint?: MapPoint;
+	toPoint?: MapPoint;
+	avoidAreas?: AvoidArea[];
+	mustGoPoints?: MustGoPoint[];
+}
+
+interface ConvoyPath {
+	name: 'ALPHA' | 'BRAVO' | 'CHARLIE';
+	color: string;
+	coordinates: [number, number][];
+	description: string;
+}
+
+interface PhaseLine {
+	name: string;
+	coordinates: { lat: number; lng: number }[];
+	distanceFromStart: number;
+	checkpoints: { path: string; lat: number; lng: number }[];
+}
+
+interface RallyPoint {
+	name: string;
+	lat: number;
+	lng: number;
+	description: string;
+	distanceFromStart: number;
+}
+
+interface ConvoyItinerary {
+	id: string;
+	name: string;
+	pen?: { lat: number; lng: number; name: string };
+	pec?: { lat: number; lng: number; name: string };
+	paths?: ConvoyPath[];
+	phaseLines?: PhaseLine[];
+	rallyPoints?: RallyPoint[];
+	avoidAreas?: AvoidArea[];
+	totalDistance?: number;
+	createdAt?: Date | string;
+}
+
+interface Squad {
+	id: string;
+	name: string;
+	squadLeaderId?: string | null;
+	squadLeader?: Personnel;
+	members?: Array<{ id: string; personnelId: string; personnel?: Personnel }>;
+}
+
+interface CommandSquad {
+	id: string;
+	name: string;
+	platoonLeaderId?: string | null;
+	helperIds?: string[];
+	platoonLeader?: Personnel;
+	helpers?: Personnel[];
+	squads?: Squad[];
+}
+
+interface Vehicle {
+	id: string;
+	name: string;
+	licensePlate: string;
+	vehicleType: string;
+	isFunctional: boolean;
+	fuelCapacity: number;
+	currentFuel: number;
+	notes?: string;
+	assignedToId?: string;
+	customDriverRank?: string;
+	customDriverName?: string;
+	customDriverCompany?: string;
+}
+
+
+interface Trailer {
+	id: string;
+	name: string;
+	licensePlate: string;
+	trailerType: string;
+	isFunctional: boolean;
+	fuelCapacity?: number;
+	currentFuel?: number;
+	notes?: string;
+	assignedToId?: string;
+	customDriverRank?: string;
+	customDriverName?: string;
+	customDriverCompany?: string;
 }
 
 type ViewMode = 'week' | 'day';
@@ -67,20 +259,55 @@ export default function CalendarView() {
 	const [events, setEvents] = useState<CalendarEvent[]>([]);
 	const [personnel, setPersonnel] = useState<Personnel[]>([]);
 	const [orders, setOrders] = useState<LogisticalOrder[]>([]);
+	const [routes, setRoutes] = useState<DbRoute[]>([]);
+	const [convoys, setConvoys] = useState<ConvoyItinerary[]>([]);
+	const [squads, setSquads] = useState<Squad[]>([]);
+	const [commandSquad, setCommandSquad] = useState<CommandSquad | null>(null);
+	const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+	const [trailers, setTrailers] = useState<Trailer[]>([]);
 	const [viewMode, setViewMode] = useState<ViewMode>('day'); // Default to day view
 	const [currentDate, setCurrentDate] = useState(new Date());
 	const [showEventModal, setShowEventModal] = useState(false);
 	const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+	
+	// Detail modal states
+	const [showPersonnelModal, setShowPersonnelModal] = useState(false);
+	const [selectedPersonnel, setSelectedPersonnel] = useState<Personnel | null>(null);
+	const [showSquadModal, setShowSquadModal] = useState(false);
+	const [selectedSquad, setSelectedSquad] = useState<Squad | CommandSquad | null>(null);
+	const [showOrderModal, setShowOrderModal] = useState(false);
+	const [selectedOrder, setSelectedOrder] = useState<LogisticalOrder | null>(null);
+	const [showRouteModal, setShowRouteModal] = useState(false);
+	const [selectedRoute, setSelectedRoute] = useState<DbRoute | null>(null);
+	const [showConvoyModal, setShowConvoyModal] = useState(false);
+	const [selectedConvoy, setSelectedConvoy] = useState<ConvoyItinerary | null>(null);
+	const [showVehicleModal, setShowVehicleModal] = useState(false);
+	const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+	const [showTrailerModal, setShowTrailerModal] = useState(false);
+	const [selectedTrailer, setSelectedTrailer] = useState<Trailer | null>(null);
+	const [showJournalModal, setShowJournalModal] = useState(false);
+	const [selectedJournalEntry, setSelectedJournalEntry] = useState<JournalEntry | null>(null);
+	const [journalModalDate, setJournalModalDate] = useState<Date | null>(null);
+	const [journalLoading, setJournalLoading] = useState(false);
 
 	const [formData, setFormData] = useState({
 		title: '',
 		date: format(new Date(), 'yyyy-MM-dd'),
 		startTime: '08:00',
 		endTime: '',
+		eventType: 'INSTRUCTION' as EventType,
 		isPriorityMission: false,
 		linkedPersonnelId: '',
 		linkedOrderIds: [] as string[],
 		notes: '',
+		// New multi-assignment fields
+		assignmentMode: 'PERSONNEL' as AssignmentMode,
+		linkedPersonnelIds: [] as string[],
+		linkedSquadIds: [] as string[],
+		linkedRouteIds: [] as string[],
+		linkedConvoyIds: [] as string[],
+		linkedVehicleIds: [] as string[],
+		linkedTrailerIds: [] as string[],
 	});
 
 	// Calculate week boundaries
@@ -129,6 +356,55 @@ export default function CalendarView() {
 				if (ordersRes.ok) {
 					const data = await ordersRes.json();
 					setOrders(data);
+				}
+
+				// Fetch routes from database (full data including geometry)
+				const routesRes = await fetch('/api/routes');
+				if (routesRes.ok) {
+					const data = await routesRes.json();
+					// Parse geometry if it's a string
+					const parsedRoutes = data.map((r: DbRoute & { geometry?: string }) => ({
+						...r,
+						geometry: typeof r.geometry === 'string' ? JSON.parse(r.geometry) : r.geometry,
+						avoidAreas: r.avoidAreas ? (typeof r.avoidAreas === 'string' ? JSON.parse(r.avoidAreas) : r.avoidAreas) : [],
+						mustGoPoints: r.mustGoPoints ? (typeof r.mustGoPoints === 'string' ? JSON.parse(r.mustGoPoints) : r.mustGoPoints) : [],
+					}));
+					setRoutes(parsedRoutes);
+				}
+
+				// Load convoys from localStorage (full data for viewer modal)
+				const savedConvoys = localStorage.getItem('convoyItineraries');
+				if (savedConvoys) {
+					try {
+						const parsed = JSON.parse(savedConvoys);
+						setConvoys(parsed); // Keep full convoy data for the viewer modal
+					} catch (e) {
+						console.error('Error parsing convoys:', e);
+					}
+				}
+
+				// Fetch squads and command squad from organigram
+				const squadsRes = await fetch('/api/squads/organigram');
+				if (squadsRes.ok) {
+					const data = await squadsRes.json();
+					// The organigram returns command squad with nested squads
+					setSquads(data.squads || []);
+					// Store the whole command squad object (which contains id, name, platoonLeader, helpers)
+					setCommandSquad(data.id ? data : null);
+				}
+
+				// Fetch vehicles
+				const vehiclesRes = await fetch('/api/vehicles');
+				if (vehiclesRes.ok) {
+					const data = await vehiclesRes.json();
+					setVehicles(data);
+				}
+
+				// Fetch trailers
+				const trailersRes = await fetch('/api/trailers');
+				if (trailersRes.ok) {
+					const data = await trailersRes.json();
+					setTrailers(data);
 				}
 			} catch (error) {
 				console.error('Error fetching data:', error);
@@ -180,15 +456,29 @@ export default function CalendarView() {
 		if (event) {
 			setEditingEvent(event);
 			const orderIds = event.linkedOrderIds ? JSON.parse(event.linkedOrderIds) : [];
+			const personnelIds = event.linkedPersonnelIds ? JSON.parse(event.linkedPersonnelIds) : [];
+			const squadIds = event.linkedSquadIds ? JSON.parse(event.linkedSquadIds) : [];
+			const routeIds = event.linkedRouteIds ? JSON.parse(event.linkedRouteIds) : [];
+			const convoyIds = event.linkedConvoyIds ? JSON.parse(event.linkedConvoyIds) : [];
+			const vehicleIds = event.linkedVehicleIds ? JSON.parse(event.linkedVehicleIds) : [];
+			const trailerIds = event.linkedTrailerIds ? JSON.parse(event.linkedTrailerIds) : [];
 			setFormData({
 				title: event.title,
 				date: format(parseISO(event.date), 'yyyy-MM-dd'),
 				startTime: event.startTime,
 				endTime: event.endTime || '',
+				eventType: event.eventType || 'INSTRUCTION',
 				isPriorityMission: event.isPriorityMission,
 				linkedPersonnelId: event.linkedPersonnelId || '',
 				linkedOrderIds: orderIds,
 				notes: event.notes || '',
+				assignmentMode: event.assignmentMode || 'PERSONNEL',
+				linkedPersonnelIds: personnelIds,
+				linkedSquadIds: squadIds,
+				linkedRouteIds: routeIds,
+				linkedConvoyIds: convoyIds,
+				linkedVehicleIds: vehicleIds,
+				linkedTrailerIds: trailerIds,
 			});
 		} else {
 			setEditingEvent(null);
@@ -197,10 +487,18 @@ export default function CalendarView() {
 				date: format(currentDate, 'yyyy-MM-dd'),
 				startTime: '08:00',
 				endTime: '',
+				eventType: 'INSTRUCTION',
 				isPriorityMission: false,
 				linkedPersonnelId: '',
 				linkedOrderIds: [],
 				notes: '',
+				assignmentMode: 'PERSONNEL',
+				linkedPersonnelIds: [],
+				linkedSquadIds: [],
+				linkedRouteIds: [],
+				linkedConvoyIds: [],
+				linkedVehicleIds: [],
+				linkedTrailerIds: [],
 			});
 		}
 		setShowEventModal(true);
@@ -257,6 +555,91 @@ export default function CalendarView() {
 		return person ? `${person.rank} ${person.lastName}` : '';
 	};
 
+	// Helper functions for getting names
+	const getRouteName = (id: string) => {
+		const route = routes.find(r => r.id === id);
+		return route?.name || 'Unknown Route';
+	};
+
+	const getConvoyName = (id: string) => {
+		const convoy = convoys.find(c => c.id === id);
+		return convoy?.name || 'Unknown Convoy';
+	};
+
+	const getVehicleName = (id: string) => {
+		const vehicle = vehicles.find(v => v.id === id);
+		return vehicle ? `${vehicle.name} (${vehicle.licensePlate})` : 'Unknown Vehicle';
+	};
+
+	const getTrailerName = (id: string) => {
+		const trailer = trailers.find(t => t.id === id);
+		return trailer ? `${trailer.name} (${trailer.licensePlate})` : 'Unknown Trailer';
+	};
+
+	const getSquadName = (id: string) => {
+		if (commandSquad && commandSquad.id === id) {
+			return commandSquad.name;
+		}
+		const squad = squads.find(s => s.id === id);
+		return squad?.name || 'Unknown Squad';
+	};
+
+	// Modal open handlers
+	const openPersonnelDetail = (personnelId: string) => {
+		const person = personnel.find(p => p.id === personnelId);
+		if (person) {
+			setSelectedPersonnel(person);
+			setShowPersonnelModal(true);
+		}
+	};
+
+	const openSquadDetail = (squadId: string) => {
+		if (commandSquad && commandSquad.id === squadId) {
+			setSelectedSquad(commandSquad);
+			setShowSquadModal(true);
+		} else {
+			const squad = squads.find(s => s.id === squadId);
+			if (squad) {
+				setSelectedSquad(squad);
+				setShowSquadModal(true);
+			}
+		}
+	};
+
+	const openOrderDetail = (orderId: string) => {
+		const order = orders.find(o => o.id === orderId);
+		if (order) {
+			setSelectedOrder(order);
+			setShowOrderModal(true);
+		}
+	};
+
+	const openRouteDetail = (routeId: string) => {
+		const route = routes.find(r => r.id === routeId);
+		if (route) {
+			setSelectedRoute(route);
+			setShowRouteModal(true);
+		}
+	};
+
+	const openConvoyDetail = (convoyId: string) => {
+		const convoy = convoys.find(c => c.id === convoyId);
+		if (convoy) {
+			setSelectedConvoy(convoy);
+			setShowConvoyModal(true);
+		}
+	};
+
+	// Parse JSON array fields from event
+	const parseJsonArray = (value: string | null | undefined): string[] => {
+		if (!value) return [];
+		try {
+			return JSON.parse(value);
+		} catch {
+			return [];
+		}
+	};
+
 	const getEventsForDay = (day: Date) => {
 		return events.filter(e => isSameDay(parseISO(e.date), day));
 	};
@@ -266,7 +649,120 @@ export default function CalendarView() {
 		return hours * 60 + minutes;
 	};
 
-	const getEventStyle = (event: CalendarEvent, isWeekView: boolean) => {
+	// Calculate overlapping events and assign columns
+	const getEventsWithColumns = (dayEvents: CalendarEvent[]) => {
+		if (dayEvents.length === 0) return [];
+
+		// Sort events by start time, then by end time (or put markers at the end)
+		const sorted = [...dayEvents].sort((a, b) => {
+			const aStart = timeToMinutes(a.startTime);
+			const bStart = timeToMinutes(b.startTime);
+			if (aStart !== bStart) return aStart - bStart;
+			// If same start, longer events first
+			const aEnd = a.endTime ? timeToMinutes(a.endTime) : aStart;
+			const bEnd = b.endTime ? timeToMinutes(b.endTime) : bStart;
+			return bEnd - aEnd;
+		});
+
+		const result: { event: CalendarEvent; column: number; totalColumns: number }[] = [];
+		const columns: { endTime: number }[] = [];
+
+		for (const event of sorted) {
+			const eventStart = timeToMinutes(event.startTime);
+			const eventEnd = event.endTime ? timeToMinutes(event.endTime) : eventStart + 15; // Markers get 15 min
+
+			// Find a column where this event fits (no overlap)
+			let column = -1;
+			for (let i = 0; i < columns.length; i++) {
+				if (columns[i].endTime <= eventStart) {
+					column = i;
+					columns[i].endTime = eventEnd;
+					break;
+				}
+			}
+
+			// If no column found, create a new one
+			if (column === -1) {
+				column = columns.length;
+				columns.push({ endTime: eventEnd });
+			}
+
+			result.push({ event, column, totalColumns: 0 });
+		}
+
+		// Calculate total columns for each group of overlapping events
+		// Group events by overlap
+		const groups: number[][] = [];
+		for (let i = 0; i < result.length; i++) {
+			const eventA = result[i].event;
+			const aStart = timeToMinutes(eventA.startTime);
+			const aEnd = eventA.endTime ? timeToMinutes(eventA.endTime) : aStart + 15;
+
+			let foundGroup = false;
+			for (const group of groups) {
+				// Check if this event overlaps with any event in the group
+				for (const idx of group) {
+					const eventB = result[idx].event;
+					const bStart = timeToMinutes(eventB.startTime);
+					const bEnd = eventB.endTime ? timeToMinutes(eventB.endTime) : bStart + 15;
+
+					if (aStart < bEnd && aEnd > bStart) {
+						group.push(i);
+						foundGroup = true;
+						break;
+					}
+				}
+				if (foundGroup) break;
+			}
+
+			if (!foundGroup) {
+				groups.push([i]);
+			}
+		}
+
+		// Merge overlapping groups
+		let merged = true;
+		while (merged) {
+			merged = false;
+			for (let i = 0; i < groups.length && !merged; i++) {
+				for (let j = i + 1; j < groups.length && !merged; j++) {
+					// Check if any events in group i overlap with any in group j
+					for (const idxA of groups[i]) {
+						const eventA = result[idxA].event;
+						const aStart = timeToMinutes(eventA.startTime);
+						const aEnd = eventA.endTime ? timeToMinutes(eventA.endTime) : aStart + 15;
+
+						for (const idxB of groups[j]) {
+							const eventB = result[idxB].event;
+							const bStart = timeToMinutes(eventB.startTime);
+							const bEnd = eventB.endTime ? timeToMinutes(eventB.endTime) : bStart + 15;
+
+							if (aStart < bEnd && aEnd > bStart) {
+								// Merge groups
+								groups[i] = [...groups[i], ...groups[j]];
+								groups.splice(j, 1);
+								merged = true;
+								break;
+							}
+						}
+						if (merged) break;
+					}
+				}
+			}
+		}
+
+		// Assign totalColumns based on group
+		for (const group of groups) {
+			const maxColumn = Math.max(...group.map(idx => result[idx].column)) + 1;
+			for (const idx of group) {
+				result[idx].totalColumns = maxColumn;
+			}
+		}
+
+		return result;
+	};
+
+	const getEventStyle = (event: CalendarEvent, isWeekView: boolean, column = 0, totalColumns = 1) => {
 		const startMinutes = timeToMinutes(event.startTime);
 		const startHour = Math.floor(startMinutes / 60);
 		const startOffset = startMinutes % 60;
@@ -274,11 +770,25 @@ export default function CalendarView() {
 		const pixelsPerHour = isWeekView ? 40 : 80;
 		const baseTop = ((startHour - 6) * 60 + startOffset) * (pixelsPerHour / 60);
 
+		// Get color based on priority or event type
+		const baseColor = event.isPriorityMission 
+			? PRIORITY_COLOR 
+			: EVENT_TYPE_CONFIG[event.eventType]?.color || '#3498db';
+
+		// Calculate width and left position for overlapping events
+		const widthPercent = 100 / totalColumns;
+		const leftPercent = column * widthPercent;
+		const gap = totalColumns > 1 ? 2 : 0; // Small gap between columns
+
 		if (!event.endTime) {
+			// For events without end time, use auto height with min-height
 			return {
 				top: `${baseTop}px`,
-				height: '4px',
-				backgroundColor: event.isPriorityMission ? '#e74c3c' : '#3498db',
+				minHeight: isWeekView ? '24px' : '60px',
+				height: 'auto',
+				backgroundColor: baseColor,
+				left: `${leftPercent}%`,
+				width: `calc(${widthPercent}% - ${gap}px)`,
 			};
 		}
 
@@ -289,14 +799,36 @@ export default function CalendarView() {
 		return {
 			top: `${baseTop}px`,
 			height: `${Math.max(height, 30)}px`,
-			backgroundColor: event.isPriorityMission
-				? 'rgba(231, 76, 60, 0.9)'
-				: 'rgba(52, 152, 219, 0.9)',
+			backgroundColor: baseColor,
+			left: `${leftPercent}%`,
+			width: `calc(${widthPercent}% - ${gap}px)`,
 		};
 	};
 
-	const openJournal = (date: Date) => {
-		navigate(`/journal?date=${format(date, 'yyyy-MM-dd')}`);
+	const openJournal = async (date: Date) => {
+		setJournalModalDate(date);
+		setJournalLoading(true);
+		setShowJournalModal(true);
+		
+		try {
+			const response = await fetch(`/api/journal?date=${format(date, 'yyyy-MM-dd')}`);
+			if (response.ok) {
+				const entries = await response.json();
+				// Find entry for the specific date
+				const entry = entries.find((e: JournalEntry) => {
+					const entryDate = format(new Date(e.date), 'yyyy-MM-dd');
+					return entryDate === format(date, 'yyyy-MM-dd');
+				});
+				setSelectedJournalEntry(entry || null);
+			} else {
+				setSelectedJournalEntry(null);
+			}
+		} catch (error) {
+			console.error('Error fetching journal entry:', error);
+			setSelectedJournalEntry(null);
+		} finally {
+			setJournalLoading(false);
+		}
 	};
 
 	const goToOrder = (orderId: string) => {
@@ -343,50 +875,51 @@ export default function CalendarView() {
 						</div>
 					))}
 				</div>
-				{weekDays.map(day => (
-					<div
-						key={day.toISOString()}
-						className={`cal-day-col ${isSameDay(day, new Date()) ? 'today' : ''}`}
-					>
-						<div className="cal-time-slots">
-							{HOURS.map(hour => (
-								<div key={hour} className="cal-time-slot"></div>
-							))}
-						</div>
-						<div className="cal-events-layer">
-							{getEventsForDay(day).map(event => {
-								const style = getEventStyle(event, true);
-								const isMarker = !event.endTime;
-								return (
-									<div
-										key={event.id}
-										className={`cal-event ${isMarker ? 'marker' : ''} ${
-											event.isPriorityMission ? 'priority' : ''
-										}`}
-										style={style}
-										onClick={() => openEventModal(event)}
-										title={`${event.startTime}${
-											event.endTime ? ` - ${event.endTime}` : ''
-										}: ${event.title}`}
-									>
-										{!isMarker && (
+				{weekDays.map(day => {
+					const dayEventsWithCols = getEventsWithColumns(getEventsForDay(day));
+					return (
+						<div
+							key={day.toISOString()}
+							className={`cal-day-col ${isSameDay(day, new Date()) ? 'today' : ''}`}
+						>
+							<div className="cal-time-slots">
+								{HOURS.map(hour => (
+									<div key={hour} className="cal-time-slot"></div>
+								))}
+							</div>
+							<div className="cal-events-layer">
+								{dayEventsWithCols.map(({ event, column, totalColumns }) => {
+									const style = getEventStyle(event, true, column, totalColumns);
+									return (
+										<div
+											key={event.id}
+											className={`cal-event ${!event.endTime ? 'no-end-time' : ''} ${
+												event.isPriorityMission ? 'priority' : ''
+											}`}
+											style={style}
+											onClick={() => openEventModal(event)}
+											title={`${event.startTime}${
+												event.endTime ? ` - ${event.endTime}` : ''
+											}: ${event.title}`}
+										>
 											<div className="cal-event-content">
 												<span className="cal-event-time">{event.startTime}</span>
 												<span className="cal-event-title">{event.title}</span>
 											</div>
-										)}
-									</div>
-								);
-							})}
+										</div>
+									);
+								})}
+							</div>
 						</div>
-					</div>
-				))}
+					);
+				})}
 			</div>
 		</div>
 	);
 
 	const renderDayView = () => {
 		const dayEvents = getEventsForDay(currentDate);
+		const eventsWithColumns = getEventsWithColumns(dayEvents);
 
 		return (
 			<div className="cal-day-view">
@@ -420,75 +953,161 @@ export default function CalendarView() {
 								))}
 							</div>
 							<div className="cal-events-layer-day">
-								{dayEvents.map(event => {
-									const style = getEventStyle(event, false);
-									const isMarker = !event.endTime;
+								{eventsWithColumns.map(({ event, column, totalColumns }) => {
+									const style = getEventStyle(event, false, column, totalColumns);
 									const personName = event.linkedPersonnelId
 										? getPersonnelName(event.linkedPersonnelId)
 										: null;
+									
+									// Parse the new multi-assignment fields
+									const linkedPersonnelIds = parseJsonArray(event.linkedPersonnelIds);
+									const linkedSquadIds = parseJsonArray(event.linkedSquadIds);
+									const linkedRouteIds = parseJsonArray(event.linkedRouteIds);
+									const linkedConvoyIds = parseJsonArray(event.linkedConvoyIds);
+									const linkedVehicleIds = parseJsonArray(event.linkedVehicleIds);
+									const linkedTrailerIds = parseJsonArray(event.linkedTrailerIds);
 
 									return (
 										<div
 											key={event.id}
-											className={`cal-event-day ${isMarker ? 'marker' : ''} ${
+											className={`cal-event-day ${!event.endTime ? 'no-end-time' : ''} ${
 												event.isPriorityMission ? 'priority' : ''
 											}`}
 											style={style}
 											onClick={() => openEventModal(event)}
 										>
-											{!isMarker && (
-												<div className="cal-event-content-day">
-													<div className="cal-event-header">
-														<span className="cal-event-time-day">
-															{event.startTime}
-															{event.endTime ? ` - ${event.endTime}` : ''}
+											<div className="cal-event-content-day">
+												<div className="cal-event-header">
+													<span className="cal-event-time-day">
+														{event.startTime}
+														{event.endTime ? ` - ${event.endTime}` : ''}
+													</span>
+													{event.isPriorityMission && (
+														<span className="cal-priority-badge">
+															<AlertTriangle size={12} /> Priority
 														</span>
-														{event.isPriorityMission && (
-															<span className="cal-priority-badge">
-																<AlertTriangle size={12} /> Priority
-															</span>
-														)}
+													)}
+												</div>
+												<div className="cal-event-title-day">{event.title}</div>
+												
+												{/* Legacy single personnel */}
+												{personName && (
+													<div className="cal-event-person">
+														<User size={12} /> {personName}
 													</div>
-													<div className="cal-event-title-day">{event.title}</div>
-													{personName && (
-														<div className="cal-event-person">
-															<User size={12} /> {personName}
-														</div>
-													)}
-													{event.linkedOrders && event.linkedOrders.length > 0 && (
-														<div className="cal-event-orders">
-															{event.linkedOrders.map(order => (
+												)}
+												
+												{/* Multi-personnel assignment */}
+												{linkedPersonnelIds.length > 0 && (
+													<div className="cal-event-links-section">
+														{linkedPersonnelIds.map(id => (
+															<button
+																key={id}
+																className="cal-event-link personnel"
+																onClick={e => { e.stopPropagation(); openPersonnelDetail(id); }}
+															>
+																<User size={10} /> {getPersonnelName(id)}
+															</button>
+														))}
+													</div>
+												)}
+												
+												{/* Squad/Group assignments */}
+												{linkedSquadIds.length > 0 && (
+													<div className="cal-event-links-section">
+														{linkedSquadIds.map(id => (
+															<button
+																key={id}
+																className={`cal-event-link squad ${commandSquad?.id === id ? 'command' : ''}`}
+																onClick={e => { e.stopPropagation(); openSquadDetail(id); }}
+															>
+																<Users size={10} /> {getSquadName(id)}
+															</button>
+														))}
+													</div>
+												)}
+												
+												{/* Route assignments */}
+												{linkedRouteIds.length > 0 && (
+													<div className="cal-event-links-section">
+														{linkedRouteIds.map(id => (
+															<button
+																key={id}
+																className="cal-event-link route"
+																onClick={e => { e.stopPropagation(); openRouteDetail(id); }}
+															>
+																<Route size={10} /> {getRouteName(id)}
+															</button>
+														))}
+													</div>
+												)}
+												
+												{/* Convoy assignments */}
+												{linkedConvoyIds.length > 0 && (
+													<div className="cal-event-links-section">
+														{linkedConvoyIds.map(id => (
+															<button
+																key={id}
+																className="cal-event-link convoy"
+																onClick={e => { e.stopPropagation(); openConvoyDetail(id); }}
+															>
+																<Navigation size={10} /> {getConvoyName(id)}
+															</button>
+														))}
+													</div>
+												)}
+												
+												{/* Vehicle assignments */}
+												{linkedVehicleIds.length > 0 && (
+													<div className="cal-event-links-section">
+														{linkedVehicleIds.map(id => {
+															const vehicle = vehicles.find(v => v.id === id);
+															return (
 																<button
-																	key={order.id}
-																	className={`cal-order-link ${
-																		order.status === 'DELIVERED'
-																			? 'delivered'
-																			: 'pending'
-																	}`}
-																	onClick={e => {
-																		e.stopPropagation();
-																		goToOrder(order.id);
-																	}}
-																	title={`Go to order: ${order.platoon}`}
+																	key={id}
+																	className="cal-event-link vehicle"
+																	onClick={e => { e.stopPropagation(); if (vehicle) { setSelectedVehicle(vehicle); setShowVehicleModal(true); } }}
 																>
-																	<ClipboardList size={11} />
-																	{order.platoon}
-																	<ExternalLink size={10} />
+																	<Truck size={10} /> {getVehicleName(id)}
 																</button>
-															))}
-														</div>
-													)}
-												</div>
-											)}
-											{isMarker && (
-												<div className="cal-marker-content">
-													<span className="cal-marker-time">{event.startTime}</span>
-													<span className="cal-marker-title">{event.title}</span>
-													{personName && (
-														<span className="cal-marker-person">({personName})</span>
-													)}
-												</div>
-											)}
+															);
+														})}
+													</div>
+												)}
+												
+												{/* Trailer assignments */}
+												{linkedTrailerIds.length > 0 && (
+													<div className="cal-event-links-section">
+														{linkedTrailerIds.map(id => {
+															const trailer = trailers.find(t => t.id === id);
+															return (
+																<button
+																	key={id}
+																	className="cal-event-link trailer"
+																	onClick={e => { e.stopPropagation(); if (trailer) { setSelectedTrailer(trailer); setShowTrailerModal(true); } }}
+																>
+																	<Car size={10} /> {getTrailerName(id)}
+																</button>
+															);
+														})}
+													</div>
+												)}
+												
+												{/* Linked orders */}
+												{event.linkedOrders && event.linkedOrders.length > 0 && (
+													<div className="cal-event-links-section">
+														{event.linkedOrders.map(order => (
+															<button
+																key={order.id}
+																className={`cal-event-link order ${order.status.toLowerCase()}`}
+																onClick={e => { e.stopPropagation(); openOrderDetail(order.id); }}
+															>
+																<ClipboardList size={10} /> {order.company}
+															</button>
+														))}
+													</div>
+												)}
+											</div>
 										</div>
 									);
 								})}
@@ -507,12 +1126,25 @@ export default function CalendarView() {
 									const personName = event.linkedPersonnelId
 										? getPersonnelName(event.linkedPersonnelId)
 										: null;
+									const typeConfig = EVENT_TYPE_CONFIG[event.eventType];
+									const TypeIcon = typeConfig?.icon || GraduationCap;
+									const eventColor = event.isPriorityMission ? PRIORITY_COLOR : (typeConfig?.color || '#3498db');
+									
+									// Parse the new multi-assignment fields
+									const linkedPersonnelIds = parseJsonArray(event.linkedPersonnelIds);
+									const linkedSquadIds = parseJsonArray(event.linkedSquadIds);
+									const linkedRouteIds = parseJsonArray(event.linkedRouteIds);
+									const linkedConvoyIds = parseJsonArray(event.linkedConvoyIds);
+									const linkedVehicleIds = parseJsonArray(event.linkedVehicleIds);
+									const linkedTrailerIds = parseJsonArray(event.linkedTrailerIds);
+									
 									return (
 										<div
 											key={event.id}
 											className={`cal-event-card ${
 												event.isPriorityMission ? 'priority' : ''
 											}`}
+											style={{ borderLeftColor: eventColor }}
 										>
 											<div className="cal-card-header">
 												<span className="cal-card-time">
@@ -524,36 +1156,168 @@ export default function CalendarView() {
 												)}
 											</div>
 											<h4>{event.title}</h4>
+											<div className="cal-card-type" style={{ color: eventColor }}>
+												<TypeIcon size={12} /> {typeConfig?.label || event.eventType}
+											</div>
+											
+											{/* Legacy single personnel */}
 											{personName && (
 												<div className="cal-card-person">
 													<User size={12} /> {personName}
 												</div>
 											)}
+											
+											{/* Multi-personnel assignment */}
+											{linkedPersonnelIds.length > 0 && (
+												<div className="cal-card-section">
+													<span className="cal-card-section-label">
+														<User size={12} /> Assigned Personnel:
+													</span>
+													<div className="cal-card-links">
+														{linkedPersonnelIds.map(id => (
+															<button
+																key={id}
+																className="cal-link-btn personnel"
+																onClick={() => openPersonnelDetail(id)}
+															>
+																{getPersonnelName(id)}
+															</button>
+														))}
+													</div>
+												</div>
+											)}
+											
+											{/* Squad/Group assignments */}
+											{linkedSquadIds.length > 0 && (
+												<div className="cal-card-section">
+													<span className="cal-card-section-label">
+														<Users size={12} /> Assigned Groups:
+													</span>
+													<div className="cal-card-links">
+														{linkedSquadIds.map(id => (
+															<button
+																key={id}
+																className={`cal-link-btn squad ${commandSquad?.id === id ? 'command' : ''}`}
+																onClick={() => openSquadDetail(id)}
+															>
+																{commandSquad?.id === id && <span className="cmd-badge">CMD</span>}
+																{getSquadName(id)}
+															</button>
+														))}
+													</div>
+												</div>
+											)}
+											
+											{/* Route assignments */}
+											{linkedRouteIds.length > 0 && (
+												<div className="cal-card-section">
+													<span className="cal-card-section-label">
+														<Route size={12} /> Routes:
+													</span>
+													<div className="cal-card-links">
+														{linkedRouteIds.map(id => (
+															<button
+																key={id}
+																className="cal-link-btn route"
+																onClick={() => openRouteDetail(id)}
+															>
+																{getRouteName(id)}
+															</button>
+														))}
+													</div>
+												</div>
+											)}
+											
+											{/* Convoy assignments */}
+											{linkedConvoyIds.length > 0 && (
+												<div className="cal-card-section">
+													<span className="cal-card-section-label">
+														<Navigation size={12} /> Convoys:
+													</span>
+													<div className="cal-card-links">
+														{linkedConvoyIds.map(id => (
+															<button
+																key={id}
+																className="cal-link-btn convoy"
+																onClick={() => openConvoyDetail(id)}
+															>
+																{getConvoyName(id)}
+															</button>
+														))}
+													</div>
+												</div>
+											)}
+											
+											{/* Vehicle assignments */}
+											{linkedVehicleIds.length > 0 && (
+												<div className="cal-card-section">
+													<span className="cal-card-section-label">
+														<Truck size={12} /> Vehicles:
+													</span>
+													<div className="cal-card-links">
+														{linkedVehicleIds.map(id => {
+															const vehicle = vehicles.find(v => v.id === id);
+															return (
+																<button
+																	key={id}
+																	className="cal-link-btn vehicle"
+																	onClick={() => { if (vehicle) { setSelectedVehicle(vehicle); setShowVehicleModal(true); } }}
+																>
+																	{getVehicleName(id)}
+																</button>
+															);
+														})}
+													</div>
+												</div>
+											)}
+											
+											{/* Trailer assignments */}
+											{linkedTrailerIds.length > 0 && (
+												<div className="cal-card-section">
+													<span className="cal-card-section-label">
+														<Car size={12} /> Trailers:
+													</span>
+													<div className="cal-card-links">
+														{linkedTrailerIds.map(id => {
+															const trailer = trailers.find(t => t.id === id);
+															return (
+																<button
+																	key={id}
+																	className="cal-link-btn trailer"
+																	onClick={() => { if (trailer) { setSelectedTrailer(trailer); setShowTrailerModal(true); } }}
+																>
+																	{getTrailerName(id)}
+																</button>
+															);
+														})}
+													</div>
+												</div>
+											)}
+											
 											{event.notes && (
 												<p className="cal-card-notes">{event.notes}</p>
 											)}
+											
+											{/* Linked orders */}
 											{event.linkedOrders && event.linkedOrders.length > 0 && (
-												<div className="cal-card-orders">
-													<span className="cal-card-orders-label">
-														Linked Orders:
+												<div className="cal-card-section">
+													<span className="cal-card-section-label">
+														<ClipboardList size={12} /> Linked Orders:
 													</span>
-													{event.linkedOrders.map(order => (
-														<button
-															key={order.id}
-															className={`cal-order-btn ${
-																order.status === 'DELIVERED'
-																	? 'delivered'
-																	: 'pending'
-															}`}
-															onClick={() => goToOrder(order.id)}
-														>
-															<ClipboardList size={12} />
-															{order.platoon} - {order.personInChargeName}
-															<ExternalLink size={10} />
-														</button>
-													))}
+													<div className="cal-card-links">
+														{event.linkedOrders.map(order => (
+															<button
+																key={order.id}
+																className={`cal-link-btn order ${order.status.toLowerCase()}`}
+																onClick={() => openOrderDetail(order.id)}
+															>
+																{order.company} - {order.personInChargeName}
+															</button>
+														))}
+													</div>
 												</div>
 											)}
+											
 											<div className="cal-card-actions">
 												<button onClick={() => openEventModal(event)} title="Edit">
 													<Edit2 size={14} /> Edit
@@ -688,6 +1452,33 @@ export default function CalendarView() {
 								</div>
 							</div>
 
+							<div className="cal-form-group">
+								<label>Event Type *</label>
+								<div className="cal-event-type-select">
+									{(Object.keys(EVENT_TYPE_CONFIG) as EventType[]).map(type => {
+										const config = EVENT_TYPE_CONFIG[type];
+										const IconComponent = config.icon;
+										return (
+											<label
+												key={type}
+												className={`cal-event-type-option ${formData.eventType === type ? 'selected' : ''}`}
+												style={{ '--type-color': config.color } as React.CSSProperties}
+											>
+												<input
+													type="radio"
+													name="eventType"
+													value={type}
+													checked={formData.eventType === type}
+													onChange={() => setFormData({ ...formData, eventType: type })}
+												/>
+												<IconComponent size={16} />
+												<span>{config.label}</span>
+											</label>
+										);
+									})}
+								</div>
+							</div>
+
 							<div className="cal-form-group cal-checkbox">
 								<label>
 									<input
@@ -705,9 +1496,286 @@ export default function CalendarView() {
 								</label>
 							</div>
 
-							<div className="cal-form-group">
+							{/* Routes & Convoys Section */}
+							<div className="cal-form-section">
+								<h3 className="cal-section-title">
+									<Route size={16} /> Routes & Convoys
+								</h3>
+								
+								<div className="cal-form-group">
+									<label>
+										<Route size={14} /> Assigned Routes
+									</label>
+									<div className="cal-multi-select">
+										{routes.length === 0 ? (
+											<p className="cal-no-items">No routes available</p>
+										) : (
+											routes.map(r => (
+												<label
+													key={r.id}
+													className={`cal-multi-option ${
+														formData.linkedRouteIds.includes(r.id) ? 'selected' : ''
+													}`}
+												>
+													<input
+														type="checkbox"
+														checked={formData.linkedRouteIds.includes(r.id)}
+														onChange={() => {
+															const current = formData.linkedRouteIds;
+															if (current.includes(r.id)) {
+																setFormData({ ...formData, linkedRouteIds: current.filter(id => id !== r.id) });
+															} else {
+																setFormData({ ...formData, linkedRouteIds: [...current, r.id] });
+															}
+														}}
+													/>
+													<span className={`cal-route-type ${r.type.toLowerCase()}`}>{r.type}</span>
+													<span>{r.name}</span>
+												</label>
+											))
+										)}
+									</div>
+								</div>
+
+								<div className="cal-form-group">
+									<label>
+										<Navigation size={14} /> Assigned Convoys
+									</label>
+									<div className="cal-multi-select">
+										{convoys.length === 0 ? (
+											<p className="cal-no-items">No convoys available</p>
+										) : (
+											convoys.map(c => (
+												<label
+													key={c.id}
+													className={`cal-multi-option ${
+														formData.linkedConvoyIds.includes(c.id) ? 'selected' : ''
+													}`}
+												>
+													<input
+														type="checkbox"
+														checked={formData.linkedConvoyIds.includes(c.id)}
+														onChange={() => {
+															const current = formData.linkedConvoyIds;
+															if (current.includes(c.id)) {
+																setFormData({ ...formData, linkedConvoyIds: current.filter(id => id !== c.id) });
+															} else {
+																setFormData({ ...formData, linkedConvoyIds: [...current, c.id] });
+															}
+														}}
+													/>
+													<span>{c.name}</span>
+												</label>
+											))
+										)}
+									</div>
+								</div>
+							</div>
+
+							{/* Assignment Mode Toggle */}
+							<div className="cal-form-section">
+								<h3 className="cal-section-title">
+									<Users size={16} /> Personnel / Groups Assignment
+								</h3>
+								
+								<div className="cal-assignment-mode-toggle">
+									<button
+										type="button"
+										className={`cal-mode-btn ${formData.assignmentMode === 'PERSONNEL' ? 'active' : ''}`}
+										onClick={() => setFormData({ ...formData, assignmentMode: 'PERSONNEL', linkedSquadIds: [] })}
+									>
+										<User size={16} />
+										Individual Personnel
+									</button>
+									<button
+										type="button"
+										className={`cal-mode-btn ${formData.assignmentMode === 'GROUPS' ? 'active' : ''}`}
+										onClick={() => setFormData({ ...formData, assignmentMode: 'GROUPS', linkedPersonnelIds: [] })}
+									>
+										<Users size={16} />
+										Groups / Squads
+									</button>
+								</div>
+
+								{formData.assignmentMode === 'PERSONNEL' ? (
+									<div className="cal-form-group">
+										<label>Select Personnel</label>
+										<div className="cal-multi-select personnel-select">
+											{personnel.length === 0 ? (
+												<p className="cal-no-items">No personnel available</p>
+											) : (
+												personnel.map(p => (
+													<label
+														key={p.id}
+														className={`cal-multi-option ${
+															formData.linkedPersonnelIds.includes(p.id) ? 'selected' : ''
+														}`}
+													>
+														<input
+															type="checkbox"
+															checked={formData.linkedPersonnelIds.includes(p.id)}
+															onChange={() => {
+																const current = formData.linkedPersonnelIds;
+																if (current.includes(p.id)) {
+																	setFormData({ ...formData, linkedPersonnelIds: current.filter(id => id !== p.id) });
+																} else {
+																	setFormData({ ...formData, linkedPersonnelIds: [...current, p.id] });
+																}
+															}}
+														/>
+														<span className="cal-personnel-rank">{p.rank}</span>
+														<span>{p.lastName} {p.firstName}</span>
+													</label>
+												))
+											)}
+										</div>
+									</div>
+								) : (
+									<div className="cal-form-group">
+										<label>Select Groups / Squads</label>
+										<div className="cal-multi-select squads-select">
+											{/* Command Squad */}
+											{commandSquad && (
+												<label
+													className={`cal-multi-option command-squad ${
+														formData.linkedSquadIds.includes(commandSquad.id) ? 'selected' : ''
+													}`}
+												>
+													<input
+														type="checkbox"
+														checked={formData.linkedSquadIds.includes(commandSquad.id)}
+														onChange={() => {
+															const current = formData.linkedSquadIds;
+															if (current.includes(commandSquad.id)) {
+																setFormData({ ...formData, linkedSquadIds: current.filter(id => id !== commandSquad.id) });
+															} else {
+																setFormData({ ...formData, linkedSquadIds: [...current, commandSquad.id] });
+															}
+														}}
+													/>
+													<span className="cal-squad-badge command">CMD</span>
+													<span>{commandSquad.name}</span>
+												</label>
+											)}
+											{/* Regular Squads */}
+											{squads.length === 0 && !commandSquad ? (
+												<p className="cal-no-items">No squads available</p>
+											) : (
+												squads.map(s => (
+													<label
+														key={s.id}
+														className={`cal-multi-option ${
+															formData.linkedSquadIds.includes(s.id) ? 'selected' : ''
+														}`}
+													>
+														<input
+															type="checkbox"
+															checked={formData.linkedSquadIds.includes(s.id)}
+															onChange={() => {
+																const current = formData.linkedSquadIds;
+																if (current.includes(s.id)) {
+																	setFormData({ ...formData, linkedSquadIds: current.filter(id => id !== s.id) });
+																} else {
+																	setFormData({ ...formData, linkedSquadIds: [...current, s.id] });
+																}
+															}}
+														/>
+														<span className="cal-squad-badge">{s.name.charAt(0)}</span>
+														<span>{s.name}</span>
+													</label>
+												))
+											)}
+										</div>
+									</div>
+								)}
+							</div>
+
+							{/* Vehicles & Trailers Section */}
+							<div className="cal-form-section">
+								<h3 className="cal-section-title">
+									<Car size={16} /> Vehicles & Trailers
+								</h3>
+								<p className="cal-section-hint">
+									Assign to {formData.assignmentMode === 'PERSONNEL' ? 'selected personnel' : 'selected groups'}
+								</p>
+
+								<div className="cal-form-group">
+									<label>
+										<Truck size={14} /> Vehicles
+									</label>
+									<div className="cal-multi-select vehicles-select">
+										{vehicles.length === 0 ? (
+											<p className="cal-no-items">No vehicles available</p>
+										) : (
+											vehicles.map(v => (
+												<label
+													key={v.id}
+													className={`cal-multi-option ${
+														formData.linkedVehicleIds.includes(v.id) ? 'selected' : ''
+													}`}
+												>
+													<input
+														type="checkbox"
+														checked={formData.linkedVehicleIds.includes(v.id)}
+														onChange={() => {
+															const current = formData.linkedVehicleIds;
+															if (current.includes(v.id)) {
+																setFormData({ ...formData, linkedVehicleIds: current.filter(id => id !== v.id) });
+															} else {
+																setFormData({ ...formData, linkedVehicleIds: [...current, v.id] });
+															}
+														}}
+													/>
+													<span className="cal-vehicle-type">{v.vehicleType}</span>
+													<span>{v.name}</span>
+													<span className="cal-license-plate">{v.licensePlate}</span>
+												</label>
+											))
+										)}
+									</div>
+								</div>
+
+								<div className="cal-form-group">
+									<label>
+										<Package size={14} /> Trailers
+									</label>
+									<div className="cal-multi-select trailers-select">
+										{trailers.length === 0 ? (
+											<p className="cal-no-items">No trailers available</p>
+										) : (
+											trailers.map(t => (
+												<label
+													key={t.id}
+													className={`cal-multi-option ${
+														formData.linkedTrailerIds.includes(t.id) ? 'selected' : ''
+													}`}
+												>
+													<input
+														type="checkbox"
+														checked={formData.linkedTrailerIds.includes(t.id)}
+														onChange={() => {
+															const current = formData.linkedTrailerIds;
+															if (current.includes(t.id)) {
+																setFormData({ ...formData, linkedTrailerIds: current.filter(id => id !== t.id) });
+															} else {
+																setFormData({ ...formData, linkedTrailerIds: [...current, t.id] });
+															}
+														}}
+													/>
+													<span className="cal-trailer-type">{t.trailerType}</span>
+													<span>{t.name}</span>
+													<span className="cal-license-plate">{t.licensePlate}</span>
+												</label>
+											))
+										)}
+									</div>
+								</div>
+							</div>
+
+							{/* Legacy single personnel (for backward compatibility) */}
+							<div className="cal-form-group cal-legacy-field">
 								<label>
-									<User size={14} /> Assigned Personnel
+									<User size={14} /> Primary Contact (Legacy)
 								</label>
 								<select
 									value={formData.linkedPersonnelId}
@@ -729,10 +1797,15 @@ export default function CalendarView() {
 									<ClipboardList size={14} /> Linked Orders (Deadlines)
 								</label>
 								<div className="cal-orders-select">
-									{orders.length === 0 ? (
-										<p className="cal-no-orders">No orders available</p>
-									) : (
-										orders.map(o => (
+									{(() => {
+										const filteredOrders = orders.filter(o => {
+											const orderDate = format(parseISO(o.orderDate), 'yyyy-MM-dd');
+											return orderDate === formData.date;
+										});
+										if (filteredOrders.length === 0) {
+											return <p className="cal-no-orders">No orders for this date</p>;
+										}
+										return filteredOrders.map(o => (
 											<label
 												key={o.id}
 												className={`cal-order-option ${
@@ -750,12 +1823,11 @@ export default function CalendarView() {
 													{o.status}
 												</span>
 												<span className="cal-order-info">
-													{format(parseISO(o.orderDate), 'dd.MM')} - {o.platoon} (
-													{o.personInChargeName})
+													{o.platoon} - {o.company} - {o.personInChargeName}
 												</span>
 											</label>
-										))
-									)}
+										));
+									})()}
 								</div>
 							</div>
 
@@ -782,6 +1854,586 @@ export default function CalendarView() {
 								</button>
 							</div>
 						</form>
+					</div>
+				</div>
+			)}
+
+			{/* Personnel Detail Modal */}
+			{showPersonnelModal && selectedPersonnel && (
+				<div className="modal-overlay" onClick={() => setShowPersonnelModal(false)}>
+					<div className="modal-content cal-detail-modal personnel-modal" onClick={e => e.stopPropagation()}>
+						<div className="modal-header">
+							<h2><User size={20} /> Personnel Details</h2>
+							<button onClick={() => setShowPersonnelModal(false)} className="close-btn">
+								<X size={24} />
+							</button>
+						</div>
+						<div className="cal-detail-content">
+							{/* Status badges */}
+							<div className="personnel-status-badges">
+								{selectedPersonnel.presence === false && (
+									<span className="status-badge absent">Absent</span>
+								)}
+								{selectedPersonnel.presence !== false && (
+									<span className="status-badge present">Present</span>
+								)}
+								{selectedPersonnel.weaponRestriction && (
+									<span className="status-badge weapon-restriction">No Weapon</span>
+								)}
+								{selectedPersonnel.medicalExemption && (
+									<span className="status-badge medical">Medical Exemption</span>
+								)}
+							</div>
+							
+							<div className="cal-detail-row">
+								<span className="label">Rank:</span>
+								<span className="value">{selectedPersonnel.rank}</span>
+							</div>
+							<div className="cal-detail-row">
+								<span className="label">Name:</span>
+								<span className="value">{selectedPersonnel.firstName} {selectedPersonnel.lastName}</span>
+							</div>
+							<div className="cal-detail-row">
+								<span className="label">Function:</span>
+								<span className="value">{selectedPersonnel.function.replace(/_/g, ' ')}</span>
+							</div>
+							
+							{/* Licenses */}
+							<div className="cal-detail-row">
+								<span className="label">Licenses:</span>
+								<span className="value">
+									{(() => {
+										const licenses = selectedPersonnel.licenses;
+										if (!licenses) return <span className="no-data">None</span>;
+										const licenseArray = typeof licenses === 'string' ? JSON.parse(licenses) : licenses;
+										if (!licenseArray || licenseArray.length === 0) return <span className="no-data">None</span>;
+										return (
+											<div className="license-badges">
+												{licenseArray.map((lic: string) => (
+													<span key={lic} className="license-badge">{lic}</span>
+												))}
+											</div>
+										);
+									})()}
+								</span>
+							</div>
+							
+							{/* Notes */}
+							{selectedPersonnel.notes && (
+								<div className="cal-detail-section">
+									<span className="label">Notes:</span>
+									<p className="personnel-notes">{selectedPersonnel.notes}</p>
+								</div>
+							)}
+						</div>
+						<div className="cal-detail-actions">
+							<button onClick={() => setShowPersonnelModal(false)} className="btn-secondary">
+								Close
+							</button>
+							<button onClick={() => { setShowPersonnelModal(false); navigate('/personnel'); }} className="btn-primary">
+								Go to Personnel
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+
+			{/* Squad Detail Modal */}
+			{showSquadModal && selectedSquad && (
+				<div className="modal-overlay" onClick={() => setShowSquadModal(false)}>
+					<div className="modal-content cal-detail-modal squad-modal" onClick={e => e.stopPropagation()}>
+						<div className="modal-header">
+							<h2><Users size={20} /> {(selectedSquad as CommandSquad).platoonLeaderId !== undefined ? 'Command Squad' : 'Squad'} Details</h2>
+							<button onClick={() => setShowSquadModal(false)} className="close-btn">
+								<X size={24} />
+							</button>
+						</div>
+						<div className="cal-detail-content">
+							<div className="cal-detail-row">
+								<span className="label">Name:</span>
+								<span className="value">{selectedSquad.name}</span>
+							</div>
+							
+							{/* Command Squad details */}
+							{(selectedSquad as CommandSquad).platoonLeaderId !== undefined && (
+								<>
+									{(selectedSquad as CommandSquad).platoonLeader && (
+										<div className="cal-detail-row">
+											<span className="label">Platoon Leader:</span>
+											<span className="value">
+												{(selectedSquad as CommandSquad).platoonLeader?.rank} {(selectedSquad as CommandSquad).platoonLeader?.lastName} {(selectedSquad as CommandSquad).platoonLeader?.firstName}
+											</span>
+										</div>
+									)}
+									{(selectedSquad as CommandSquad).helpers && (selectedSquad as CommandSquad).helpers!.length > 0 && (
+										<div className="cal-detail-section">
+											<span className="label">Helpers:</span>
+											<div className="cal-detail-list">
+												{(selectedSquad as CommandSquad).helpers!.map(h => (
+													<div key={h.id} className="cal-detail-person">
+														{h.rank} {h.lastName} {h.firstName}
+													</div>
+												))}
+											</div>
+										</div>
+									)}
+								</>
+							)}
+							
+							{/* Regular Squad details */}
+							{(selectedSquad as Squad).squadLeaderId !== undefined && !(selectedSquad as CommandSquad).platoonLeaderId && (
+								<>
+									{(selectedSquad as Squad).squadLeader && (
+										<div className="cal-detail-row">
+											<span className="label">Squad Leader:</span>
+											<span className="value">
+												{(selectedSquad as Squad).squadLeader?.rank} {(selectedSquad as Squad).squadLeader?.lastName} {(selectedSquad as Squad).squadLeader?.firstName}
+											</span>
+										</div>
+									)}
+									{(selectedSquad as Squad).members && (selectedSquad as Squad).members!.length > 0 && (
+										<div className="cal-detail-section">
+											<span className="label">Members:</span>
+											<div className="cal-detail-list">
+												{(selectedSquad as Squad).members!.map(m => (
+													<div key={m.id} className="cal-detail-person">
+														{m.personnel?.rank} {m.personnel?.lastName} {m.personnel?.firstName}
+													</div>
+												))}
+											</div>
+										</div>
+									)}
+								</>
+							)}
+						</div>
+						<div className="cal-detail-actions">
+							<button onClick={() => setShowSquadModal(false)} className="btn-secondary">
+								Close
+							</button>
+							<button onClick={() => { setShowSquadModal(false); navigate('/organigram'); }} className="btn-primary">
+								Go to Organigram
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+
+			{/* Order Detail Modal */}
+			{showOrderModal && selectedOrder && (() => {
+				// Parse order items
+				const orderItems: OrderItem[] = selectedOrder.orderItems 
+					? (typeof selectedOrder.orderItems === 'string' 
+						? JSON.parse(selectedOrder.orderItems) 
+						: selectedOrder.orderItems)
+					: [];
+				
+				return (
+					<div className="modal-overlay" onClick={() => setShowOrderModal(false)}>
+						<div className="modal-content cal-detail-modal order-detail-modal" onClick={e => e.stopPropagation()}>
+							<div className="modal-header">
+								<h2><ClipboardList size={20} /> Order Details</h2>
+								<button onClick={() => setShowOrderModal(false)} className="close-btn">
+									<X size={24} />
+								</button>
+							</div>
+							<div className="cal-detail-content">
+								<div className="cal-detail-row">
+									<span className="label">Date:</span>
+									<span className="value">{format(parseISO(selectedOrder.orderDate), 'dd MMM yyyy')}</span>
+								</div>
+								<div className="cal-detail-row">
+									<span className="label">Platoon:</span>
+									<span className="value">{selectedOrder.platoon}</span>
+								</div>
+								<div className="cal-detail-row">
+									<span className="label">Company:</span>
+									<span className="value">{selectedOrder.company}</span>
+								</div>
+								<div className="cal-detail-row">
+									<span className="label">Person in Charge:</span>
+									<span className="value">{selectedOrder.personInChargeRank} {selectedOrder.personInChargeName}</span>
+								</div>
+								<div className="cal-detail-row">
+									<span className="label">Status:</span>
+									<span className={`value status-badge ${selectedOrder.status.toLowerCase()}`}>
+										{selectedOrder.status}
+									</span>
+								</div>
+								{selectedOrder.notes && (
+									<div className="cal-detail-row">
+										<span className="label">Notes:</span>
+										<span className="value">{selectedOrder.notes}</span>
+									</div>
+								)}
+								
+								{/* Order Items Table */}
+								{orderItems.length > 0 && (
+									<div className="cal-detail-section">
+										<h3><Package size={16} /> Order Items ({orderItems.length})</h3>
+										<div className="order-items-table-wrapper">
+											<table className="order-items-table">
+												<thead>
+													<tr>
+														<th>Class</th>
+														<th>Item</th>
+														<th>Source</th>
+														<th>Ordered</th>
+														<th>Returned</th>
+														<th>Used</th>
+													</tr>
+												</thead>
+												<tbody>
+													{orderItems.map((item, index) => (
+														<tr key={index}>
+															<td><span className="nato-class-badge">{item.natoClass}</span></td>
+															<td>{item.name}</td>
+															<td>{item.sourceName || '-'}</td>
+															<td>{item.quantity} {item.unit}</td>
+															<td>{item.returned} {item.unit}</td>
+															<td className={item.quantity - item.returned > 0 ? 'used-positive' : ''}>
+																{item.quantity - item.returned} {item.unit}
+															</td>
+														</tr>
+													))}
+												</tbody>
+											</table>
+										</div>
+									</div>
+								)}
+							</div>
+							<div className="cal-detail-actions">
+								<button onClick={() => setShowOrderModal(false)} className="btn-secondary">
+									Close
+								</button>
+								<button onClick={() => { setShowOrderModal(false); navigate(`/orders?highlight=${selectedOrder.id}`); }} className="btn-primary">
+									Go to Orders
+								</button>
+							</div>
+						</div>
+					</div>
+				);
+			})()}
+
+			{/* Route Viewer Modal - uses the same modal as Map view */}
+			<RouteViewerModal
+				isOpen={showRouteModal}
+				onClose={() => setShowRouteModal(false)}
+				route={selectedRoute as DbRoute & { geometry: { type: string; coordinates: [number, number][] }; fromPoint?: MapPoint; toPoint?: MapPoint }}
+			/>
+
+			{/* Convoy Viewer Modal - uses the same modal as Map view */}
+			<ConvoyViewerModal
+				isOpen={showConvoyModal}
+				onClose={() => setShowConvoyModal(false)}
+				convoy={selectedConvoy as ConvoyItinerary & { pen: { lat: number; lng: number; name: string }; pec: { lat: number; lng: number; name: string }; paths: ConvoyPath[]; phaseLines: PhaseLine[]; rallyPoints: RallyPoint[]; totalDistance: number; createdAt: Date | string }}
+			/>
+
+			{/* Vehicle Detail Modal */}
+			{showVehicleModal && selectedVehicle && (
+				<div className="modal-overlay" onClick={() => setShowVehicleModal(false)}>
+					<div className="modal-content cal-detail-modal vehicle-modal" onClick={e => e.stopPropagation()}>
+						<div className="modal-header">
+							<h2><Truck size={20} /> Vehicle Details</h2>
+							<button onClick={() => setShowVehicleModal(false)} className="close-btn">
+								<X size={24} />
+							</button>
+						</div>
+						<div className="cal-detail-content">
+							{/* Status badges */}
+							<div className="vehicle-status-badges">
+								<span className={`status-badge ${selectedVehicle.isFunctional ? 'operational' : 'non-operational'}`}>
+									{selectedVehicle.isFunctional ? <><Wrench size={14} /> Operational</> : <><AlertCircle size={14} /> Non-Operational</>}
+								</span>
+							</div>
+							
+							<div className="cal-detail-row">
+								<span className="label">Name:</span>
+								<span className="value">{selectedVehicle.name}</span>
+							</div>
+							<div className="cal-detail-row">
+								<span className="label">License Plate:</span>
+								<span className="value vehicle-plate">{selectedVehicle.licensePlate}</span>
+							</div>
+							<div className="cal-detail-row">
+								<span className="label">Type:</span>
+								<span className="value">{selectedVehicle.vehicleType.replace(/_/g, ' ')}</span>
+							</div>
+							
+							{/* Fuel gauge */}
+							<div className="cal-detail-section">
+								<h3><Fuel size={16} /> Fuel Level</h3>
+								<div className="fuel-gauge-container">
+									<div className="fuel-gauge">
+										<div 
+											className="fuel-gauge-fill" 
+											style={{ 
+												width: `${(selectedVehicle.currentFuel / selectedVehicle.fuelCapacity) * 100}%`,
+												backgroundColor: (selectedVehicle.currentFuel / selectedVehicle.fuelCapacity) < 0.25 ? '#c62828' : 
+													(selectedVehicle.currentFuel / selectedVehicle.fuelCapacity) < 0.5 ? '#f57c00' : '#2e7d32'
+											}}
+										/>
+									</div>
+									<div className="fuel-gauge-info">
+										<span className="fuel-amount">{Math.round(selectedVehicle.currentFuel)} L</span>
+										<span className="fuel-capacity">/ {selectedVehicle.fuelCapacity} L</span>
+										<span className="fuel-percent">({Math.round((selectedVehicle.currentFuel / selectedVehicle.fuelCapacity) * 100)}%)</span>
+									</div>
+								</div>
+							</div>
+							
+							{/* Assigned driver */}
+							{(selectedVehicle.assignedToId || selectedVehicle.customDriverName) && (
+								<div className="cal-detail-row">
+									<span className="label">Assigned Driver:</span>
+									<span className="value">
+										{selectedVehicle.customDriverName 
+											? `${selectedVehicle.customDriverRank || ''} ${selectedVehicle.customDriverName}${selectedVehicle.customDriverCompany ? ` (${selectedVehicle.customDriverCompany})` : ''}`
+											: (() => {
+												const driver = personnel.find(p => p.id === selectedVehicle.assignedToId);
+												return driver ? `${driver.rank} ${driver.lastName} ${driver.firstName}` : 'Unknown';
+											})()
+										}
+									</span>
+								</div>
+							)}
+							
+							{selectedVehicle.notes && (
+								<div className="cal-detail-row">
+									<span className="label">Notes:</span>
+									<span className="value">{selectedVehicle.notes}</span>
+								</div>
+							)}
+						</div>
+						<div className="cal-detail-actions">
+							<button onClick={() => setShowVehicleModal(false)} className="btn-secondary">
+								Close
+							</button>
+							<button onClick={() => { setShowVehicleModal(false); navigate(`/transport?highlight=${selectedVehicle.id}`); }} className="btn-primary">
+								Go to Transport
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+
+			{/* Trailer Detail Modal */}
+			{showTrailerModal && selectedTrailer && (
+				<div className="modal-overlay" onClick={() => setShowTrailerModal(false)}>
+					<div className="modal-content cal-detail-modal trailer-modal" onClick={e => e.stopPropagation()}>
+						<div className="modal-header">
+							<h2><Car size={20} /> Trailer Details</h2>
+							<button onClick={() => setShowTrailerModal(false)} className="close-btn">
+								<X size={24} />
+							</button>
+						</div>
+						<div className="cal-detail-content">
+							{/* Status badges */}
+							<div className="vehicle-status-badges">
+								<span className={`status-badge ${selectedTrailer.isFunctional ? 'operational' : 'non-operational'}`}>
+									{selectedTrailer.isFunctional ? <><Wrench size={14} /> Operational</> : <><AlertCircle size={14} /> Non-Operational</>}
+								</span>
+								{selectedTrailer.trailerType === 'FUEL_TANKER' && (
+									<span className="status-badge fuel-tanker">
+										<Fuel size={14} /> Fuel Tanker
+									</span>
+								)}
+							</div>
+							
+							<div className="cal-detail-row">
+								<span className="label">Name:</span>
+								<span className="value">{selectedTrailer.name}</span>
+							</div>
+							<div className="cal-detail-row">
+								<span className="label">License Plate:</span>
+								<span className="value vehicle-plate">{selectedTrailer.licensePlate}</span>
+							</div>
+							<div className="cal-detail-row">
+								<span className="label">Type:</span>
+								<span className="value">{selectedTrailer.trailerType.replace(/_/g, ' ')}</span>
+							</div>
+							
+							{/* Fuel gauge for fuel tankers */}
+							{selectedTrailer.trailerType === 'FUEL_TANKER' && selectedTrailer.fuelCapacity && (
+								<div className="cal-detail-section">
+									<h3><Fuel size={16} /> Fuel Level</h3>
+									<div className="fuel-gauge-container">
+										<div className="fuel-gauge">
+											<div 
+												className="fuel-gauge-fill" 
+												style={{ 
+													width: `${((selectedTrailer.currentFuel || 0) / selectedTrailer.fuelCapacity) * 100}%`,
+													backgroundColor: ((selectedTrailer.currentFuel || 0) / selectedTrailer.fuelCapacity) < 0.25 ? '#c62828' : 
+														((selectedTrailer.currentFuel || 0) / selectedTrailer.fuelCapacity) < 0.5 ? '#f57c00' : '#2e7d32'
+												}}
+											/>
+										</div>
+										<div className="fuel-gauge-info">
+											<span className="fuel-amount">{Math.round(selectedTrailer.currentFuel || 0)} L</span>
+											<span className="fuel-capacity">/ {selectedTrailer.fuelCapacity} L</span>
+											<span className="fuel-percent">({Math.round(((selectedTrailer.currentFuel || 0) / selectedTrailer.fuelCapacity) * 100)}%)</span>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{/* Assigned driver */}
+							{(selectedTrailer.assignedToId || selectedTrailer.customDriverName) && (
+								<div className="cal-detail-row">
+									<span className="label">Assigned Driver:</span>
+									<span className="value">
+										{selectedTrailer.customDriverName 
+											? `${selectedTrailer.customDriverRank || ''} ${selectedTrailer.customDriverName}${selectedTrailer.customDriverCompany ? ` (${selectedTrailer.customDriverCompany})` : ''}`
+											: (() => {
+												const driver = personnel.find(p => p.id === selectedTrailer.assignedToId);
+												return driver ? `${driver.rank} ${driver.lastName} ${driver.firstName}` : 'Unknown';
+											})()
+										}
+									</span>
+								</div>
+							)}
+							
+							{selectedTrailer.notes && (
+								<div className="cal-detail-row">
+									<span className="label">Notes:</span>
+									<span className="value">{selectedTrailer.notes}</span>
+								</div>
+							)}
+						</div>
+						<div className="cal-detail-actions">
+							<button onClick={() => setShowTrailerModal(false)} className="btn-secondary">
+								Close
+							</button>
+							<button onClick={() => { setShowTrailerModal(false); navigate(`/transport?highlight=${selectedTrailer.id}`); }} className="btn-primary">
+								Go to Transport
+							</button>
+						</div>
+					</div>
+				</div>
+			)}
+
+			{/* Journal Modal */}
+			{showJournalModal && journalModalDate && (
+				<div className="modal-overlay" onClick={() => setShowJournalModal(false)}>
+					<div className="modal-content cal-detail-modal journal-modal" onClick={e => e.stopPropagation()}>
+						<div className="modal-header">
+							<h2><BookOpen size={20} /> Journal - {format(journalModalDate, 'EEEE, dd MMMM yyyy')}</h2>
+							<button onClick={() => setShowJournalModal(false)} className="close-btn">
+								<X size={24} />
+							</button>
+						</div>
+						<div className="cal-detail-content">
+							{journalLoading ? (
+								<div className="journal-loading">
+									<p>Loading journal entry...</p>
+								</div>
+							) : selectedJournalEntry ? (
+								<>
+									{/* Daily Notes */}
+									{selectedJournalEntry.notes && (
+										<div className="journal-section">
+											<h4>Daily Notes</h4>
+											<p className="journal-text">{selectedJournalEntry.notes}</p>
+										</div>
+									)}
+									
+									{/* Retrospective PILC */}
+									<div className="journal-pilc-grid">
+										<div className="journal-pilc-section">
+											<h4>Retrospective (PILC)</h4>
+											{selectedJournalEntry.retrospectivePersonnel && (
+												<div className="pilc-item">
+													<strong>Personnel:</strong>
+													<p>{selectedJournalEntry.retrospectivePersonnel}</p>
+												</div>
+											)}
+											{selectedJournalEntry.retrospectiveInstruction && (
+												<div className="pilc-item">
+													<strong>Instruction:</strong>
+													<p>{selectedJournalEntry.retrospectiveInstruction}</p>
+												</div>
+											)}
+											{selectedJournalEntry.retrospectiveLogistics && (
+												<div className="pilc-item">
+													<strong>Logistics:</strong>
+													<p>{selectedJournalEntry.retrospectiveLogistics}</p>
+												</div>
+											)}
+											{selectedJournalEntry.retrospectiveConduct && (
+												<div className="pilc-item">
+													<strong>Conduct:</strong>
+													<p>{selectedJournalEntry.retrospectiveConduct}</p>
+												</div>
+											)}
+											{!selectedJournalEntry.retrospectivePersonnel && 
+											 !selectedJournalEntry.retrospectiveInstruction && 
+											 !selectedJournalEntry.retrospectiveLogistics && 
+											 !selectedJournalEntry.retrospectiveConduct && (
+												<p className="no-data">No retrospective entries</p>
+											)}
+										</div>
+										
+										<div className="journal-pilc-section">
+											<h4>Perspective (PILC)</h4>
+											{selectedJournalEntry.perspectivePersonnel && (
+												<div className="pilc-item">
+													<strong>Personnel:</strong>
+													<p>{selectedJournalEntry.perspectivePersonnel}</p>
+												</div>
+											)}
+											{selectedJournalEntry.perspectiveInstruction && (
+												<div className="pilc-item">
+													<strong>Instruction:</strong>
+													<p>{selectedJournalEntry.perspectiveInstruction}</p>
+												</div>
+											)}
+											{selectedJournalEntry.perspectiveLogistics && (
+												<div className="pilc-item">
+													<strong>Logistics:</strong>
+													<p>{selectedJournalEntry.perspectiveLogistics}</p>
+												</div>
+											)}
+											{selectedJournalEntry.perspectiveConduct && (
+												<div className="pilc-item">
+													<strong>Conduct:</strong>
+													<p>{selectedJournalEntry.perspectiveConduct}</p>
+												</div>
+											)}
+											{!selectedJournalEntry.perspectivePersonnel && 
+											 !selectedJournalEntry.perspectiveInstruction && 
+											 !selectedJournalEntry.perspectiveLogistics && 
+											 !selectedJournalEntry.perspectiveConduct && (
+												<p className="no-data">No perspective entries</p>
+											)}
+										</div>
+									</div>
+									
+									<div className="journal-meta">
+										<span>Created: {format(new Date(selectedJournalEntry.createdAt), 'dd.MM.yyyy HH:mm')}</span>
+										<span>Updated: {format(new Date(selectedJournalEntry.updatedAt), 'dd.MM.yyyy HH:mm')}</span>
+									</div>
+								</>
+							) : (
+								<div className="journal-empty">
+									<BookOpen size={48} strokeWidth={1} />
+									<h3>No Journal Entry</h3>
+									<p>There is no journal entry for {format(journalModalDate, 'EEEE, dd MMMM yyyy')}.</p>
+								</div>
+							)}
+						</div>
+						<div className="cal-detail-actions">
+							<button onClick={() => setShowJournalModal(false)} className="btn-secondary">
+								Close
+							</button>
+							<button 
+								onClick={() => { 
+									setShowJournalModal(false); 
+									navigate(`/journal?date=${format(journalModalDate, 'yyyy-MM-dd')}`); 
+								}} 
+								className="btn-primary"
+							>
+								{selectedJournalEntry ? 'Edit in Journal' : 'Create Entry'}
+							</button>
+						</div>
 					</div>
 				</div>
 			)}

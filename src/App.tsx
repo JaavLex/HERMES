@@ -9,6 +9,7 @@ import SuppliesManager from './components/SuppliesManager';
 import LogisticalOrders from './components/LogisticalOrders';
 import JournalManager from './components/JournalManager';
 import CalendarView from './components/CalendarView';
+import Organigram from './components/Organigram';
 import LogViewer from './components/LogViewer';
 import './App.css';
 
@@ -21,6 +22,7 @@ function App() {
           <Route path="/map" element={<MapView />} />
           <Route path="/test-map" element={<TestMap />} />
           <Route path="/personnel" element={<PersonnelManager />} />
+          <Route path="/organigram" element={<Organigram />} />
           <Route path="/transport" element={<TransportCentral />} />
           <Route path="/orders" element={<LogisticalOrders />} />
           <Route path="/supplies" element={<SuppliesManager />} />

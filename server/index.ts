@@ -14,6 +14,7 @@ import routeGeneratorRoutes from './routes/routeGenerator';
 import logStreamRoutes from './routes/logStream';
 import ordersRoutes from './routes/orders';
 import calendarRoutes from './routes/calendar';
+import squadsRoutes from './routes/squads';
 
 // Load environment variables
 config();
@@ -37,6 +38,7 @@ app.use('/api/routes', routeGeneratorRoutes);
 app.use('/api/logs', logStreamRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/calendar', calendarRoutes);
+app.use('/api/squads', squadsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
