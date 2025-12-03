@@ -42,25 +42,25 @@ app.use('/api/squads', squadsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Swiss Army Logistics Server is running' });
+	res.json({ status: 'OK', message: 'Swiss Army Logistics Server is running' });
 });
 
 // Error handling middleware
 app.use((err: any, req: any, res: any, next: any) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Something went wrong!' });
+	console.error(err.stack);
+	res.status(500).json({ error: 'Something went wrong!' });
 });
 
 // Graceful shutdown
 process.on('SIGINT', async () => {
-  console.log('Shutting down gracefully...');
-  await prisma.$disconnect();
-  process.exit(0);
+	console.log('Shutting down gracefully...');
+	await prisma.$disconnect();
+	process.exit(0);
 });
 
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log(`📊 Health check: http://localhost:${PORT}/api/health`);
+	console.log(`🚀 Server running on http://localhost:${PORT}`);
+	console.log(`📊 Health check: http://localhost:${PORT}/api/health`);
 });
 
 export default app;

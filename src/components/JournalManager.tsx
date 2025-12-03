@@ -3,175 +3,193 @@ import { Plus, Edit2, Trash2, Calendar, FileText } from 'lucide-react';
 import { format, startOfDay } from 'date-fns';
 
 interface JournalEntry {
-  id: string;
-  date: string;
-  notes?: string;
-  retrospectivePersonnel?: string;
-  retrospectiveInstruction?: string;
-  retrospectiveLogistics?: string;
-  retrospectiveConduct?: string;
-  perspectivePersonnel?: string;
-  perspectiveInstruction?: string;
-  perspectiveLogistics?: string;
-  perspectiveConduct?: string;
-  createdAt: string;
-  updatedAt: string;
+	id: string;
+	date: string;
+	notes?: string;
+	retrospectivePersonnel?: string;
+	retrospectiveInstruction?: string;
+	retrospectiveLogistics?: string;
+	retrospectiveConduct?: string;
+	perspectivePersonnel?: string;
+	perspectiveInstruction?: string;
+	perspectiveLogistics?: string;
+	perspectiveConduct?: string;
+	createdAt: string;
+	updatedAt: string;
 }
 
 export default function JournalManager() {
-  const [entries, setEntries] = useState<JournalEntry[]>([]);
-  const [isAddingEntry, setIsAddingEntry] = useState(false);
-  const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
-  const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-  
-  const [formData, setFormData] = useState<Partial<JournalEntry>>({
-    date: format(new Date(), 'yyyy-MM-dd'),
-    notes: '',
-    retrospectivePersonnel: '',
-    retrospectiveInstruction: '',
-    retrospectiveLogistics: '',
-    retrospectiveConduct: '',
-    perspectivePersonnel: '',
-    perspectiveInstruction: '',
-    perspectiveLogistics: '',
-    perspectiveConduct: '',
-  });
+	const [entries, setEntries] = useState<JournalEntry[]>([]);
+	const [isAddingEntry, setIsAddingEntry] = useState(false);
+	const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
+	const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
-  useEffect(() => {
-    fetchEntries();
-  }, []);
+	const [formData, setFormData] = useState<Partial<JournalEntry>>({
+		date: format(new Date(), 'yyyy-MM-dd'),
+		notes: '',
+		retrospectivePersonnel: '',
+		retrospectiveInstruction: '',
+		retrospectiveLogistics: '',
+		retrospectiveConduct: '',
+		perspectivePersonnel: '',
+		perspectiveInstruction: '',
+		perspectiveLogistics: '',
+		perspectiveConduct: '',
+	});
 
-  const fetchEntries = async () => {
-    try {
-      const response = await fetch('/api/journal');
-      if (response.ok) {
-        const data = await response.json();
-        setEntries(data);
-      } else {
-        // Mock data
-        const today = format(new Date(), 'yyyy-MM-dd');
-        const yesterday = format(new Date(Date.now() - 86400000), 'yyyy-MM-dd');
-        
-        setEntries([
-          {
-            id: '1',
-            date: today,
-            notes: 'Daily logistics operations proceeding smoothly. All personnel accounted for.',
-            retrospectivePersonnel: 'Good attendance, Cpl. Müller performed excellently in vehicle maintenance.',
-            retrospectiveInstruction: 'Morning briefing was clear and comprehensive.',
-            retrospectiveLogistics: 'Supply deliveries completed on schedule. Fuel levels adequate.',
-            retrospectiveConduct: 'All soldiers demonstrated professional behavior during operations.',
-            perspectivePersonnel: 'Plan to assign additional driver training for new recruits.',
-            perspectiveInstruction: 'Need to review route planning procedures for efficiency.',
-            perspectiveLogistics: 'Consider increasing fuel reserve for upcoming exercise.',
-            perspectiveConduct: 'Maintain current high standards of military bearing.',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-          {
-            id: '2',
-            date: yesterday,
-            notes: 'Equipment inspection day. Several items flagged for maintenance.',
-            retrospectivePersonnel: 'Full strength deployment, good morale throughout the platoon.',
-            retrospectiveLogistics: 'Identified maintenance requirements for 2 vehicles.',
-            retrospectiveConduct: 'Standard maintained during inspection procedures.',
-            perspectiveLogistics: 'Schedule maintenance for identified issues.',
-            createdAt: new Date(Date.now() - 86400000).toISOString(),
-            updatedAt: new Date(Date.now() - 86400000).toISOString(),
-          },
-        ]);
-      }
-    } catch (error) {
-      console.error('Error fetching journal entries:', error);
-    }
-  };
+	useEffect(() => {
+		fetchEntries();
+	}, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    try {
-      const method = editingEntry ? 'PUT' : 'POST';
-      const url = editingEntry ? `/api/journal/${editingEntry.id}` : '/api/journal';
-      
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+	const fetchEntries = async () => {
+		try {
+			const response = await fetch('/api/journal');
+			if (response.ok) {
+				const data = await response.json();
+				setEntries(data);
+			} else {
+				// Mock data
+				const today = format(new Date(), 'yyyy-MM-dd');
+				const yesterday = format(new Date(Date.now() - 86400000), 'yyyy-MM-dd');
 
-      if (response.ok) {
-        // Refetch all entries to ensure consistency
-        await fetchEntries();
-        // Set the date filter to show the saved entry
-        if (formData.date) {
-          setSelectedDate(formData.date as string);
-        }
-      } else {
-        const errorData = await response.json();
-        console.error('Error saving journal entry:', errorData);
-        alert(`Failed to save entry: ${errorData.error || 'Unknown error'}`);
-        return;
-      }
+				setEntries([
+					{
+						id: '1',
+						date: today,
+						notes:
+							'Daily logistics operations proceeding smoothly. All personnel accounted for.',
+						retrospectivePersonnel:
+							'Good attendance, Cpl. Müller performed excellently in vehicle maintenance.',
+						retrospectiveInstruction:
+							'Morning briefing was clear and comprehensive.',
+						retrospectiveLogistics:
+							'Supply deliveries completed on schedule. Fuel levels adequate.',
+						retrospectiveConduct:
+							'All soldiers demonstrated professional behavior during operations.',
+						perspectivePersonnel:
+							'Plan to assign additional driver training for new recruits.',
+						perspectiveInstruction:
+							'Need to review route planning procedures for efficiency.',
+						perspectiveLogistics:
+							'Consider increasing fuel reserve for upcoming exercise.',
+						perspectiveConduct:
+							'Maintain current high standards of military bearing.',
+						createdAt: new Date().toISOString(),
+						updatedAt: new Date().toISOString(),
+					},
+					{
+						id: '2',
+						date: yesterday,
+						notes:
+							'Equipment inspection day. Several items flagged for maintenance.',
+						retrospectivePersonnel:
+							'Full strength deployment, good morale throughout the platoon.',
+						retrospectiveLogistics:
+							'Identified maintenance requirements for 2 vehicles.',
+						retrospectiveConduct:
+							'Standard maintained during inspection procedures.',
+						perspectiveLogistics: 'Schedule maintenance for identified issues.',
+						createdAt: new Date(Date.now() - 86400000).toISOString(),
+						updatedAt: new Date(Date.now() - 86400000).toISOString(),
+					},
+				]);
+			}
+		} catch (error) {
+			console.error('Error fetching journal entries:', error);
+		}
+	};
 
-      resetForm();
-    } catch (error) {
-      console.error('Error saving journal entry:', error);
-      alert('Failed to save entry. Please check the console for details.');
-    }
-  };
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
 
-  const resetForm = () => {
-    setFormData({
-      date: format(new Date(), 'yyyy-MM-dd'),
-      notes: '',
-      retrospectivePersonnel: '',
-      retrospectiveInstruction: '',
-      retrospectiveLogistics: '',
-      retrospectiveConduct: '',
-      perspectivePersonnel: '',
-      perspectiveInstruction: '',
-      perspectiveLogistics: '',
-      perspectiveConduct: '',
-    });
-    setIsAddingEntry(false);
-    setEditingEntry(null);
-  };
+		try {
+			const method = editingEntry ? 'PUT' : 'POST';
+			const url = editingEntry ? `/api/journal/${editingEntry.id}` : '/api/journal';
 
-  const handleEdit = (entry: JournalEntry) => {
-    setEditingEntry(entry);
-    setFormData(entry);
-    setIsAddingEntry(true);
-  };
+			const response = await fetch(url, {
+				method,
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(formData),
+			});
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this journal entry?')) return;
+			if (response.ok) {
+				// Refetch all entries to ensure consistency
+				await fetchEntries();
+				// Set the date filter to show the saved entry
+				if (formData.date) {
+					setSelectedDate(formData.date as string);
+				}
+			} else {
+				const errorData = await response.json();
+				console.error('Error saving journal entry:', errorData);
+				alert(`Failed to save entry: ${errorData.error || 'Unknown error'}`);
+				return;
+			}
 
-    try {
-      const response = await fetch(`/api/journal/${id}`, { method: 'DELETE' });
-      if (response.ok) {
-        setEntries(prev => prev.filter(e => e.id !== id));
-      }
-    } catch (error) {
-      console.error('Error deleting journal entry:', error);
-    }
-  };
+			resetForm();
+		} catch (error) {
+			console.error('Error saving journal entry:', error);
+			alert('Failed to save entry. Please check the console for details.');
+		}
+	};
 
-  const filteredEntries = entries.filter(entry => {
-    if (selectedDate) {
-      // Compare dates properly - entry.date is ISO string, selectedDate is yyyy-MM-dd
-      const entryDateStr = format(new Date(entry.date), 'yyyy-MM-dd');
-      return entryDateStr === selectedDate;
-    }
-    return true;
-  }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+	const resetForm = () => {
+		setFormData({
+			date: format(new Date(), 'yyyy-MM-dd'),
+			notes: '',
+			retrospectivePersonnel: '',
+			retrospectiveInstruction: '',
+			retrospectiveLogistics: '',
+			retrospectiveConduct: '',
+			perspectivePersonnel: '',
+			perspectiveInstruction: '',
+			perspectiveLogistics: '',
+			perspectiveConduct: '',
+		});
+		setIsAddingEntry(false);
+		setEditingEntry(null);
+	};
 
-  const printEntry = (entry: JournalEntry) => {
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(`
+	const handleEdit = (entry: JournalEntry) => {
+		setEditingEntry(entry);
+		setFormData(entry);
+		setIsAddingEntry(true);
+	};
+
+	const handleDelete = async (id: string) => {
+		if (!confirm('Are you sure you want to delete this journal entry?')) return;
+
+		try {
+			const response = await fetch(`/api/journal/${id}`, { method: 'DELETE' });
+			if (response.ok) {
+				setEntries(prev => prev.filter(e => e.id !== id));
+			}
+		} catch (error) {
+			console.error('Error deleting journal entry:', error);
+		}
+	};
+
+	const filteredEntries = entries
+		.filter(entry => {
+			if (selectedDate) {
+				// Compare dates properly - entry.date is ISO string, selectedDate is yyyy-MM-dd
+				const entryDateStr = format(new Date(entry.date), 'yyyy-MM-dd');
+				return entryDateStr === selectedDate;
+			}
+			return true;
+		})
+		.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+	const printEntry = (entry: JournalEntry) => {
+		const printWindow = window.open('', '_blank');
+		if (printWindow) {
+			printWindow.document.write(`
         <html>
           <head>
-            <title>Daily Report - ${format(new Date(entry.date), 'dd.MM.yyyy')}</title>
+            <title>Daily Report - ${format(
+							new Date(entry.date),
+							'dd.MM.yyyy'
+						)}</title>
             <style>
               body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; }
               .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
@@ -190,12 +208,16 @@ export default function JournalManager() {
               <p>Date: ${format(new Date(entry.date), 'dd.MM.yyyy')}</p>
             </div>
             
-            ${entry.notes ? `
+            ${
+							entry.notes
+								? `
             <div class="section">
               <h3>Daily Notes</h3>
               <p>${entry.notes}</p>
             </div>
-            ` : ''}
+            `
+								: ''
+						}
             
             <div class="section">
               <h3>Retrospective Analysis (PILC)</h3>
@@ -242,321 +264,532 @@ export default function JournalManager() {
             </div>
             
             <div style="margin-top: 40px; border-top: 1px solid #ddd; padding-top: 20px;">
-              <p><strong>Report compiled:</strong> ${format(new Date(entry.createdAt), 'dd.MM.yyyy HH:mm')}</p>
+              <p><strong>Report compiled:</strong> ${format(
+								new Date(entry.createdAt),
+								'dd.MM.yyyy HH:mm'
+							)}</p>
               <p><strong>Platoon Leader Signature:</strong> ______________________</p>
             </div>
           </body>
         </html>
       `);
-      printWindow.document.close();
-      printWindow.print();
-    }
-  };
+			printWindow.document.close();
+			printWindow.print();
+		}
+	};
 
-  return (
-    <div>
-      <div className="page-header">
-        <h1>Company Report Journal</h1>
-        <p>Daily reporting tool with structured PILC methodology</p>
-      </div>
+	return (
+		<div>
+			<div className="page-header">
+				<h1>Company Report Journal</h1>
+				<p>Daily reporting tool with structured PILC methodology</p>
+			</div>
 
-      <div className="flex flex-between items-center mb-3">
-        <div className="flex items-center gap-3">
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="form-input"
-            style={{ width: '160px' }}
-          />
-          {selectedDate && (
-            <button
-              className="btn btn-secondary"
-              onClick={() => setSelectedDate('')}
-              style={{ padding: '6px 12px' }}
-            >
-              Show All
-            </button>
-          )}
-          <span style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}>
-            {filteredEntries.length} {filteredEntries.length === 1 ? 'entry' : 'entries'} {selectedDate ? 'for selected date' : 'total'}
-          </span>
-        </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => setIsAddingEntry(true)}
-        >
-          <Plus size={16} />
-          New Entry
-        </button>
-      </div>
+			<div className="flex flex-between items-center mb-3">
+				<div className="flex items-center gap-3">
+					<input
+						type="date"
+						value={selectedDate}
+						onChange={e => setSelectedDate(e.target.value)}
+						className="form-input"
+						style={{ width: '160px' }}
+					/>
+					{selectedDate && (
+						<button
+							className="btn btn-secondary"
+							onClick={() => setSelectedDate('')}
+							style={{ padding: '6px 12px' }}
+						>
+							Show All
+						</button>
+					)}
+					<span
+						style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}
+					>
+						{filteredEntries.length}{' '}
+						{filteredEntries.length === 1 ? 'entry' : 'entries'}{' '}
+						{selectedDate ? 'for selected date' : 'total'}
+					</span>
+				</div>
+				<button className="btn btn-primary" onClick={() => setIsAddingEntry(true)}>
+					<Plus size={16} />
+					New Entry
+				</button>
+			</div>
 
-      {isAddingEntry && (
-        <div className="card">
-          <div className="card-header">
-            <h2 className="card-title">
-              {editingEntry ? 'Edit Journal Entry' : 'Create New Journal Entry'}
-            </h2>
-          </div>
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label className="form-label">Date</label>
-              <input
-                type="date"
-                className="form-input"
-                value={formData.date || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
-                required
-                style={{ width: '200px' }}
-              />
-            </div>
+			{isAddingEntry && (
+				<div className="card">
+					<div className="card-header">
+						<h2 className="card-title">
+							{editingEntry ? 'Edit Journal Entry' : 'Create New Journal Entry'}
+						</h2>
+					</div>
+					<form onSubmit={handleSubmit}>
+						<div className="form-group">
+							<label className="form-label">Date</label>
+							<input
+								type="date"
+								className="form-input"
+								value={formData.date || ''}
+								onChange={e =>
+									setFormData(prev => ({ ...prev, date: e.target.value }))
+								}
+								required
+								style={{ width: '200px' }}
+							/>
+						</div>
 
-            <div className="form-group">
-              <label className="form-label">Daily Notes</label>
-              <textarea
-                className="form-textarea"
-                value={formData.notes || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-                placeholder="General observations, important events, overall summary of the day..."
-                style={{ minHeight: '100px' }}
-              />
-            </div>
+						<div className="form-group">
+							<label className="form-label">Daily Notes</label>
+							<textarea
+								className="form-textarea"
+								value={formData.notes || ''}
+								onChange={e =>
+									setFormData(prev => ({ ...prev, notes: e.target.value }))
+								}
+								placeholder="General observations, important events, overall summary of the day..."
+								style={{ minHeight: '100px' }}
+							/>
+						</div>
 
-            <div className="card" style={{ marginBottom: '20px', background: 'var(--bg-secondary)' }}>
-              <h3 style={{ margin: '0 0 16px 0', color: 'var(--olive-dark)' }}>Retrospective Analysis (PILC)</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                <div className="form-group">
-                  <label className="form-label">Personnel</label>
-                  <textarea
-                    className="form-textarea"
-                    value={formData.retrospectivePersonnel || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, retrospectivePersonnel: e.target.value }))}
-                    placeholder="Personnel performance, attendance, morale, issues..."
-                    style={{ minHeight: '80px' }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Instruction</label>
-                  <textarea
-                    className="form-textarea"
-                    value={formData.retrospectiveInstruction || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, retrospectiveInstruction: e.target.value }))}
-                    placeholder="Training effectiveness, briefings, procedures followed..."
-                    style={{ minHeight: '80px' }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Logistics</label>
-                  <textarea
-                    className="form-textarea"
-                    value={formData.retrospectiveLogistics || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, retrospectiveLogistics: e.target.value }))}
-                    placeholder="Supply status, equipment condition, maintenance performed..."
-                    style={{ minHeight: '80px' }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Conduct</label>
-                  <textarea
-                    className="form-textarea"
-                    value={formData.retrospectiveConduct || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, retrospectiveConduct: e.target.value }))}
-                    placeholder="Discipline, behavior, compliance with regulations..."
-                    style={{ minHeight: '80px' }}
-                  />
-                </div>
-              </div>
-            </div>
+						<div
+							className="card"
+							style={{ marginBottom: '20px', background: 'var(--bg-secondary)' }}
+						>
+							<h3 style={{ margin: '0 0 16px 0', color: 'var(--olive-dark)' }}>
+								Retrospective Analysis (PILC)
+							</h3>
+							<div
+								style={{
+									display: 'grid',
+									gridTemplateColumns: '1fr 1fr',
+									gap: '16px',
+								}}
+							>
+								<div className="form-group">
+									<label className="form-label">Personnel</label>
+									<textarea
+										className="form-textarea"
+										value={formData.retrospectivePersonnel || ''}
+										onChange={e =>
+											setFormData(prev => ({
+												...prev,
+												retrospectivePersonnel: e.target.value,
+											}))
+										}
+										placeholder="Personnel performance, attendance, morale, issues..."
+										style={{ minHeight: '80px' }}
+									/>
+								</div>
+								<div className="form-group">
+									<label className="form-label">Instruction</label>
+									<textarea
+										className="form-textarea"
+										value={formData.retrospectiveInstruction || ''}
+										onChange={e =>
+											setFormData(prev => ({
+												...prev,
+												retrospectiveInstruction: e.target.value,
+											}))
+										}
+										placeholder="Training effectiveness, briefings, procedures followed..."
+										style={{ minHeight: '80px' }}
+									/>
+								</div>
+								<div className="form-group">
+									<label className="form-label">Logistics</label>
+									<textarea
+										className="form-textarea"
+										value={formData.retrospectiveLogistics || ''}
+										onChange={e =>
+											setFormData(prev => ({
+												...prev,
+												retrospectiveLogistics: e.target.value,
+											}))
+										}
+										placeholder="Supply status, equipment condition, maintenance performed..."
+										style={{ minHeight: '80px' }}
+									/>
+								</div>
+								<div className="form-group">
+									<label className="form-label">Conduct</label>
+									<textarea
+										className="form-textarea"
+										value={formData.retrospectiveConduct || ''}
+										onChange={e =>
+											setFormData(prev => ({
+												...prev,
+												retrospectiveConduct: e.target.value,
+											}))
+										}
+										placeholder="Discipline, behavior, compliance with regulations..."
+										style={{ minHeight: '80px' }}
+									/>
+								</div>
+							</div>
+						</div>
 
-            <div className="card" style={{ marginBottom: '20px', background: 'var(--bg-secondary)' }}>
-              <h3 style={{ margin: '0 0 16px 0', color: 'var(--olive-dark)' }}>Future Perspective (PILC)</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                <div className="form-group">
-                  <label className="form-label">Personnel</label>
-                  <textarea
-                    className="form-textarea"
-                    value={formData.perspectivePersonnel || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, perspectivePersonnel: e.target.value }))}
-                    placeholder="Planned training, assignments, personnel actions..."
-                    style={{ minHeight: '80px' }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Instruction</label>
-                  <textarea
-                    className="form-textarea"
-                    value={formData.perspectiveInstruction || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, perspectiveInstruction: e.target.value }))}
-                    placeholder="Upcoming training, procedure improvements, briefing plans..."
-                    style={{ minHeight: '80px' }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Logistics</label>
-                  <textarea
-                    className="form-textarea"
-                    value={formData.perspectiveLogistics || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, perspectiveLogistics: e.target.value }))}
-                    placeholder="Supply requirements, maintenance schedule, equipment needs..."
-                    style={{ minHeight: '80px' }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Conduct</label>
-                  <textarea
-                    className="form-textarea"
-                    value={formData.perspectiveConduct || ''}
-                    onChange={(e) => setFormData(prev => ({ ...prev, perspectiveConduct: e.target.value }))}
-                    placeholder="Standards reinforcement, disciplinary actions, improvements..."
-                    style={{ minHeight: '80px' }}
-                  />
-                </div>
-              </div>
-            </div>
+						<div
+							className="card"
+							style={{ marginBottom: '20px', background: 'var(--bg-secondary)' }}
+						>
+							<h3 style={{ margin: '0 0 16px 0', color: 'var(--olive-dark)' }}>
+								Future Perspective (PILC)
+							</h3>
+							<div
+								style={{
+									display: 'grid',
+									gridTemplateColumns: '1fr 1fr',
+									gap: '16px',
+								}}
+							>
+								<div className="form-group">
+									<label className="form-label">Personnel</label>
+									<textarea
+										className="form-textarea"
+										value={formData.perspectivePersonnel || ''}
+										onChange={e =>
+											setFormData(prev => ({
+												...prev,
+												perspectivePersonnel: e.target.value,
+											}))
+										}
+										placeholder="Planned training, assignments, personnel actions..."
+										style={{ minHeight: '80px' }}
+									/>
+								</div>
+								<div className="form-group">
+									<label className="form-label">Instruction</label>
+									<textarea
+										className="form-textarea"
+										value={formData.perspectiveInstruction || ''}
+										onChange={e =>
+											setFormData(prev => ({
+												...prev,
+												perspectiveInstruction: e.target.value,
+											}))
+										}
+										placeholder="Upcoming training, procedure improvements, briefing plans..."
+										style={{ minHeight: '80px' }}
+									/>
+								</div>
+								<div className="form-group">
+									<label className="form-label">Logistics</label>
+									<textarea
+										className="form-textarea"
+										value={formData.perspectiveLogistics || ''}
+										onChange={e =>
+											setFormData(prev => ({
+												...prev,
+												perspectiveLogistics: e.target.value,
+											}))
+										}
+										placeholder="Supply requirements, maintenance schedule, equipment needs..."
+										style={{ minHeight: '80px' }}
+									/>
+								</div>
+								<div className="form-group">
+									<label className="form-label">Conduct</label>
+									<textarea
+										className="form-textarea"
+										value={formData.perspectiveConduct || ''}
+										onChange={e =>
+											setFormData(prev => ({
+												...prev,
+												perspectiveConduct: e.target.value,
+											}))
+										}
+										placeholder="Standards reinforcement, disciplinary actions, improvements..."
+										style={{ minHeight: '80px' }}
+									/>
+								</div>
+							</div>
+						</div>
 
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-secondary" onClick={resetForm}>
-                Cancel
-              </button>
-              <button type="submit" className="btn btn-primary">
-                {editingEntry ? 'Update' : 'Save'} Entry
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+						<div
+							style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}
+						>
+							<button
+								type="button"
+								className="btn btn-secondary"
+								onClick={resetForm}
+							>
+								Cancel
+							</button>
+							<button type="submit" className="btn btn-primary">
+								{editingEntry ? 'Update' : 'Save'} Entry
+							</button>
+						</div>
+					</form>
+				</div>
+			)}
 
-      <div className="card">
-        <div className="card-header">
-          <h2 className="card-title">Journal Entries</h2>
-        </div>
-        {filteredEntries.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-dark)', opacity: 0.6 }}>
-            <Calendar size={48} style={{ marginBottom: '16px', display: 'block', margin: '0 auto 16px' }} />
-            <p>No journal entries found for the selected date.</p>
-            <button className="btn btn-primary mt-2" onClick={() => setIsAddingEntry(true)}>
-              Create First Entry
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {filteredEntries.map(entry => (
-              <div key={entry.id} style={{
-                border: '1px solid var(--border-color)',
-                borderRadius: '8px',
-                padding: '20px',
-                background: 'white'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                  <div>
-                    <h3 style={{ margin: '0 0 4px 0', color: 'var(--olive-dark)' }}>
-                      {format(new Date(entry.date), 'EEEE, dd MMMM yyyy')}
-                    </h3>
-                    <div style={{ fontSize: '12px', color: 'var(--text-dark)', opacity: 0.7 }}>
-                      Created: {format(new Date(entry.createdAt), 'dd.MM.yyyy HH:mm')}
-                      {entry.updatedAt !== entry.createdAt && (
-                        <span> • Updated: {format(new Date(entry.updatedAt), 'dd.MM.yyyy HH:mm')}</span>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      className="btn btn-small btn-secondary"
-                      onClick={() => printEntry(entry)}
-                    >
-                      <FileText size={12} /> Print
-                    </button>
-                    <button
-                      className="btn btn-small btn-secondary"
-                      onClick={() => handleEdit(entry)}
-                    >
-                      <Edit2 size={12} /> Edit
-                    </button>
-                    <button
-                      className="btn btn-small btn-danger"
-                      onClick={() => handleDelete(entry.id)}
-                    >
-                      <Trash2 size={12} /> Delete
-                    </button>
-                  </div>
-                </div>
+			<div className="card">
+				<div className="card-header">
+					<h2 className="card-title">Journal Entries</h2>
+				</div>
+				{filteredEntries.length === 0 ? (
+					<div
+						style={{
+							textAlign: 'center',
+							padding: '40px',
+							color: 'var(--text-dark)',
+							opacity: 0.6,
+						}}
+					>
+						<Calendar
+							size={48}
+							style={{
+								marginBottom: '16px',
+								display: 'block',
+								margin: '0 auto 16px',
+							}}
+						/>
+						<p>No journal entries found for the selected date.</p>
+						<button
+							className="btn btn-primary mt-2"
+							onClick={() => setIsAddingEntry(true)}
+						>
+							Create First Entry
+						</button>
+					</div>
+				) : (
+					<div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+						{filteredEntries.map(entry => (
+							<div
+								key={entry.id}
+								style={{
+									border: '1px solid var(--border-color)',
+									borderRadius: '8px',
+									padding: '20px',
+									background: 'white',
+								}}
+							>
+								<div
+									style={{
+										display: 'flex',
+										justifyContent: 'space-between',
+										alignItems: 'center',
+										marginBottom: '16px',
+									}}
+								>
+									<div>
+										<h3 style={{ margin: '0 0 4px 0', color: 'var(--olive-dark)' }}>
+											{format(new Date(entry.date), 'EEEE, dd MMMM yyyy')}
+										</h3>
+										<div
+											style={{
+												fontSize: '12px',
+												color: 'var(--text-dark)',
+												opacity: 0.7,
+											}}
+										>
+											Created:{' '}
+											{format(new Date(entry.createdAt), 'dd.MM.yyyy HH:mm')}
+											{entry.updatedAt !== entry.createdAt && (
+												<span>
+													{' '}
+													• Updated:{' '}
+													{format(new Date(entry.updatedAt), 'dd.MM.yyyy HH:mm')}
+												</span>
+											)}
+										</div>
+									</div>
+									<div style={{ display: 'flex', gap: '8px' }}>
+										<button
+											className="btn btn-small btn-secondary"
+											onClick={() => printEntry(entry)}
+										>
+											<FileText size={12} /> Print
+										</button>
+										<button
+											className="btn btn-small btn-secondary"
+											onClick={() => handleEdit(entry)}
+										>
+											<Edit2 size={12} /> Edit
+										</button>
+										<button
+											className="btn btn-small btn-danger"
+											onClick={() => handleDelete(entry.id)}
+										>
+											<Trash2 size={12} /> Delete
+										</button>
+									</div>
+								</div>
 
-                {entry.notes && (
-                  <div style={{ marginBottom: '16px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '6px' }}>
-                    <strong>Daily Notes:</strong>
-                    <p style={{ margin: '8px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.notes}</p>
-                  </div>
-                )}
+								{entry.notes && (
+									<div
+										style={{
+											marginBottom: '16px',
+											padding: '12px',
+											background: 'var(--bg-secondary)',
+											borderRadius: '6px',
+										}}
+									>
+										<strong>Daily Notes:</strong>
+										<p
+											style={{
+												margin: '8px 0 0 0',
+												whiteSpace: 'pre-wrap',
+												wordBreak: 'break-word',
+											}}
+										>
+											{entry.notes}
+										</p>
+									</div>
+								)}
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                  <div>
-                    <h4 style={{ margin: '0 0 8px 0', color: 'var(--olive-dark)', fontSize: '14px' }}>
-                      Retrospective (PILC)
-                    </h4>
-                    <div style={{ fontSize: '12px' }}>
-                      {entry.retrospectivePersonnel && (
-                        <div style={{ marginBottom: '8px' }}>
-                          <strong>Personnel:</strong>
-                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.retrospectivePersonnel}</p>
-                        </div>
-                      )}
-                      {entry.retrospectiveInstruction && (
-                        <div style={{ marginBottom: '8px' }}>
-                          <strong>Instruction:</strong>
-                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.retrospectiveInstruction}</p>
-                        </div>
-                      )}
-                      {entry.retrospectiveLogistics && (
-                        <div style={{ marginBottom: '8px' }}>
-                          <strong>Logistics:</strong>
-                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.retrospectiveLogistics}</p>
-                        </div>
-                      )}
-                      {entry.retrospectiveConduct && (
-                        <div style={{ marginBottom: '8px' }}>
-                          <strong>Conduct:</strong>
-                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.retrospectiveConduct}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div>
-                    <h4 style={{ margin: '0 0 8px 0', color: 'var(--olive-dark)', fontSize: '14px' }}>
-                      Perspective (PILC)
-                    </h4>
-                    <div style={{ fontSize: '12px' }}>
-                      {entry.perspectivePersonnel && (
-                        <div style={{ marginBottom: '8px' }}>
-                          <strong>Personnel:</strong>
-                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.perspectivePersonnel}</p>
-                        </div>
-                      )}
-                      {entry.perspectiveInstruction && (
-                        <div style={{ marginBottom: '8px' }}>
-                          <strong>Instruction:</strong>
-                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.perspectiveInstruction}</p>
-                        </div>
-                      )}
-                      {entry.perspectiveLogistics && (
-                        <div style={{ marginBottom: '8px' }}>
-                          <strong>Logistics:</strong>
-                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.perspectiveLogistics}</p>
-                        </div>
-                      )}
-                      {entry.perspectiveConduct && (
-                        <div style={{ marginBottom: '8px' }}>
-                          <strong>Conduct:</strong>
-                          <p style={{ margin: '4px 0 0 0', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{entry.perspectiveConduct}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+								<div
+									style={{
+										display: 'grid',
+										gridTemplateColumns: '1fr 1fr',
+										gap: '16px',
+									}}
+								>
+									<div>
+										<h4
+											style={{
+												margin: '0 0 8px 0',
+												color: 'var(--olive-dark)',
+												fontSize: '14px',
+											}}
+										>
+											Retrospective (PILC)
+										</h4>
+										<div style={{ fontSize: '12px' }}>
+											{entry.retrospectivePersonnel && (
+												<div style={{ marginBottom: '8px' }}>
+													<strong>Personnel:</strong>
+													<p
+														style={{
+															margin: '4px 0 0 0',
+															whiteSpace: 'pre-wrap',
+															wordBreak: 'break-word',
+														}}
+													>
+														{entry.retrospectivePersonnel}
+													</p>
+												</div>
+											)}
+											{entry.retrospectiveInstruction && (
+												<div style={{ marginBottom: '8px' }}>
+													<strong>Instruction:</strong>
+													<p
+														style={{
+															margin: '4px 0 0 0',
+															whiteSpace: 'pre-wrap',
+															wordBreak: 'break-word',
+														}}
+													>
+														{entry.retrospectiveInstruction}
+													</p>
+												</div>
+											)}
+											{entry.retrospectiveLogistics && (
+												<div style={{ marginBottom: '8px' }}>
+													<strong>Logistics:</strong>
+													<p
+														style={{
+															margin: '4px 0 0 0',
+															whiteSpace: 'pre-wrap',
+															wordBreak: 'break-word',
+														}}
+													>
+														{entry.retrospectiveLogistics}
+													</p>
+												</div>
+											)}
+											{entry.retrospectiveConduct && (
+												<div style={{ marginBottom: '8px' }}>
+													<strong>Conduct:</strong>
+													<p
+														style={{
+															margin: '4px 0 0 0',
+															whiteSpace: 'pre-wrap',
+															wordBreak: 'break-word',
+														}}
+													>
+														{entry.retrospectiveConduct}
+													</p>
+												</div>
+											)}
+										</div>
+									</div>
+									<div>
+										<h4
+											style={{
+												margin: '0 0 8px 0',
+												color: 'var(--olive-dark)',
+												fontSize: '14px',
+											}}
+										>
+											Perspective (PILC)
+										</h4>
+										<div style={{ fontSize: '12px' }}>
+											{entry.perspectivePersonnel && (
+												<div style={{ marginBottom: '8px' }}>
+													<strong>Personnel:</strong>
+													<p
+														style={{
+															margin: '4px 0 0 0',
+															whiteSpace: 'pre-wrap',
+															wordBreak: 'break-word',
+														}}
+													>
+														{entry.perspectivePersonnel}
+													</p>
+												</div>
+											)}
+											{entry.perspectiveInstruction && (
+												<div style={{ marginBottom: '8px' }}>
+													<strong>Instruction:</strong>
+													<p
+														style={{
+															margin: '4px 0 0 0',
+															whiteSpace: 'pre-wrap',
+															wordBreak: 'break-word',
+														}}
+													>
+														{entry.perspectiveInstruction}
+													</p>
+												</div>
+											)}
+											{entry.perspectiveLogistics && (
+												<div style={{ marginBottom: '8px' }}>
+													<strong>Logistics:</strong>
+													<p
+														style={{
+															margin: '4px 0 0 0',
+															whiteSpace: 'pre-wrap',
+															wordBreak: 'break-word',
+														}}
+													>
+														{entry.perspectiveLogistics}
+													</p>
+												</div>
+											)}
+											{entry.perspectiveConduct && (
+												<div style={{ marginBottom: '8px' }}>
+													<strong>Conduct:</strong>
+													<p
+														style={{
+															margin: '4px 0 0 0',
+															whiteSpace: 'pre-wrap',
+															wordBreak: 'break-word',
+														}}
+													>
+														{entry.perspectiveConduct}
+													</p>
+												</div>
+											)}
+										</div>
+									</div>
+								</div>
+							</div>
+						))}
+					</div>
+				)}
+			</div>
+		</div>
+	);
 }
