@@ -1,0 +1,234 @@
+// Swiss Army Logistics Management System Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model MapPoint {
+  id        String   @id @default(cuid())
+  name      String
+  type      PointType
+  lat       Float
+  lng       Float
+  metadata  String?  // JSON string for additional data
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  routesFrom Route[] @relation("RouteFromPoint")
+  routesTo   Route[] @relation("RouteToPoint")
+}
+
+model Route {
+  id          String    @id @default(cuid())
+  name        String
+  type        RouteType
+  fromPointId String?
+  toPointId   String?
+  geometry    String    // GeoJSON LineString
+  avoidAreas  String?   // JSON array of avoid areas with bounds
+  mustGoPoints String?  // JSON array of must-go points
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  fromPoint   MapPoint? @relation("RouteFromPoint", fields: [fromPointId], references: [id])
+  toPoint     MapPoint? @relation("RouteToPoint", fields: [toPointId], references: [id])
+}
+
+model Personnel {
+  id                String     @id @default(cuid())
+  firstName         String
+  lastName          String
+  rank              Rank
+  function          Function
+  licenses          String     // JSON array of License enum values
+  weaponRestriction Boolean    @default(false)
+  presence          Boolean    @default(true)
+  medicalExemption  Boolean    @default(false)
+  notes             String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}
+
+model Vehicle {
+  id            String            @id @default(cuid())
+  licensePlate  String            @unique
+  name          String
+  vehicleType   VehicleType
+  isFunctional  Boolean           @default(true)
+  fuelCapacity  Float             // Liters
+  currentFuel   Float             @default(0)
+  notes         String?
+  // Assignment fields
+  assignedToId  String?           // Personnel ID if assigned to known person
+  customDriverRank String?        // For custom driver
+  customDriverName String?        // For custom driver
+  customDriverCompany String?     // For custom driver (company number)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
+model Trailer {
+  id            String            @id @default(cuid())
+  licensePlate  String            @unique
+  name          String
+  trailerType   TrailerType
+  isFunctional  Boolean           @default(true)
+  fuelCapacity  Float?            // Liters (only for FUEL_TANKER)
+  currentFuel   Float?            // Current fuel level (only for FUEL_TANKER)
+  notes         String?
+  // Assignment fields
+  assignedToId  String?           // Personnel ID if assigned to known person
+  customDriverRank String?        // For custom driver
+  customDriverName String?        // For custom driver
+  customDriverCompany String?     // For custom driver (company number)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  
+  // Linked supply for fuel tankers
+  linkedSupply  Supply?
+}
+
+model Supply {
+  id              String            @id @default(cuid())
+  natoClass       NATOSupplyClass
+  name            String
+  quantity        Float
+  unit            String            // e.g., "kg", "L", "pcs", "boxes"
+  description     String?
+  minLevel        Float?            // Minimum stock level for alerts
+  linkedTrailerId String?           @unique // Link to fuel tanker trailer
+  linkedTrailer   Trailer?          @relation(fields: [linkedTrailerId], references: [id], onDelete: SetNull)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model JournalEntry {
+  id                    String   @id @default(cuid())
+  date                  DateTime @unique
+  notes                 String?  // Large text field
+  retrospectivePersonnel String?
+  retrospectiveInstruction String?
+  retrospectiveLogistics String?
+  retrospectiveConduct  String?
+  perspectivePersonnel  String?
+  perspectiveInstruction String?
+  perspectiveLogistics  String?
+  perspectiveConduct    String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model LogisticalOrder {
+  id                String      @id @default(cuid())
+  orderDate         DateTime
+  platoon           String      // e.g., "Log Platoon 1"
+  company           String      // e.g., "Cp log 1"
+  personInChargeRank String     // Rank of person in charge
+  personInChargeName String     // Name of person in charge
+  status            OrderStatus @default(PENDING)
+  notes             String?
+  orderItems        String      // JSON array of OrderItem
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+}
+
+model CalendarEvent {
+  id                  String     @id @default(cuid())
+  title               String
+  date                DateTime   // The day of the event
+  startTime           String     // "08:00" format
+  endTime             String?    // "16:00" format, null for marker events
+  isPriorityMission   Boolean    @default(false)
+  linkedPersonnelId   String?    // Personnel assigned to event
+  linkedOrderIds      String?    // JSON array of order IDs
+  notes               String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+}
+// Note: OrderItem JSON structure:
+// {
+//   supplyId?: string,      // Reference to supply (for general supplies)
+//   trailerId?: string,     // Reference to fuel tanker (for fuel)
+//   name: string,           // Name of the item
+//   natoClass: string,      // NATO class
+//   quantity: number,       // Quantity ordered (original)
+//   returned: number,       // Quantity returned (default 0)
+//   unit: string,           // Unit of measure
+//   sourceName?: string     // Source name (e.g., tanker name)
+// }
+
+enum OrderStatus {
+  PENDING
+  DELIVERED
+}
+
+enum PointType {
+  EARL
+  LOG_POINT
+  ILT
+  FAKE_ILT
+}
+
+enum RouteType {
+  PRIMARY
+  WAITING_LOOP
+  DECOY
+}
+
+enum Rank {
+  SOLDIER
+  CORPORAL
+  SERGEANT
+  STAFF_SERGEANT
+  LIEUTENANT
+}
+
+enum Function {
+  LOGISTICS_HANDLER
+  HEAVY_VEHICLE_DRIVER
+}
+
+enum License {
+  CAR
+  DURO
+  TRUCK
+}
+
+enum VehicleType {
+  DURO
+  DURO_GMTF
+  PIRANHA
+  EAGLE
+  MOWAG
+  STEYR
+  CAR
+  FORKLIFT
+  OTHER
+}
+
+enum TrailerType {
+  FUEL_TANKER
+  CARGO
+  KITCHEN
+  GENERATOR
+  OTHER
+}
+
+enum NATOSupplyClass {
+  CLASS_I    // Subsistence (food, rations, water)
+  CLASS_II   // Clothing, individual equipment, tools, admin supplies  
+  CLASS_III  // POL (petroleum, oils, lubricants)
+  CLASS_IV   // Construction and fortification materials
+  CLASS_V    // Ammunition, explosives, chemical agents
+  CLASS_VI   // Personal demand items (hygiene, snacks)
+  CLASS_VII  // Major end items (vehicles, weapons systems)
+  CLASS_VIII // Medical supplies
+  CLASS_IX   // Repair parts and components
+  CLASS_X    // Miscellaneous/nonmilitary programs
+}

@@ -1,0 +1,127 @@
+import express from 'express';
+import { PrismaClient } from '@prisma/client';
+
+const router = express.Router();
+const prisma = new PrismaClient();
+
+// GET /api/journal - Get journal entries (optionally filter by date)
+router.get('/', async (req, res) => {
+  try {
+    const { date } = req.query;
+    
+    let whereClause = {};
+    if (date) {
+      const queryDate = new Date(date as string);
+      whereClause = {
+        date: {
+          gte: new Date(queryDate.getFullYear(), queryDate.getMonth(), queryDate.getDate()),
+          lt: new Date(queryDate.getFullYear(), queryDate.getMonth(), queryDate.getDate() + 1),
+        },
+      };
+    }
+    
+    const entries = await prisma.journalEntry.findMany({
+      where: whereClause,
+      orderBy: { date: 'desc' }
+    });
+    
+    res.json(entries);
+  } catch (error) {
+    console.error('Error fetching journal entries:', error);
+    res.status(500).json({ error: 'Failed to fetch journal entries' });
+  }
+});
+
+// POST /api/journal - Create new journal entry
+router.post('/', async (req, res) => {
+  try {
+    const {
+      date,
+      notes,
+      retrospectivePersonnel,
+      retrospectiveInstruction,
+      retrospectiveLogistics,
+      retrospectiveConduct,
+      perspectivePersonnel,
+      perspectiveInstruction,
+      perspectiveLogistics,
+      perspectiveConduct,
+    } = req.body;
+    
+    const entry = await prisma.journalEntry.create({
+      data: {
+        date: new Date(date),
+        notes,
+        retrospectivePersonnel,
+        retrospectiveInstruction,
+        retrospectiveLogistics,
+        retrospectiveConduct,
+        perspectivePersonnel,
+        perspectiveInstruction,
+        perspectiveLogistics,
+        perspectiveConduct,
+      },
+    });
+    
+    res.status(201).json(entry);
+  } catch (error) {
+    console.error('Error creating journal entry:', error);
+    res.status(500).json({ error: 'Failed to create journal entry' });
+  }
+});
+
+// PUT /api/journal/:id - Update journal entry
+router.put('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      date,
+      notes,
+      retrospectivePersonnel,
+      retrospectiveInstruction,
+      retrospectiveLogistics,
+      retrospectiveConduct,
+      perspectivePersonnel,
+      perspectiveInstruction,
+      perspectiveLogistics,
+      perspectiveConduct,
+    } = req.body;
+    
+    const entry = await prisma.journalEntry.update({
+      where: { id },
+      data: {
+        date: date ? new Date(date) : undefined,
+        notes,
+        retrospectivePersonnel,
+        retrospectiveInstruction,
+        retrospectiveLogistics,
+        retrospectiveConduct,
+        perspectivePersonnel,
+        perspectiveInstruction,
+        perspectiveLogistics,
+        perspectiveConduct,
+      },
+    });
+    
+    res.json(entry);
+  } catch (error) {
+    console.error('Error updating journal entry:', error);
+    res.status(500).json({ error: 'Failed to update journal entry' });
+  }
+});
+
+// DELETE /api/journal/:id - Delete journal entry
+router.delete('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await prisma.journalEntry.delete({
+      where: { id },
+    });
+    res.status(204).send();
+  } catch (error) {
+    console.error('Error deleting journal entry:', error);
+    res.status(500).json({ error: 'Failed to delete journal entry' });
+  }
+});
+
+export default router;

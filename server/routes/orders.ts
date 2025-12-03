@@ -1,0 +1,315 @@
+import express from 'express';
+import { PrismaClient } from '@prisma/client';
+
+const router = express.Router();
+const prisma = new PrismaClient();
+
+interface OrderItem {
+	supplyId?: string;
+	trailerId?: string;
+	name: string;
+	natoClass: string;
+	quantity: number; // Original quantity ordered
+	returned: number; // Quantity returned (default 0)
+	unit: string;
+	sourceName?: string;
+}
+
+// GET /api/orders - Get all orders sorted by date (newest first)
+router.get('/', async (req, res) => {
+	try {
+		const orders = await prisma.logisticalOrder.findMany({
+			orderBy: { orderDate: 'desc' },
+		});
+		res.json(orders);
+	} catch (error) {
+		console.error('Error fetching orders:', error);
+		res.status(500).json({ error: 'Failed to fetch orders' });
+	}
+});
+
+// GET /api/orders/:id - Get single order
+router.get('/:id', async (req, res) => {
+	try {
+		const { id } = req.params;
+		const order = await prisma.logisticalOrder.findUnique({
+			where: { id },
+		});
+		if (!order) {
+			return res.status(404).json({ error: 'Order not found' });
+		}
+		res.json(order);
+	} catch (error) {
+		console.error('Error fetching order:', error);
+		res.status(500).json({ error: 'Failed to fetch order' });
+	}
+});
+
+// POST /api/orders - Create new order and subtract from inventory
+router.post('/', async (req, res) => {
+	try {
+		const {
+			orderDate,
+			platoon,
+			company,
+			personInChargeRank,
+			personInChargeName,
+			notes,
+			orderItems,
+		} = req.body;
+
+		let items: OrderItem[] =
+			typeof orderItems === 'string' ? JSON.parse(orderItems) : orderItems;
+
+		// Ensure all items have returned: 0
+		items = items.map(item => ({ ...item, returned: 0 }));
+
+		// Create order first
+		const order = await prisma.logisticalOrder.create({
+			data: {
+				orderDate: new Date(orderDate),
+				platoon,
+				company,
+				personInChargeRank,
+				personInChargeName,
+				notes,
+				orderItems: JSON.stringify(items),
+			},
+		});
+
+		// Subtract quantities from inventory
+		for (const item of items) {
+			if (item.supplyId) {
+				const supply = await prisma.supply.findUnique({
+					where: { id: item.supplyId },
+				});
+				if (supply) {
+					await prisma.supply.update({
+						where: { id: item.supplyId },
+						data: { quantity: Math.max(0, supply.quantity - item.quantity) },
+					});
+				}
+			}
+
+			if (item.trailerId) {
+				const trailer = await prisma.trailer.findUnique({
+					where: { id: item.trailerId },
+				});
+				if (trailer && trailer.currentFuel !== null) {
+					await prisma.trailer.update({
+						where: { id: item.trailerId },
+						data: {
+							currentFuel: Math.max(0, (trailer.currentFuel || 0) - item.quantity),
+						},
+					});
+
+					const linkedSupply = await prisma.supply.findFirst({
+						where: { linkedTrailerId: item.trailerId },
+					});
+					if (linkedSupply) {
+						await prisma.supply.update({
+							where: { id: linkedSupply.id },
+							data: { quantity: Math.max(0, linkedSupply.quantity - item.quantity) },
+						});
+					}
+				}
+			}
+		}
+
+		res.status(201).json(order);
+	} catch (error) {
+		console.error('Error creating order:', error);
+		res.status(500).json({ error: 'Failed to create order' });
+	}
+});
+
+// PATCH /api/orders/:id/status - Update order status
+router.patch('/:id/status', async (req, res) => {
+	try {
+		const { id } = req.params;
+		const { status } = req.body;
+
+		const order = await prisma.logisticalOrder.update({
+			where: { id },
+			data: { status },
+		});
+
+		res.json(order);
+	} catch (error) {
+		console.error('Error updating order status:', error);
+		res.status(500).json({ error: 'Failed to update order status' });
+	}
+});
+
+// POST /api/orders/:id/return - Process item returns
+router.post('/:id/return', async (req, res) => {
+	try {
+		const { id } = req.params;
+		const { returns } = req.body; // Array of { itemIndex: number, returnQuantity: number }
+
+		const order = await prisma.logisticalOrder.findUnique({
+			where: { id },
+		});
+
+		if (!order) {
+			return res.status(404).json({ error: 'Order not found' });
+		}
+
+		const items: OrderItem[] = JSON.parse(order.orderItems);
+
+		// Process each return
+		for (const ret of returns) {
+			const { itemIndex, returnQuantity } = ret;
+
+			if (itemIndex < 0 || itemIndex >= items.length) continue;
+
+			const item = items[itemIndex];
+			const maxReturnable = item.quantity - (item.returned || 0);
+			const actualReturn = Math.min(returnQuantity, maxReturnable);
+
+			if (actualReturn <= 0) continue;
+
+			// Update item's returned count
+			items[itemIndex].returned = (item.returned || 0) + actualReturn;
+
+			// Add back to inventory
+			if (item.supplyId) {
+				const supply = await prisma.supply.findUnique({
+					where: { id: item.supplyId },
+				});
+				if (supply) {
+					await prisma.supply.update({
+						where: { id: item.supplyId },
+						data: { quantity: supply.quantity + actualReturn },
+					});
+				}
+			}
+
+			if (item.trailerId) {
+				const trailer = await prisma.trailer.findUnique({
+					where: { id: item.trailerId },
+				});
+				if (trailer) {
+					const newFuel = Math.min(
+						trailer.fuelCapacity || Infinity,
+						(trailer.currentFuel || 0) + actualReturn
+					);
+					await prisma.trailer.update({
+						where: { id: item.trailerId },
+						data: { currentFuel: newFuel },
+					});
+
+					const linkedSupply = await prisma.supply.findFirst({
+						where: { linkedTrailerId: item.trailerId },
+					});
+					if (linkedSupply) {
+						await prisma.supply.update({
+							where: { id: linkedSupply.id },
+							data: { quantity: linkedSupply.quantity + actualReturn },
+						});
+					}
+				}
+			}
+		}
+
+		// Update order with new items data
+		const updatedOrder = await prisma.logisticalOrder.update({
+			where: { id },
+			data: { orderItems: JSON.stringify(items) },
+		});
+
+		res.json(updatedOrder);
+	} catch (error) {
+		console.error('Error processing returns:', error);
+		res.status(500).json({ error: 'Failed to process returns' });
+	}
+});
+
+// DELETE /api/orders/:id - Delete order (without restoring inventory)
+router.delete('/:id', async (req, res) => {
+	try {
+		const { id } = req.params;
+		await prisma.logisticalOrder.delete({
+			where: { id },
+		});
+		res.json({ success: true });
+	} catch (error) {
+		console.error('Error deleting order:', error);
+		res.status(500).json({ error: 'Failed to delete order' });
+	}
+});
+
+// DELETE /api/orders/:id/restore - Delete order AND restore inventory (considering returns)
+router.delete('/:id/restore', async (req, res) => {
+	try {
+		const { id } = req.params;
+
+		const order = await prisma.logisticalOrder.findUnique({
+			where: { id },
+		});
+
+		if (!order) {
+			return res.status(404).json({ error: 'Order not found' });
+		}
+
+		const items: OrderItem[] = JSON.parse(order.orderItems);
+
+		// Restore only the "used" quantity (quantity - returned) to inventory
+		// This effectively restores inventory to the state before the order was made
+		for (const item of items) {
+			const usedQuantity = item.quantity - (item.returned || 0);
+
+			if (usedQuantity <= 0) continue; // Already fully returned
+
+			if (item.supplyId) {
+				const supply = await prisma.supply.findUnique({
+					where: { id: item.supplyId },
+				});
+				if (supply) {
+					await prisma.supply.update({
+						where: { id: item.supplyId },
+						data: { quantity: supply.quantity + usedQuantity },
+					});
+				}
+			}
+
+			if (item.trailerId) {
+				const trailer = await prisma.trailer.findUnique({
+					where: { id: item.trailerId },
+				});
+				if (trailer) {
+					const newFuel = Math.min(
+						trailer.fuelCapacity || Infinity,
+						(trailer.currentFuel || 0) + usedQuantity
+					);
+					await prisma.trailer.update({
+						where: { id: item.trailerId },
+						data: { currentFuel: newFuel },
+					});
+
+					const linkedSupply = await prisma.supply.findFirst({
+						where: { linkedTrailerId: item.trailerId },
+					});
+					if (linkedSupply) {
+						await prisma.supply.update({
+							where: { id: linkedSupply.id },
+							data: { quantity: linkedSupply.quantity + usedQuantity },
+						});
+					}
+				}
+			}
+		}
+
+		// Delete the order
+		await prisma.logisticalOrder.delete({
+			where: { id },
+		});
+
+		res.json({ success: true, restored: true });
+	} catch (error) {
+		console.error('Error deleting order with restore:', error);
+		res.status(500).json({ error: 'Failed to delete order' });
+	}
+});
+
+export default router;
