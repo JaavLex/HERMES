@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Filter } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Edit2, Trash2, Users, RefreshCw } from 'lucide-react';
 
 interface Personnel {
   id: string;
@@ -11,7 +12,18 @@ interface Personnel {
   weaponRestriction: boolean;
   presence: boolean;
   medicalExemption: boolean;
+  readiness: 'AVAILABLE' | 'BUSY';
   notes?: string;
+}
+
+interface SquadAssignment {
+  type: 'squad' | 'command' | 'none';
+  squadId?: string;
+  squadName?: string;
+  isSquadLeader?: boolean;
+  isActingSquadLeader?: boolean;
+  isPlatoonLeader?: boolean;
+  isHelper?: boolean;
 }
 
 const RANKS = {
@@ -34,10 +46,13 @@ const LICENSES = {
 };
 
 export default function PersonnelManager() {
+  const navigate = useNavigate();
   const [personnel, setPersonnel] = useState<Personnel[]>([]);
+  const [squadAssignments, setSquadAssignments] = useState<Record<string, SquadAssignment>>({});
   const [isAddingPersonnel, setIsAddingPersonnel] = useState(false);
   const [editingPersonnel, setEditingPersonnel] = useState<Personnel | null>(null);
   const [filter, setFilter] = useState('all');
+  const [updatingReadiness, setUpdatingReadiness] = useState(false);
   
   const [formData, setFormData] = useState<Partial<Personnel>>({
     firstName: '',
@@ -48,12 +63,66 @@ export default function PersonnelManager() {
     weaponRestriction: false,
     presence: true,
     medicalExemption: false,
+    readiness: 'AVAILABLE',
     notes: '',
   });
 
   useEffect(() => {
     fetchPersonnel();
   }, []);
+
+  // Fetch squad assignments when personnel changes
+  useEffect(() => {
+    const fetchSquadAssignments = async () => {
+      const assignments: Record<string, SquadAssignment> = {};
+      for (const person of personnel) {
+        try {
+          const response = await fetch(`/api/personnel/${person.id}/squad`);
+          if (response.ok) {
+            assignments[person.id] = await response.json();
+          }
+        } catch (error) {
+          console.error(`Error fetching squad for ${person.id}:`, error);
+        }
+      }
+      setSquadAssignments(assignments);
+    };
+    
+    if (personnel.length > 0) {
+      fetchSquadAssignments();
+    }
+  }, [personnel]);
+
+  const updateAllReadiness = async () => {
+    setUpdatingReadiness(true);
+    try {
+      const response = await fetch('/api/personnel/update-readiness', { method: 'POST' });
+      if (response.ok) {
+        await fetchPersonnel();
+      }
+    } catch (error) {
+      console.error('Error updating readiness:', error);
+    } finally {
+      setUpdatingReadiness(false);
+    }
+  };
+
+  const toggleReadiness = async (id: string, readiness: 'AVAILABLE' | 'BUSY') => {
+    try {
+      const response = await fetch(`/api/personnel/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ readiness }),
+      });
+
+      if (response.ok) {
+        setPersonnel(prev => prev.map(p => p.id === id ? { ...p, readiness } : p));
+      }
+    } catch (error) {
+      console.error('Error updating readiness:', error);
+      setPersonnel(prev => prev.map(p => p.id === id ? { ...p, readiness } : p));
+    }
+  };
 
   const fetchPersonnel = async () => {
     try {
@@ -155,6 +224,7 @@ export default function PersonnelManager() {
       weaponRestriction: false,
       presence: true,
       medicalExemption: false,
+      readiness: 'AVAILABLE',
       notes: '',
     });
     setIsAddingPersonnel(false);
@@ -202,6 +272,8 @@ export default function PersonnelManager() {
     switch (filter) {
       case 'present': return person.presence;
       case 'absent': return !person.presence;
+      case 'available': return person.readiness === 'AVAILABLE';
+      case 'busy': return person.readiness === 'BUSY';
       case 'medical': return person.medicalExemption;
       case 'weapon_restriction': return person.weaponRestriction;
       default: return true;
@@ -215,6 +287,22 @@ export default function PersonnelManager() {
         ? [...(prev.licenses || []), license]
         : (prev.licenses || []).filter(l => l !== license)
     }));
+  };
+
+  const getSquadLabel = (assignment: SquadAssignment | undefined) => {
+    if (!assignment || assignment.type === 'none') return null;
+    
+    let role = '';
+    if (assignment.isPlatoonLeader) role = 'Plt Ldr';
+    else if (assignment.isHelper) role = 'Helper';
+    else if (assignment.isSquadLeader) role = 'Sqd Ldr';
+    else if (assignment.isActingSquadLeader) role = 'Act. Sqd Ldr';
+    
+    return {
+      name: assignment.squadName,
+      role,
+      squadId: assignment.squadId
+    };
   };
 
   return (
@@ -235,6 +323,8 @@ export default function PersonnelManager() {
             <option value="all">All Personnel</option>
             <option value="present">Present Only</option>
             <option value="absent">Absent Only</option>
+            <option value="available">Available Only</option>
+            <option value="busy">Busy Only</option>
             <option value="medical">Medical Exemption</option>
             <option value="weapon_restriction">Weapon Restrictions</option>
           </select>
@@ -242,13 +332,24 @@ export default function PersonnelManager() {
             Showing {filteredPersonnel.length} of {personnel.length} personnel
           </span>
         </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => setIsAddingPersonnel(true)}
-        >
-          <Plus size={16} />
-          Add Personnel
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            className="btn btn-secondary"
+            onClick={updateAllReadiness}
+            disabled={updatingReadiness}
+            title="Sync readiness status based on current calendar events"
+          >
+            <RefreshCw size={16} className={updatingReadiness ? 'spinning' : ''} />
+            Sync Readiness
+          </button>
+          <button
+            className="btn btn-primary"
+            onClick={() => setIsAddingPersonnel(true)}
+          >
+            <Plus size={16} />
+            Add Personnel
+          </button>
+        </div>
       </div>
 
       {isAddingPersonnel && (
@@ -386,13 +487,17 @@ export default function PersonnelManager() {
               <th>Rank</th>
               <th>Function</th>
               <th>Licenses</th>
+              <th>Squad</th>
               <th>Status</th>
+              <th>Readiness</th>
               <th>Restrictions</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {filteredPersonnel.map(person => (
+            {filteredPersonnel.map(person => {
+              const squadInfo = getSquadLabel(squadAssignments[person.id]);
+              return (
               <tr key={person.id}>
                 <td>
                   <strong>{person.lastName}, {person.firstName}</strong>
@@ -424,12 +529,36 @@ export default function PersonnelManager() {
                   ))}
                 </td>
                 <td>
+                  {squadInfo ? (
+                    <button
+                      className="squad-link-btn"
+                      onClick={() => navigate('/organigram')}
+                      title="Go to Organigram"
+                    >
+                      <Users size={12} />
+                      <span>{squadInfo.name}</span>
+                      {squadInfo.role && <small>({squadInfo.role})</small>}
+                    </button>
+                  ) : (
+                    <span style={{ fontSize: '12px', color: 'var(--text-dark)', opacity: 0.5 }}>Unassigned</span>
+                  )}
+                </td>
+                <td>
                   <button
                     className={`status ${person.presence ? 'status-present' : 'status-absent'}`}
                     onClick={() => togglePresence(person.id, !person.presence)}
                     style={{ border: 'none', cursor: 'pointer' }}
                   >
                     {person.presence ? 'Present' : 'Absent'}
+                  </button>
+                </td>
+                <td>
+                  <button
+                    className={`status ${person.readiness === 'AVAILABLE' ? 'status-available' : 'status-busy'}`}
+                    onClick={() => toggleReadiness(person.id, person.readiness === 'AVAILABLE' ? 'BUSY' : 'AVAILABLE')}
+                    style={{ border: 'none', cursor: 'pointer' }}
+                  >
+                    {person.readiness === 'AVAILABLE' ? 'Available' : 'Busy'}
                   </button>
                 </td>
                 <td>
@@ -462,7 +591,7 @@ export default function PersonnelManager() {
                   </div>
                 </td>
               </tr>
-            ))}
+            )})}
           </tbody>
         </table>
       </div>

@@ -5,6 +5,7 @@ import RouteViewerModal from './RouteViewerModal';
 import RoutePlannerModal from './RoutePlannerModal';
 import ConvoyPlannerModal from './ConvoyPlannerModal';
 import ConvoyViewerModal from './ConvoyViewerModal';
+import RouteGenerationModal from './RouteGenerationModal';
 import { NATOSymbol } from './NATOSymbols';
 import { wgs84ToSwiss, swissToWgs84, formatSwissCoordinates } from '../utils/swissCoordinates';
 import { format } from 'date-fns';
@@ -96,6 +97,7 @@ export default function MapView() {
   const [swissEast, setSwissEast] = useState('');
   const [swissNorth, setSwissNorth] = useState('');
   const [isGeneratingRoutes, setIsGeneratingRoutes] = useState(false);
+  const [isRouteGenModalOpen, setIsRouteGenModalOpen] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [isRouteModalOpen, setIsRouteModalOpen] = useState(false);
   const [isRoutePlannerOpen, setIsRoutePlannerOpen] = useState(false);
@@ -331,6 +333,7 @@ export default function MapView() {
 
   const handleGenerateRoutesWithConstraints = async (avoidAreas: AvoidArea[], mustGoPoints: MustGoPoint[]) => {
     setIsGeneratingRoutes(true);
+    setIsRouteGenModalOpen(true); // Open the log modal
     
     try {
       console.log('Generating realistic road-based routes with constraints...');
@@ -352,17 +355,27 @@ export default function MapView() {
       if (response.ok) {
         const newRoutes = await response.json();
         setRoutes(prev => [...prev, ...newRoutes]);
-        alert(`Successfully generated ${newRoutes.length} realistic road-based routes!\n\nRoutes avoid ${avoidAreas.length} restricted areas and pass through ${mustGoPoints.length} checkpoints.\n\nThese routes use real road data and are suitable for military convoy navigation.`);
+        // Modal will show completion via SSE logs
       } else {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        alert(`Error generating routes: ${errorData.error}\n\nMake sure the backend server is running.`);
+        console.error('Error generating routes:', errorData.error);
+        // Modal will show error via SSE logs
       }
     } catch (error) {
       console.error('Error generating routes:', error);
-      alert('Error generating routes. The routing service (OSRM) may be temporarily unavailable.\n\nMake sure:\n- Backend server is running\n- Internet connection is available for OSRM routing service');
+      // Modal will show error via SSE logs
     } finally {
       setIsGeneratingRoutes(false);
     }
+  };
+
+  const handleRouteGenModalClose = () => {
+    setIsRouteGenModalOpen(false);
+  };
+
+  const handleRouteGenModalConfirm = () => {
+    setIsRouteGenModalOpen(false);
+    fetchRoutes();
   };
 
   const exportRoute = async (routeId: string, format: string = 'geojson') => {
@@ -1052,6 +1065,13 @@ export default function MapView() {
         isOpen={isConvoyViewerOpen}
         onClose={() => setIsConvoyViewerOpen(false)}
         convoy={selectedConvoy}
+      />
+
+      {/* Route Generation Log Modal */}
+      <RouteGenerationModal
+        isOpen={isRouteGenModalOpen}
+        onClose={handleRouteGenModalClose}
+        onConfirm={handleRouteGenModalConfirm}
       />
     </div>
   );

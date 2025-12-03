@@ -1,6 +1,7 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { broadcastLog } from './logStream';
+import { logActivity } from '../utils/activityLogger';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -684,9 +685,14 @@ async function generateRouteGeometry(
   
   console.log(`🛣️ Generating ${routeType} route geometry`);
   
-  // Special handling for WAITING_LOOP (circular route from point back to itself)
+  // Special handling for WAITING_LOOP (tactical circular route from point back to itself)
   if (routeType === 'WAITING_LOOP') {
-    return generateWaitingLoop(fromPoint.lng, fromPoint.lat);
+    return await generateWaitingLoop(fromPoint.lng, fromPoint.lat);
+  }
+  
+  // Special handling for DECOY - route goes AWAY from real destination
+  if (routeType === 'DECOY') {
+    return await generateDecoyRoute(fromPoint, toPoint, avoidAreas);
   }
   
   // For routes with must-go points, build route through waypoints
@@ -703,21 +709,176 @@ async function generateRouteGeometry(
   );
 }
 
-// Generate a waiting loop around a point
-function generateWaitingLoop(centerLng: number, centerLat: number): { type: string; coordinates: number[][] } {
-  const radius = 0.002; // ~200m radius
-  const points: number[][] = [];
+// Generate a decoy route that goes in the OPPOSITE direction of the real destination
+// This creates a fake destination 10-15km away from the start, in the opposite direction
+async function generateDecoyRoute(
+  fromPoint: { lat: number; lng: number },
+  toPoint: { lat: number; lng: number },
+  avoidAreas: AvoidArea[]
+): Promise<{ type: string; coordinates: number[][] } | null> {
+  log(`🎭 Generating DECOY route (opposite direction)...`, 'info');
   
-  // Create a circular loop
-  for (let i = 0; i <= 12; i++) {
-    const angle = (i / 12) * 2 * Math.PI;
-    points.push([
-      centerLng + Math.cos(angle) * radius,
-      centerLat + Math.sin(angle) * radius
-    ]);
+  // Calculate the direction vector from start to real destination
+  const dx = toPoint.lng - fromPoint.lng;
+  const dy = toPoint.lat - fromPoint.lat;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+  
+  if (distance === 0) {
+    log(`⚠️ Start and end points are the same, cannot generate decoy`, 'warning');
+    return null;
   }
   
-  return { type: 'LineString', coordinates: points };
+  // Normalize the direction vector
+  const dirX = dx / distance;
+  const dirY = dy / distance;
+  
+  // Reverse the direction (opposite way)
+  const oppositeDirX = -dirX;
+  const oppositeDirY = -dirY;
+  
+  // Generate random distance between 10-15km
+  // At Swiss latitudes (~46°N), 1 degree lat ≈ 111km, 1 degree lng ≈ 77km
+  const distanceKm = 10 + Math.random() * 5; // 10-15km
+  
+  // Convert km to approximate degrees (rough estimate for Switzerland)
+  const latPerKm = 1 / 111; // ~0.009 degrees per km
+  const lngPerKm = 1 / 77;  // ~0.013 degrees per km at Swiss latitudes
+  
+  // Add some randomness to the angle (±30 degrees) to make it less predictable
+  const angleVariation = (Math.random() - 0.5) * Math.PI / 3; // ±30 degrees in radians
+  const cos = Math.cos(angleVariation);
+  const sin = Math.sin(angleVariation);
+  
+  // Rotate the opposite direction by the random angle
+  const rotatedDirX = oppositeDirX * cos - oppositeDirY * sin;
+  const rotatedDirY = oppositeDirX * sin + oppositeDirY * cos;
+  
+  // Calculate fake destination point
+  const fakeDestLng = fromPoint.lng + rotatedDirX * distanceKm * lngPerKm;
+  const fakeDestLat = fromPoint.lat + rotatedDirY * distanceKm * latPerKm;
+  
+  log(`🎭 Decoy destination: ${fakeDestLat.toFixed(4)}, ${fakeDestLng.toFixed(4)} (${distanceKm.toFixed(1)}km opposite direction)`, 'info');
+  
+  // Generate route to fake destination
+  const result = await fetchOSRMRoute(
+    fromPoint.lng, fromPoint.lat,
+    fakeDestLng, fakeDestLat,
+    'driving',
+    avoidAreas
+  );
+  
+  if (result) {
+    log(`✅ Decoy route generated with ${result.coordinates.length} points`, 'success');
+  } else {
+    log(`⚠️ Could not generate decoy route to fake destination`, 'warning');
+  }
+  
+  return result;
+}
+
+// Generate a tactical waiting loop - a real road-based loop of ~13-15km (~20 min at convoy speed)
+// The loop starts and ends at the same point, using different roads for outbound and return
+async function generateWaitingLoop(centerLng: number, centerLat: number): Promise<{ type: string; coordinates: number[][] } | null> {
+  log(`🔄 Generating tactical WAITING_LOOP (~20 min loop)...`, 'info');
+  
+  // Target distance: ~13km for a 20-minute loop at convoy speed (~40 km/h)
+  // OSRM routes are typically 1.5-2x longer than straight line distance due to road network
+  // So we use a smaller radius: ~1-1.5km radius with 4 waypoints gives ~8-12km straight line
+  // which translates to ~12-18km actual road distance
+  
+  // Generate 4 waypoints at varying distances to create a loop
+  const loopRadiusKm = 1.0 + Math.random() * 0.5; // 1-1.5km radius
+  
+  // At Swiss latitudes (~46°N), 1 degree lat ≈ 111km, 1 degree lng ≈ 77km
+  const latPerKm = 1 / 111;
+  const lngPerKm = 1 / 77;
+  
+  // Generate 4 waypoints at roughly 90° intervals with some randomness
+  // Add random offset to starting angle so loops aren't always in the same orientation
+  const startAngle = Math.random() * Math.PI * 2;
+  const waypoints: { lat: number; lng: number }[] = [];
+  
+  for (let i = 0; i < 4; i++) {
+    // Base angle + random variation (±15°)
+    const angle = startAngle + (i * Math.PI / 2) + (Math.random() - 0.5) * Math.PI / 6;
+    // Vary the radius for each point (80-120% of base radius) to make organic shape
+    const pointRadius = loopRadiusKm * (0.8 + Math.random() * 0.4);
+    
+    const waypointLng = centerLng + Math.cos(angle) * pointRadius * lngPerKm;
+    const waypointLat = centerLat + Math.sin(angle) * pointRadius * latPerKm;
+    
+    waypoints.push({ lat: waypointLat, lng: waypointLng });
+  }
+  
+  log(`🔄 Loop waypoints: ${waypoints.map((w, i) => `WP${i+1}(${w.lat.toFixed(4)}, ${w.lng.toFixed(4)})`).join(' → ')}`, 'info');
+  
+  // Build the complete loop: start → WP1 → WP2 → WP3 → WP4 → start
+  const allCoordinates: number[][] = [];
+  const routePoints = [
+    { lat: centerLat, lng: centerLng }, // Start
+    ...waypoints,
+    { lat: centerLat, lng: centerLng }  // Back to start
+  ];
+  
+  // Fetch OSRM routes between each consecutive pair of points
+  for (let i = 0; i < routePoints.length - 1; i++) {
+    const from = routePoints[i];
+    const to = routePoints[i + 1];
+    
+    log(`🔄 Fetching segment ${i + 1}/${routePoints.length - 1}: (${from.lat.toFixed(4)}, ${from.lng.toFixed(4)}) → (${to.lat.toFixed(4)}, ${to.lng.toFixed(4)})`, 'info');
+    
+    const segmentResult = await fetchOSRMRoute(
+      from.lng, from.lat,
+      to.lng, to.lat,
+      'driving',
+      [] // No avoid areas for waiting loop
+    );
+    
+    if (segmentResult && segmentResult.coordinates.length > 0) {
+      // Skip the first point of subsequent segments to avoid duplicates
+      const coords = i === 0 ? segmentResult.coordinates : segmentResult.coordinates.slice(1);
+      allCoordinates.push(...coords);
+    } else {
+      log(`⚠️ Could not fetch segment ${i + 1}, trying direct connection`, 'warning');
+      // If OSRM fails, add direct line (fallback)
+      if (i > 0 || allCoordinates.length === 0) {
+        allCoordinates.push([from.lng, from.lat]);
+      }
+    }
+  }
+  
+  // Ensure the loop closes properly
+  if (allCoordinates.length > 0) {
+    const firstPoint = allCoordinates[0];
+    const lastPoint = allCoordinates[allCoordinates.length - 1];
+    
+    // Check if already closed
+    const isClosed = Math.abs(firstPoint[0] - lastPoint[0]) < 0.0001 && 
+                     Math.abs(firstPoint[1] - lastPoint[1]) < 0.0001;
+    
+    if (!isClosed) {
+      // Add the start point at the end to close the loop
+      allCoordinates.push([centerLng, centerLat]);
+    }
+  }
+  
+  // Calculate approximate distance
+  let totalDistanceKm = 0;
+  for (let i = 1; i < allCoordinates.length; i++) {
+    const dx = (allCoordinates[i][0] - allCoordinates[i-1][0]) * 77; // lng to km
+    const dy = (allCoordinates[i][1] - allCoordinates[i-1][1]) * 111; // lat to km
+    totalDistanceKm += Math.sqrt(dx * dx + dy * dy);
+  }
+  
+  const estimatedMinutes = Math.round(totalDistanceKm / 0.7); // ~42 km/h convoy speed
+  log(`✅ Waiting loop generated: ${allCoordinates.length} points, ~${totalDistanceKm.toFixed(1)}km, ~${estimatedMinutes} min`, 'success');
+  
+  if (allCoordinates.length < 4) {
+    log(`⚠️ Waiting loop has too few points, generation may have failed`, 'warning');
+    return null;
+  }
+  
+  return { type: 'LineString', coordinates: allCoordinates };
 }
 
 // Order must-go points along the route direction to prevent backtracking
@@ -883,12 +1044,22 @@ router.post('/generate', async (req, res) => {
         const geometry = await generateRouteGeometry(routeType, logPoint, iltPoint, constraintOptions);
         
         if (geometry && geometry.coordinates && geometry.coordinates.length > 0) {
+          // DECOY routes: Show the REAL destination name (to fool the enemy)
+          // but the actual route geometry goes elsewhere
+          const routeName = `${routeType}: ${logPoint.name} → ${iltPoint.name}`;
+          
+          // DECOY routes still reference the real ILT in the database
+          // (so it looks legitimate), but the geometry goes elsewhere
+          const destinationPointId = routeType === 'WAITING_LOOP' 
+            ? logPoint.id 
+            : iltPoint.id;
+          
           const route = await prisma.route.create({
             data: {
-              name: `${routeType}: ${logPoint.name} → ${iltPoint.name}`,
+              name: routeName,
               type: routeType,
               fromPointId: logPoint.id,
-              toPointId: routeType === 'WAITING_LOOP' ? logPoint.id : iltPoint.id,
+              toPointId: destinationPointId,
               geometry: JSON.stringify(geometry),
               // Save constraints linked to this specific route
               avoidAreas: constraintOptions.avoidAreas.length > 0 
@@ -900,11 +1071,16 @@ router.post('/generate', async (req, res) => {
             },
           });
           
+          // DECOY shows the real ILT as destination (for deception)
+          // WAITING_LOOP shows start point as destination
+          // Others show real ILT
+          const responseToPoint = routeType === 'WAITING_LOOP' ? logPoint : iltPoint;
+          
           routes.push({
             ...route,
             geometry: JSON.parse(route.geometry),
             fromPoint: logPoint,
-            toPoint: routeType === 'WAITING_LOOP' ? logPoint : iltPoint,
+            toPoint: responseToPoint,
             avoidAreas: route.avoidAreas ? JSON.parse(route.avoidAreas) : undefined,
             mustGoPoints: route.mustGoPoints ? JSON.parse(route.mustGoPoints) : undefined,
           });
@@ -920,6 +1096,20 @@ router.post('/generate', async (req, res) => {
     }
     
     log(`🏁 Route generation complete: ${routes.length} routes created`, 'success');
+    
+    // Log each generated route
+    for (const route of routes) {
+      await logActivity({
+        module: 'ROUTES',
+        action: 'GENERATE',
+        entityType: 'Route',
+        entityId: route.id,
+        entityName: route.name,
+        description: `Generated ${route.type} route: ${logPoint.name} → ${iltPoint.name}`,
+        details: { routeType: route.type, fromPoint: logPoint.name, toPoint: iltPoint.name }
+      });
+    }
+    
     res.status(201).json(routes);
   } catch (error) {
     log(`❌ Route generation failed: ${(error as Error).message}`, 'error');
@@ -1042,9 +1232,24 @@ router.get('/:id/export', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    
+    const route = await prisma.route.findUnique({ where: { id } });
+    
     await prisma.route.delete({
       where: { id },
     });
+    
+    if (route) {
+      await logActivity({
+        module: 'ROUTES',
+        action: 'DELETE',
+        entityType: 'Route',
+        entityId: id,
+        entityName: route.name,
+        description: `Deleted route: ${route.name}`,
+      });
+    }
+    
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting route:', error);

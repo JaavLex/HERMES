@@ -1,5 +1,6 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { logActivity } from '../utils/activityLogger';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -34,6 +35,16 @@ router.post('/', async (req, res) => {
       },
     });
     
+    await logActivity({
+      module: 'TRANSPORT',
+      action: 'CREATE',
+      entityType: 'Vehicle',
+      entityId: vehicle.id,
+      entityName: name,
+      description: `Added new vehicle "${name}" (${licensePlate})`,
+      details: { vehicleType, licensePlate }
+    });
+    
     res.status(201).json(vehicle);
   } catch (error) {
     console.error('Error creating vehicle:', error);
@@ -60,6 +71,15 @@ router.put('/:id', async (req, res) => {
       },
     });
     
+    await logActivity({
+      module: 'TRANSPORT',
+      action: 'UPDATE',
+      entityType: 'Vehicle',
+      entityId: id,
+      entityName: name,
+      description: `Updated vehicle "${name}"`,
+    });
+    
     res.json(vehicle);
   } catch (error) {
     console.error('Error updating vehicle:', error);
@@ -67,10 +87,14 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// PATCH /api/vehicles/:id - Partial update (for toggling functional status or fuel)
+// PATCH /api/vehicles/:id - Partial update (for toggling functional status, fuel, or assignment)
 router.patch('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    
+    // Get current vehicle state for logging
+    const currentVehicle = await prisma.vehicle.findUnique({ where: { id } });
+    
     const updates: Record<string, unknown> = {};
     
     if (req.body.isFunctional !== undefined) {
@@ -79,11 +103,92 @@ router.patch('/:id', async (req, res) => {
     if (req.body.currentFuel !== undefined) {
       updates.currentFuel = parseFloat(req.body.currentFuel);
     }
+    // Assignment fields
+    if ('assignedToId' in req.body) {
+      updates.assignedToId = req.body.assignedToId || null;
+    }
+    if ('customDriverRank' in req.body) {
+      updates.customDriverRank = req.body.customDriverRank || null;
+    }
+    if ('customDriverName' in req.body) {
+      updates.customDriverName = req.body.customDriverName || null;
+    }
+    if ('customDriverCompany' in req.body) {
+      updates.customDriverCompany = req.body.customDriverCompany || null;
+    }
     
     const vehicle = await prisma.vehicle.update({
       where: { id },
       data: updates,
     });
+    
+    // Log specific actions
+    if (currentVehicle) {
+      // Repair status changes
+      if (req.body.isFunctional !== undefined && req.body.isFunctional !== currentVehicle.isFunctional) {
+        if (req.body.isFunctional) {
+          await logActivity({
+            module: 'TRANSPORT',
+            action: 'REPAIR_END',
+            entityType: 'Vehicle',
+            entityId: id,
+            entityName: currentVehicle.name,
+            description: `Vehicle "${currentVehicle.name}" returned to service (repair completed)`,
+          });
+        } else {
+          await logActivity({
+            module: 'TRANSPORT',
+            action: 'REPAIR_START',
+            entityType: 'Vehicle',
+            entityId: id,
+            entityName: currentVehicle.name,
+            description: `Vehicle "${currentVehicle.name}" put into repair`,
+          });
+        }
+      }
+      
+      // Assignment changes
+      const wasAssigned = currentVehicle.assignedToId || currentVehicle.customDriverName;
+      const isNowAssigned = vehicle.assignedToId || vehicle.customDriverName;
+      
+      if (!wasAssigned && isNowAssigned) {
+        // Get assignee name
+        let assigneeName = vehicle.customDriverName || '';
+        if (vehicle.assignedToId) {
+          const person = await prisma.personnel.findUnique({ where: { id: vehicle.assignedToId } });
+          if (person) {
+            assigneeName = `${person.firstName} ${person.lastName}`;
+          }
+        }
+        await logActivity({
+          module: 'TRANSPORT',
+          action: 'ASSIGN',
+          entityType: 'Vehicle',
+          entityId: id,
+          entityName: currentVehicle.name,
+          description: `Vehicle "${currentVehicle.name}" assigned to ${assigneeName}`,
+          details: { assignee: assigneeName, assignedToId: vehicle.assignedToId }
+        });
+      } else if (wasAssigned && !isNowAssigned) {
+        // Get previous assignee name
+        let previousAssignee = currentVehicle.customDriverName || '';
+        if (currentVehicle.assignedToId) {
+          const person = await prisma.personnel.findUnique({ where: { id: currentVehicle.assignedToId } });
+          if (person) {
+            previousAssignee = `${person.firstName} ${person.lastName}`;
+          }
+        }
+        await logActivity({
+          module: 'TRANSPORT',
+          action: 'RELEASE',
+          entityType: 'Vehicle',
+          entityId: id,
+          entityName: currentVehicle.name,
+          description: `Vehicle "${currentVehicle.name}" released by ${previousAssignee}`,
+          details: { previousAssignee }
+        });
+      }
+    }
     
     res.json(vehicle);
   } catch (error) {
@@ -97,9 +202,22 @@ router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
+    const vehicle = await prisma.vehicle.findUnique({ where: { id } });
+    
     await prisma.vehicle.delete({
       where: { id },
     });
+    
+    if (vehicle) {
+      await logActivity({
+        module: 'TRANSPORT',
+        action: 'DELETE',
+        entityType: 'Vehicle',
+        entityId: id,
+        entityName: vehicle.name,
+        description: `Deleted vehicle "${vehicle.name}" (${vehicle.licensePlate})`,
+      });
+    }
     
     res.status(204).send();
   } catch (error) {

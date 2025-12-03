@@ -1,5 +1,6 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { logActivity } from '../utils/activityLogger';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -75,6 +76,16 @@ router.post('/', async (req, res) => {
       await syncFuelTankerSupply(trailer.id, name, currentFuel || 0, fuelCapacity);
     }
     
+    await logActivity({
+      module: 'TRANSPORT',
+      action: 'CREATE',
+      entityType: 'Trailer',
+      entityId: trailer.id,
+      entityName: name,
+      description: `Added new trailer "${name}" (${licensePlate})`,
+      details: { trailerType, licensePlate }
+    });
+    
     res.status(201).json(trailer);
   } catch (error) {
     console.error('Error creating trailer:', error);
@@ -111,6 +122,15 @@ router.put('/:id', async (req, res) => {
       });
     }
     
+    await logActivity({
+      module: 'TRANSPORT',
+      action: 'UPDATE',
+      entityType: 'Trailer',
+      entityId: id,
+      entityName: name,
+      description: `Updated trailer "${name}"`,
+    });
+    
     res.json(trailer);
   } catch (error) {
     console.error('Error updating trailer:', error);
@@ -118,20 +138,105 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// PATCH /api/trailers/:id - Partial update (for toggling functional status)
+// PATCH /api/trailers/:id - Partial update (for toggling functional status or assignment)
 router.patch('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    
+    // Get current trailer state for logging
+    const currentTrailer = await prisma.trailer.findUnique({ where: { id } });
+    
     const updates: Record<string, unknown> = {};
     
     if (req.body.isFunctional !== undefined) {
       updates.isFunctional = req.body.isFunctional;
+    }
+    // Assignment fields
+    if ('assignedToId' in req.body) {
+      updates.assignedToId = req.body.assignedToId || null;
+    }
+    if ('customDriverRank' in req.body) {
+      updates.customDriverRank = req.body.customDriverRank || null;
+    }
+    if ('customDriverName' in req.body) {
+      updates.customDriverName = req.body.customDriverName || null;
+    }
+    if ('customDriverCompany' in req.body) {
+      updates.customDriverCompany = req.body.customDriverCompany || null;
     }
     
     const trailer = await prisma.trailer.update({
       where: { id },
       data: updates,
     });
+    
+    // Log specific actions
+    if (currentTrailer) {
+      // Repair status changes
+      if (req.body.isFunctional !== undefined && req.body.isFunctional !== currentTrailer.isFunctional) {
+        if (req.body.isFunctional) {
+          await logActivity({
+            module: 'TRANSPORT',
+            action: 'REPAIR_END',
+            entityType: 'Trailer',
+            entityId: id,
+            entityName: currentTrailer.name,
+            description: `Trailer "${currentTrailer.name}" returned to service (repair completed)`,
+          });
+        } else {
+          await logActivity({
+            module: 'TRANSPORT',
+            action: 'REPAIR_START',
+            entityType: 'Trailer',
+            entityId: id,
+            entityName: currentTrailer.name,
+            description: `Trailer "${currentTrailer.name}" put into repair`,
+          });
+        }
+      }
+      
+      // Assignment changes
+      const wasAssigned = currentTrailer.assignedToId || currentTrailer.customDriverName;
+      const isNowAssigned = trailer.assignedToId || trailer.customDriverName;
+      
+      if (!wasAssigned && isNowAssigned) {
+        // Get assignee name
+        let assigneeName = trailer.customDriverName || '';
+        if (trailer.assignedToId) {
+          const person = await prisma.personnel.findUnique({ where: { id: trailer.assignedToId } });
+          if (person) {
+            assigneeName = `${person.firstName} ${person.lastName}`;
+          }
+        }
+        await logActivity({
+          module: 'TRANSPORT',
+          action: 'ASSIGN',
+          entityType: 'Trailer',
+          entityId: id,
+          entityName: currentTrailer.name,
+          description: `Trailer "${currentTrailer.name}" assigned to ${assigneeName}`,
+          details: { assignee: assigneeName, assignedToId: trailer.assignedToId }
+        });
+      } else if (wasAssigned && !isNowAssigned) {
+        // Get previous assignee name
+        let previousAssignee = currentTrailer.customDriverName || '';
+        if (currentTrailer.assignedToId) {
+          const person = await prisma.personnel.findUnique({ where: { id: currentTrailer.assignedToId } });
+          if (person) {
+            previousAssignee = `${person.firstName} ${person.lastName}`;
+          }
+        }
+        await logActivity({
+          module: 'TRANSPORT',
+          action: 'RELEASE',
+          entityType: 'Trailer',
+          entityId: id,
+          entityName: currentTrailer.name,
+          description: `Trailer "${currentTrailer.name}" released by ${previousAssignee}`,
+          details: { previousAssignee }
+        });
+      }
+    }
     
     res.json(trailer);
   } catch (error) {
@@ -170,6 +275,8 @@ router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
+    const trailer = await prisma.trailer.findUnique({ where: { id } });
+    
     // Delete linked supply first (handled by onDelete: SetNull, but let's be explicit)
     await prisma.supply.deleteMany({
       where: { linkedTrailerId: id }
@@ -178,6 +285,17 @@ router.delete('/:id', async (req, res) => {
     await prisma.trailer.delete({
       where: { id },
     });
+    
+    if (trailer) {
+      await logActivity({
+        module: 'TRANSPORT',
+        action: 'DELETE',
+        entityType: 'Trailer',
+        entityId: id,
+        entityName: trailer.name,
+        description: `Deleted trailer "${trailer.name}" (${trailer.licensePlate})`,
+      });
+    }
     
     res.status(204).send();
   } catch (error) {

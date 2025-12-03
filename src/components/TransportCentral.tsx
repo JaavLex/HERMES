@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Truck, Fuel, Wrench, CheckCircle, AlertTriangle, Droplets, User, UserX, Link, Unlink, Eye } from 'lucide-react';
+import { Plus, Edit2, Trash2, Truck, Fuel, Wrench, CheckCircle, AlertTriangle, Droplets, User, UserX, Link, Unlink, Eye, History } from 'lucide-react';
+import ActivityLogViewer from './ActivityLogViewer';
 
 // Types
 interface Personnel {
@@ -75,7 +76,7 @@ const RANKS: Record<string, string> = {
 };
 
 export default function TransportCentral() {
-  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'trailers'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'vehicles' | 'trailers' | 'activity'>('overview');
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [trailers, setTrailers] = useState<Trailer[]>([]);
   const [personnel, setPersonnel] = useState<Personnel[]>([]);
@@ -561,6 +562,18 @@ export default function TransportCentral() {
           >
             <span style={{ marginRight: '8px' }}>🚛</span>
             Trailers ({trailers.length})
+          </button>
+          <button
+            className={`btn ${activeTab === 'activity' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => { setActiveTab('activity'); resetForm(); }}
+            style={{ 
+              borderRadius: '8px 8px 0 0', 
+              borderBottom: activeTab === 'activity' ? '2px solid var(--olive-dark)' : 'none',
+              marginBottom: '-2px'
+            }}
+          >
+            <History size={16} style={{ marginRight: '8px' }} />
+            Activity
           </button>
         </div>
       </div>
@@ -1329,8 +1342,21 @@ export default function TransportCentral() {
         </div>
       )}
 
+      {/* Activity Log Tab */}
+      {activeTab === 'activity' && (
+        <div className="card" style={{ height: '600px' }}>
+          <ActivityLogViewer 
+            moduleFilter="TRANSPORT" 
+            showFilters={false} 
+            limit={50}
+            title="Transport Activity"
+            compact={false}
+          />
+        </div>
+      )}
+
       {/* Vehicles needing attention */}
-      {vehicles.filter(v => !v.isFunctional || getFuelPercentage(v) < 25).length > 0 && (
+      {activeTab !== 'activity' && vehicles.filter(v => !v.isFunctional || getFuelPercentage(v) < 25).length > 0 && (
         <div className="card" style={{ marginTop: '20px', borderLeft: '4px solid var(--warning)' }}>
           <div className="card-header">
             <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

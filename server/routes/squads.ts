@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { logActivity } from '../utils/activityLogger';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -191,6 +192,15 @@ router.post('/squads', async (req: Request, res: Response) => {
 			},
 		});
 
+		await logActivity({
+			module: 'ORGANIGRAM',
+			action: 'CREATE',
+			entityType: 'Squad',
+			entityId: squad.id,
+			entityName: name,
+			description: `Created squad: ${name}`,
+		});
+
 		res.json(squad);
 	} catch (error) {
 		console.error('Error creating squad:', error);
@@ -214,6 +224,15 @@ router.put('/squads/:id', async (req: Request, res: Response) => {
 			},
 		});
 
+		await logActivity({
+			module: 'ORGANIGRAM',
+			action: 'UPDATE',
+			entityType: 'Squad',
+			entityId: id,
+			entityName: name || updated.name,
+			description: `Updated squad: ${name || updated.name}`,
+		});
+
 		res.json(updated);
 	} catch (error) {
 		console.error('Error updating squad:', error);
@@ -226,9 +245,22 @@ router.delete('/squads/:id', async (req: Request, res: Response) => {
 	try {
 		const { id } = req.params;
 
+		const squad = await prisma.squad.findUnique({ where: { id } });
+
 		await prisma.squad.delete({
 			where: { id },
 		});
+
+		if (squad) {
+			await logActivity({
+				module: 'ORGANIGRAM',
+				action: 'DELETE',
+				entityType: 'Squad',
+				entityId: id,
+				entityName: squad.name,
+				description: `Deleted squad: ${squad.name}`,
+			});
+		}
 
 		res.json({ success: true });
 	} catch (error) {

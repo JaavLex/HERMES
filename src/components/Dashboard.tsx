@@ -4,34 +4,80 @@ import {
 	Users,
 	Package,
 	Truck,
-	Activity,
 	MapPin,
 	Fuel,
 	AlertTriangle,
 	Droplets,
 	Calendar,
-	GraduationCap,
-	Dumbbell,
+	ClipboardList,
+	Navigation,
+	Car,
+	CheckCircle,
+	XCircle,
+	Clock,
+	FileText,
+	Target,
+	Cloud,
+	CloudRain,
+	CloudSnow,
+	Sun,
+	CloudSun,
+	CloudFog,
+	CloudLightning,
+	Thermometer,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
-interface DashboardStats {
-	totalPersonnel: number;
-	presentPersonnel: number;
-	operationalVehicles: number;
-	totalVehicles: number;
-	totalTrailers: number;
-	operationalTrailers: number;
-	availableVehicles: number;
-	availableTrailers: number;
-	fleetFuelPercent: number;
-	lowStockSupplies: number;
-	totalSupplyItems: number;
-	// Fuel tanker stats
-	totalTankerCapacity: number;
-	totalTankerFuel: number;
-	tankerFuelPercent: number;
-	tankerCount: number;
+interface Personnel {
+	id: string;
+	presence: boolean;
+	readiness: 'AVAILABLE' | 'BUSY';
+}
+
+interface Vehicle {
+	id: string;
+	name: string;
+	isFunctional: boolean;
+	fuelCapacity: number;
+	currentFuel: number;
+	assignedToId?: string | null;
+	customDriverName?: string | null;
+}
+
+interface Trailer {
+	id: string;
+	name: string;
+	trailerType: string;
+	isFunctional: boolean;
+	fuelCapacity?: number;
+	currentFuel?: number;
+	assignedToId?: string | null;
+	customDriverName?: string | null;
+}
+
+interface Supply {
+	id: string;
+	natoClass: string;
+	name: string;
+	quantity: number;
+	unit: string;
+	minLevel?: number;
+}
+
+interface Order {
+	id: string;
+	status: 'PENDING' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED';
+	company: string;
+}
+
+interface CalendarEvent {
+	id: string;
+	title: string;
+	date: string;
+	startTime: string;
+	endTime?: string | null;
+	eventType: string;
+	isPriorityMission: boolean;
 }
 
 interface EARL {
@@ -41,1014 +87,510 @@ interface EARL {
 	lng: number;
 }
 
-interface Vehicle {
-	id: string;
-	isFunctional: boolean;
-	fuelCapacity: number;
-	currentFuel: number;
-	assignedToId?: string;
-	customDriverName?: string;
-}
-
-interface Trailer {
-	id: string;
-	trailerType: string;
-	isFunctional: boolean;
-	fuelCapacity?: number;
-	currentFuel?: number;
-	assignedToId?: string;
-	customDriverName?: string;
-}
-
-interface Supply {
-	id: string;
-	natoClass: string;
-	name: string;
-	quantity: number;
-	minLevel?: number;
-}
-
-type EventType =
-	| 'INSTRUCTION'
-	| 'SUPPLY_MISSION'
-	| 'TRANSPORT'
-	| 'EXERCISE'
-	| 'MEETING'
-	| 'OTHER';
-
-interface CalendarEvent {
-	id: string;
-	title: string;
-	date: string;
-	startTime: string;
-	endTime?: string | null;
-	eventType: EventType;
-	isPriorityMission: boolean;
-	notes?: string | null;
-}
-
-const EVENT_TYPE_CONFIG: Record<
-	EventType,
-	{ label: string; color: string; icon: typeof GraduationCap }
-> = {
-	INSTRUCTION: { label: 'Instruction', color: '#3498db', icon: GraduationCap },
-	SUPPLY_MISSION: { label: 'Supply Mission', color: '#27ae60', icon: Package },
-	TRANSPORT: { label: 'Transport', color: '#9b59b6', icon: Truck },
-	EXERCISE: { label: 'Exercise', color: '#f39c12', icon: Dumbbell },
-	MEETING: { label: 'Meeting', color: '#1abc9c', icon: Users },
-	OTHER: { label: 'Other', color: '#7f8c8d', icon: Calendar },
-};
-
-const PRIORITY_COLOR = '#e74c3c';
-
-// Event types to show on dashboard
-const DASHBOARD_EVENT_TYPES: EventType[] = ['TRANSPORT', 'SUPPLY_MISSION'];
-
-// Reverse geocode to get city name from coordinates using Nominatim
-async function getCityFromCoordinates(
-	lat: number,
-	lng: number
-): Promise<string | null> {
+// Reverse geocode to get city name from coordinates
+async function getCityFromCoordinates(lat: number, lng: number): Promise<string | null> {
 	try {
 		const response = await fetch(
 			`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`,
-			{
-				headers: {
-					'User-Agent': 'MILLOGManager/1.0 (Swiss Army Logistics App)',
-				},
-			}
+			{ headers: { 'User-Agent': 'MILLOGManager/1.0' } }
 		);
-
 		if (!response.ok) return null;
-
 		const data = await response.json();
-
-		// Try to get city, town, village, or municipality from the address
 		const address = data.address;
-		const cityName =
-			address?.city ||
-			address?.town ||
-			address?.village ||
-			address?.municipality ||
-			address?.county ||
-			null;
-
-		return cityName;
-	} catch (error) {
-		console.error('Error reverse geocoding:', error);
+		return address?.city || address?.town || address?.village || address?.municipality || null;
+	} catch {
 		return null;
 	}
 }
 
 export default function Dashboard() {
 	const navigate = useNavigate();
-	const [stats, setStats] = useState<DashboardStats>({
-		totalPersonnel: 0,
-		presentPersonnel: 0,
-		operationalVehicles: 0,
-		totalVehicles: 0,
-		totalTrailers: 0,
-		operationalTrailers: 0,
-		availableVehicles: 0,
-		availableTrailers: 0,
-		fleetFuelPercent: 0,
-		lowStockSupplies: 0,
-		totalSupplyItems: 0,
-		totalTankerCapacity: 0,
-		totalTankerFuel: 0,
-		tankerFuelPercent: 0,
-		tankerCount: 0,
-	});
-	const [earl, setEarl] = useState<EARL | null>(null);
-	const [areaOfOperations, setAreaOfOperations] = useState<string | null>(null);
+	const [personnel, setPersonnel] = useState<Personnel[]>([]);
+	const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+	const [trailers, setTrailers] = useState<Trailer[]>([]);
+	const [supplies, setSupplies] = useState<Supply[]>([]);
+	const [orders, setOrders] = useState<Order[]>([]);
 	const [todayEvents, setTodayEvents] = useState<CalendarEvent[]>([]);
+	const [earl, setEarl] = useState<EARL | null>(null);
+	const [areaName, setAreaName] = useState<string>('');
+	const [currentTime, setCurrentTime] = useState(new Date());
+	const [journalExists, setJournalExists] = useState<boolean>(false);
+	const [weather, setWeather] = useState<{ temp: number; condition: string; icon: string } | null>(null);
 
-	// Fetch today's calendar events
+	// Update time every minute
 	useEffect(() => {
-		const fetchTodayEvents = async () => {
+		const timer = setInterval(() => setCurrentTime(new Date()), 60000);
+		return () => clearInterval(timer);
+	}, []);
+
+	// Fetch all data
+	useEffect(() => {
+		const fetchData = async () => {
 			try {
 				const today = format(new Date(), 'yyyy-MM-dd');
-				const res = await fetch(`/api/calendar?date=${today}`);
-				if (res.ok) {
-					const events = await res.json();
-					// Filter to only show Transport, Supply Mission, and Priority missions
-					const filtered = events.filter(
-						(e: CalendarEvent) =>
-							e.isPriorityMission || DASHBOARD_EVENT_TYPES.includes(e.eventType)
-					);
-					// Sort by priority first, then by start time
-					const sorted = filtered.sort((a: CalendarEvent, b: CalendarEvent) => {
-						// Priority missions first
-						if (a.isPriorityMission && !b.isPriorityMission) return -1;
-						if (!a.isPriorityMission && b.isPriorityMission) return 1;
-						// Then by event type importance (TRANSPORT, SUPPLY_MISSION first)
-						const typeOrder = {
-							TRANSPORT: 0,
-							SUPPLY_MISSION: 1,
-							EXERCISE: 2,
-							INSTRUCTION: 3,
-							MEETING: 4,
-							OTHER: 5,
-						};
-						const aOrder = typeOrder[a.eventType] ?? 5;
-						const bOrder = typeOrder[b.eventType] ?? 5;
-						if (aOrder !== bOrder) return aOrder - bOrder;
-						// Then by time
-						return a.startTime.localeCompare(b.startTime);
-					});
-					setTodayEvents(sorted);
-				}
-			} catch (error) {
-				console.error('Error fetching today events:', error);
-			}
-		};
-		fetchTodayEvents();
-	}, []);
+				const [persRes, vehRes, trailRes, supRes, ordRes, calRes, pointsRes, journalRes] = await Promise.all([
+					fetch('/api/personnel').catch(() => null),
+					fetch('/api/vehicles').catch(() => null),
+					fetch('/api/trailers').catch(() => null),
+					fetch('/api/supplies').catch(() => null),
+					fetch('/api/orders').catch(() => null),
+					fetch(`/api/calendar?date=${today}`).catch(() => null),
+					fetch('/api/points').catch(() => null),
+					fetch(`/api/journal?date=${today}`).catch(() => null),
+				]);
 
-	useEffect(() => {
-		// Fetch dashboard stats from API
-		const fetchStats = async () => {
-			try {
-				// Fetch all data in parallel
-				const [personnelRes, vehiclesRes, trailersRes, suppliesRes, pointsRes] =
-					await Promise.all([
-						fetch('/api/personnel').catch(() => null),
-						fetch('/api/vehicles').catch(() => null),
-						fetch('/api/trailers').catch(() => null),
-						fetch('/api/supplies').catch(() => null),
-						fetch('/api/points').catch(() => null),
-					]);
-
-				let personnelData: { presence?: boolean }[] = [];
-				let vehiclesData: Vehicle[] = [];
-				let trailersData: Trailer[] = [];
-				let suppliesData: Supply[] = [];
-				let pointsData: {
-					id?: string;
-					type: string;
-					lat: number;
-					lng: number;
-					name: string;
-				}[] = [];
-
-				if (personnelRes?.ok) {
-					personnelData = await personnelRes.json();
-				}
-				if (vehiclesRes?.ok) {
-					vehiclesData = await vehiclesRes.json();
-				}
-				if (trailersRes?.ok) {
-					trailersData = await trailersRes.json();
-				}
-				if (suppliesRes?.ok) {
-					suppliesData = await suppliesRes.json();
+				if (persRes?.ok) setPersonnel(await persRes.json());
+				if (vehRes?.ok) setVehicles(await vehRes.json());
+				if (trailRes?.ok) setTrailers(await trailRes.json());
+				if (supRes?.ok) setSupplies(await supRes.json());
+				if (ordRes?.ok) setOrders(await ordRes.json());
+				if (calRes?.ok) {
+					const events = await calRes.json();
+					setTodayEvents(events.sort((a: CalendarEvent, b: CalendarEvent) => 
+						a.startTime.localeCompare(b.startTime)
+					));
 				}
 				if (pointsRes?.ok) {
-					pointsData = await pointsRes.json();
-					// Find the EARL point
-					const earlPoint = pointsData.find(p => p.type === 'EARL');
+					const points = await pointsRes.json();
+					const earlPoint = points.find((p: { type: string }) => p.type === 'EARL');
 					if (earlPoint) {
-						setEarl({
-							id: earlPoint.id || '',
-							name: earlPoint.name,
-							lat: earlPoint.lat,
-							lng: earlPoint.lng,
-						});
-						// Fetch city name from coordinates
-						const cityName = await getCityFromCoordinates(
-							earlPoint.lat,
-							earlPoint.lng
-						);
-						setAreaOfOperations(cityName || earlPoint.name);
+						setEarl(earlPoint);
+						const city = await getCityFromCoordinates(earlPoint.lat, earlPoint.lng);
+						setAreaName(city || earlPoint.name);
+						
+						// Fetch weather using EARL coordinates
+						try {
+							const weatherRes = await fetch(
+								`https://api.open-meteo.com/v1/forecast?latitude=${earlPoint.lat}&longitude=${earlPoint.lng}&current=temperature_2m,weather_code`
+							);
+							if (weatherRes.ok) {
+								const weatherData = await weatherRes.json();
+								const code = weatherData.current.weather_code;
+								const temp = Math.round(weatherData.current.temperature_2m);
+								// Map WMO weather codes to conditions
+								let condition = 'Clear';
+								let icon = 'sun';
+								if (code === 0) { condition = 'Clear'; icon = 'sun'; }
+								else if (code <= 3) { condition = 'Partly Cloudy'; icon = 'cloud-sun'; }
+								else if (code <= 49) { condition = 'Foggy'; icon = 'fog'; }
+								else if (code <= 59) { condition = 'Drizzle'; icon = 'rain'; }
+								else if (code <= 69) { condition = 'Rain'; icon = 'rain'; }
+								else if (code <= 79) { condition = 'Snow'; icon = 'snow'; }
+								else if (code <= 84) { condition = 'Rain Showers'; icon = 'rain'; }
+								else if (code <= 86) { condition = 'Snow Showers'; icon = 'snow'; }
+								else if (code <= 99) { condition = 'Thunderstorm'; icon = 'lightning'; }
+								else { condition = 'Cloudy'; icon = 'cloud'; }
+								setWeather({ temp, condition, icon });
+							} else {
+								setWeather(null);
+							}
+						} catch {
+							setWeather(null);
+						}
 					}
 				}
-
-				// Calculate fleet fuel percentage (vehicles)
-				const totalCapacity = vehiclesData.reduce(
-					(sum, v) => sum + (v.fuelCapacity || 0),
-					0
-				);
-				const totalFuel = vehiclesData.reduce(
-					(sum, v) => sum + (v.currentFuel || 0),
-					0
-				);
-				const fleetFuelPercent =
-					totalCapacity > 0 ? Math.round((totalFuel / totalCapacity) * 100) : 0;
-
-				// Calculate fuel tanker stats (only functional tankers)
-				const fuelTankers = trailersData.filter(
-					t => t.trailerType === 'FUEL_TANKER' && t.fuelCapacity && t.isFunctional
-				);
-				const totalTankerCapacity = fuelTankers.reduce(
-					(sum, t) => sum + (t.fuelCapacity || 0),
-					0
-				);
-				const totalTankerFuel = fuelTankers.reduce(
-					(sum, t) => sum + (t.currentFuel || 0),
-					0
-				);
-				const tankerFuelPercent =
-					totalTankerCapacity > 0
-						? Math.round((totalTankerFuel / totalTankerCapacity) * 100)
-						: 0;
-
-				// Calculate low stock supplies
-				const lowStockSupplies = suppliesData.filter(
-					s => s.minLevel && s.quantity < s.minLevel
-				).length;
-
-				// Helper to check if assigned
-				const isAssigned = (item: Vehicle | Trailer) =>
-					!!(item.assignedToId || item.customDriverName);
-
-				// Calculate available (functional and not assigned)
-				const operationalVehicles = vehiclesData.filter(v => v.isFunctional).length;
-				const operationalTrailers = trailersData.filter(t => t.isFunctional).length;
-				const availableVehicles = vehiclesData.filter(
-					v => v.isFunctional && !isAssigned(v)
-				).length;
-				const availableTrailers = trailersData.filter(
-					t => t.isFunctional && !isAssigned(t)
-				).length;
-
-				setStats({
-					totalPersonnel: personnelData.length || 24,
-					presentPersonnel: personnelData.filter(p => p.presence).length || 22,
-					operationalVehicles: operationalVehicles || 3,
-					totalVehicles: vehiclesData.length || 4,
-					totalTrailers: trailersData.length || 3,
-					operationalTrailers: operationalTrailers || 2,
-					availableVehicles: availableVehicles,
-					availableTrailers: availableTrailers,
-					fleetFuelPercent: fleetFuelPercent || 75,
-					lowStockSupplies: lowStockSupplies || 2,
-					totalSupplyItems: suppliesData.length || 10,
-					totalTankerCapacity: totalTankerCapacity || 5000,
-					totalTankerFuel: totalTankerFuel || 3500,
-					tankerFuelPercent: tankerFuelPercent || 70,
-					tankerCount: fuelTankers.length || 1,
-				});
+				// Check if journal entry exists for today
+				if (journalRes?.ok) {
+					const journalData = await journalRes.json();
+					// API returns an array of entries
+					setJournalExists(Array.isArray(journalData) && journalData.length > 0);
+				} else {
+					setJournalExists(false);
+				}
 			} catch (error) {
-				console.error('Error fetching dashboard stats:', error);
-				// Use mock data
-				setStats({
-					totalPersonnel: 24,
-					presentPersonnel: 22,
-					operationalVehicles: 3,
-					totalVehicles: 4,
-					totalTrailers: 3,
-					operationalTrailers: 2,
-					availableVehicles: 2,
-					availableTrailers: 1,
-					fleetFuelPercent: 75,
-					lowStockSupplies: 2,
-					totalSupplyItems: 10,
-					totalTankerCapacity: 5000,
-					totalTankerFuel: 3500,
-					tankerFuelPercent: 70,
-					tankerCount: 1,
-				});
+				console.error('Error fetching dashboard data:', error);
 			}
 		};
-
-		fetchStats();
+		fetchData();
+		// Refresh every 2 minutes
+		const interval = setInterval(fetchData, 120000);
+		return () => clearInterval(interval);
 	}, []);
 
+	// Computed stats
+	const presentPersonnel = personnel.filter(p => p.presence).length;
+	const availablePersonnel = personnel.filter(p => p.presence && p.readiness === 'AVAILABLE').length;
+	const busyPersonnel = personnel.filter(p => p.presence && p.readiness === 'BUSY').length;
+
+	// Vehicle availability: functional and not assigned to anyone
+	const isVehicleAvailable = (v: Vehicle) => !v.assignedToId && !v.customDriverName;
+	const operationalVehicles = vehicles.filter(v => v.isFunctional).length;
+	const availableVehicles = vehicles.filter(v => v.isFunctional && isVehicleAvailable(v)).length;
+	
+	// Trailer availability: functional and not assigned to anyone
+	const isTrailerAvailable = (t: Trailer) => !t.assignedToId && !t.customDriverName;
+	const operationalTrailers = trailers.filter(t => t.isFunctional).length;
+	const availableTrailers = trailers.filter(t => t.isFunctional && isTrailerAvailable(t)).length;
+
+	// Fleet fuel
+	const totalVehCapacity = vehicles.reduce((s, v) => s + (v.fuelCapacity || 0), 0);
+	const totalVehFuel = vehicles.reduce((s, v) => s + (v.currentFuel || 0), 0);
+	const fleetFuelPct = totalVehCapacity > 0 ? Math.round((totalVehFuel / totalVehCapacity) * 100) : 0;
+
+	// Tanker fuel
+	const fuelTankers = trailers.filter(t => t.trailerType === 'FUEL_TANKER' && t.isFunctional);
+	const tankerCapacity = fuelTankers.reduce((s, t) => s + (t.fuelCapacity || 0), 0);
+	const tankerFuel = fuelTankers.reduce((s, t) => s + (t.currentFuel || 0), 0);
+	const tankerPct = tankerCapacity > 0 ? Math.round((tankerFuel / tankerCapacity) * 100) : 0;
+
+	// Supplies - low stock count
+	const lowStockCount = supplies.filter(s => s.minLevel && s.quantity < s.minLevel).length;
+
+	// Ammo (Class V) summary
+	const ammoSupplies = supplies.filter(s => s.natoClass === 'CLASS_V');
+	const ammoLowStock = ammoSupplies.filter(s => s.minLevel && s.quantity < s.minLevel).length;
+
+	// Transport status color calculation (based on unavailable percentage)
+	const getTransportStatusColor = () => {
+		const totalTransport = vehicles.length + trailers.length;
+		if (totalTransport === 0) return 'ok';
+		const unavailable = vehicles.filter(v => !v.isFunctional).length + trailers.filter(t => !t.isFunctional).length;
+		const unavailablePct = (unavailable / totalTransport) * 100;
+		if (unavailablePct >= 80) return 'error';
+		if (unavailablePct >= 60) return 'critical';
+		if (unavailablePct >= 30) return 'warning';
+		return 'ok';
+	};
+
+	// Orders
+	const pendingOrders = orders.filter(o => o.status === 'PENDING').length;
+	const inTransitOrders = orders.filter(o => o.status === 'IN_TRANSIT').length;
+	const deliveredOrders = orders.filter(o => o.status === 'DELIVERED').length;
+
+	// Events - filter to only mission-relevant types
+	const missionEvents = todayEvents.filter(e => 
+		e.isPriorityMission || e.eventType === 'SUPPLY_MISSION' || e.eventType === 'TRANSPORT'
+	);
+	const priorityEvents = missionEvents.filter(e => e.isPriorityMission);
+	const supplyEvents = missionEvents.filter(e => e.eventType === 'SUPPLY_MISSION' && !e.isPriorityMission);
+	const transportEvents = missionEvents.filter(e => e.eventType === 'TRANSPORT' && !e.isPriorityMission);
+	const activeEvents = missionEvents.filter(e => {
+		const now = format(currentTime, 'HH:mm');
+		return e.startTime <= now && (!e.endTime || e.endTime >= now);
+	});
+
+	// Get event color based on type
+	const getEventColor = (e: CalendarEvent) => {
+		if (e.isPriorityMission) return 'priority';
+		if (e.eventType === 'SUPPLY_MISSION') return 'supply';
+		if (e.eventType === 'TRANSPORT') return 'transport';
+		return '';
+	};
+
+	const getFuelColor = (pct: number) => pct > 50 ? '#27ae60' : pct > 25 ? '#f39c12' : '#e74c3c';
+
 	return (
-		<div>
-			<div className="page-header">
-				<h1>Logistics Command Dashboard</h1>
-				<p>Swiss Army Supply Platoon - Real-time operational overview</p>
-				{earl && areaOfOperations && (
-					<div
-						style={{
-							display: 'flex',
-							alignItems: 'center',
-							gap: '8px',
-							marginTop: '12px',
-							padding: '12px 16px',
-							backgroundColor: 'var(--olive-dark)',
-							color: 'white',
-							borderRadius: '8px',
-							fontWeight: 'bold',
-							fontSize: '16px',
-						}}
-					>
-						<MapPin size={20} />
-						<span>Area of Operations:</span>
-						<span
-							style={{
-								backgroundColor: 'rgba(255,255,255,0.2)',
-								padding: '4px 12px',
-								borderRadius: '4px',
-								marginLeft: '4px',
-							}}
-						>
-							{areaOfOperations}
-						</span>
-					</div>
-				)}
-			</div>
-
-			<div className="dashboard-grid">
-				<div className="stat-card">
-					<Users
-						size={32}
-						color="var(--olive-dark)"
-						style={{ marginBottom: '16px' }}
-					/>
-					<div className="stat-value">
-						{stats.presentPersonnel}/{stats.totalPersonnel}
-					</div>
-					<div className="stat-label">Personnel Present</div>
+		<div className="dashboard-monitor">
+			{/* Header Bar */}
+			<div className="dash-header">
+				<div className="dash-header-left">
+					<h1>SWISSLOG Command Center</h1>
+					{earl && areaName && (
+						<div className="dash-location">
+							<MapPin size={14} />
+							<span>{areaName}</span>
+						</div>
+					)}
 				</div>
-
-				<div className="stat-card">
-					<Truck
-						size={32}
-						color="var(--olive-dark)"
-						style={{ marginBottom: '16px' }}
-					/>
-					<div className="stat-value">
-						{stats.operationalVehicles}/{stats.totalVehicles}
+				<div className="dash-header-right">
+					<div className="dash-time">
+						<Clock size={16} />
+						<span>{format(currentTime, 'HH:mm')}</span>
 					</div>
-					<div className="stat-label">Vehicles Operational</div>
-				</div>
-
-				<div className="stat-card">
-					<Fuel
-						size={32}
-						color={
-							stats.fleetFuelPercent > 50
-								? 'var(--success)'
-								: stats.fleetFuelPercent > 25
-								? 'var(--warning)'
-								: 'var(--error)'
-						}
-						style={{ marginBottom: '16px' }}
-					/>
-					<div
-						className="stat-value"
-						style={{
-							color:
-								stats.fleetFuelPercent > 50
-									? 'var(--success)'
-									: stats.fleetFuelPercent > 25
-									? 'var(--warning)'
-									: 'var(--error)',
-						}}
-					>
-						{stats.fleetFuelPercent}%
-					</div>
-					<div className="stat-label">Fleet Fuel Level</div>
-				</div>
-
-				<div className="stat-card">
-					<Activity
-						size={32}
-						color="var(--success)"
-						style={{ marginBottom: '16px' }}
-					/>
-					<div className="stat-value">98%</div>
-					<div className="stat-label">Readiness Status</div>
+					<div className="dash-date">{format(currentTime, 'EEEE, d MMMM yyyy')}</div>
 				</div>
 			</div>
 
-			{/* Transport & Supplies Summary */}
-			<div
-				style={{
-					display: 'grid',
-					gridTemplateColumns: '1fr 1fr',
-					gap: '20px',
-					marginBottom: '20px',
-				}}
-			>
-				<div className="card">
-					<div className="card-header">
-						<h2
-							className="card-title"
-							style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-						>
+			{/* Main Grid */}
+			<div className="dash-grid">
+				{/* Row 1: Key Metrics */}
+				<div className="dash-section dash-metrics">
+					{/* Personnel */}
+					<div className="dash-metric" onClick={() => navigate('/personnel')}>
+						<div className="dash-metric-icon" style={{ background: '#3498db' }}>
+							<Users size={20} />
+						</div>
+						<div className="dash-metric-content">
+							<div className="dash-metric-value">{presentPersonnel}/{personnel.length}</div>
+							<div className="dash-metric-label">Personnel Present</div>
+							<div className="dash-metric-sub">
+								<span className="available">{availablePersonnel} available</span>
+								<span className="busy">{busyPersonnel} busy</span>
+							</div>
+						</div>
+					</div>
+
+					{/* Vehicles */}
+					<div className="dash-metric" onClick={() => navigate('/transport')}>
+						<div className="dash-metric-icon" style={{ background: '#9b59b6' }}>
 							<Truck size={20} />
-							Transport Status
-						</h2>
-					</div>
-					<div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								marginBottom: '12px',
-								padding: '8px',
-								background: 'var(--bg-secondary)',
-								borderRadius: '6px',
-							}}
-						>
-							<span>Vehicles</span>
-							<span
-								className={`status ${
-									stats.operationalVehicles === stats.totalVehicles
-										? 'status-operational'
-										: 'status-repair'
-								}`}
-							>
-								{stats.operationalVehicles}/{stats.totalVehicles} operational
-							</span>
 						</div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								marginBottom: '12px',
-								padding: '8px',
-								background:
-									stats.availableVehicles > 0
-										? 'rgba(76, 175, 80, 0.1)'
-										: 'var(--bg-secondary)',
-								borderRadius: '6px',
-								border:
-									stats.availableVehicles > 0 ? '1px solid var(--success)' : 'none',
-							}}
-						>
-							<span
-								style={{
-									fontWeight: stats.availableVehicles > 0 ? 'bold' : 'normal',
-								}}
-							>
-								Available Vehicles
-							</span>
-							<span
-								style={{
-									color:
-										stats.availableVehicles > 0
-											? 'var(--success)'
-											: 'var(--warning)',
-									fontWeight: 'bold',
-								}}
-							>
-								{stats.availableVehicles}
-							</span>
-						</div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								marginBottom: '12px',
-								padding: '8px',
-								background: 'var(--bg-secondary)',
-								borderRadius: '6px',
-							}}
-						>
-							<span>Trailers</span>
-							<span className="status status-operational">
-								{stats.operationalTrailers}/{stats.totalTrailers} operational
-							</span>
-						</div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								marginBottom: '12px',
-								padding: '8px',
-								background:
-									stats.availableTrailers > 0
-										? 'rgba(76, 175, 80, 0.1)'
-										: 'var(--bg-secondary)',
-								borderRadius: '6px',
-								border:
-									stats.availableTrailers > 0 ? '1px solid var(--success)' : 'none',
-							}}
-						>
-							<span
-								style={{
-									fontWeight: stats.availableTrailers > 0 ? 'bold' : 'normal',
-								}}
-							>
-								Available Trailers
-							</span>
-							<span
-								style={{
-									color:
-										stats.availableTrailers > 0
-											? 'var(--success)'
-											: 'var(--warning)',
-									fontWeight: 'bold',
-								}}
-							>
-								{stats.availableTrailers}
-							</span>
-						</div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								padding: '8px',
-								background: 'var(--bg-secondary)',
-								borderRadius: '6px',
-							}}
-						>
-							<span>Fleet Fuel</span>
-							<span
-								style={{
-									color:
-										stats.fleetFuelPercent > 50
-											? 'var(--success)'
-											: stats.fleetFuelPercent > 25
-											? 'var(--warning)'
-											: 'var(--error)',
-									fontWeight: 'bold',
-								}}
-							>
-								{stats.fleetFuelPercent}%
-							</span>
+						<div className="dash-metric-content">
+							<div className="dash-metric-value">{operationalVehicles}/{vehicles.length}</div>
+							<div className="dash-metric-label">Vehicles Operational</div>
+							<div className="dash-metric-sub">
+								<span className="available">{availableVehicles} available</span>
+							</div>
 						</div>
 					</div>
-				</div>
 
-				<div className="card">
-					<div className="card-header">
-						<h2
-							className="card-title"
-							style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-						>
-							<Package size={20} />
-							Supplies Status
-						</h2>
-					</div>
-					<div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								marginBottom: '12px',
-								padding: '8px',
-								background: 'var(--bg-secondary)',
-								borderRadius: '6px',
-							}}
-						>
-							<span>Total Items</span>
-							<span className="status status-operational">
-								{stats.totalSupplyItems} items tracked
-							</span>
+					{/* Trailers */}
+					<div className="dash-metric" onClick={() => navigate('/transport')}>
+						<div className="dash-metric-icon" style={{ background: '#e67e22' }}>
+							<Car size={20} />
 						</div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								padding: '8px',
-								background:
-									stats.lowStockSupplies > 0
-										? 'rgba(255, 152, 0, 0.1)'
-										: 'var(--bg-secondary)',
-								borderRadius: '6px',
-								border:
-									stats.lowStockSupplies > 0 ? '1px solid var(--warning)' : 'none',
-							}}
-						>
-							<span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-								{stats.lowStockSupplies > 0 && (
-									<AlertTriangle size={16} color="var(--warning)" />
+						<div className="dash-metric-content">
+							<div className="dash-metric-value">{operationalTrailers}/{trailers.length}</div>
+							<div className="dash-metric-label">Trailers Operational</div>
+							<div className="dash-metric-sub">
+								<span className="available">{availableTrailers} available</span>
+							</div>
+						</div>
+					</div>
+
+					{/* Fleet Fuel */}
+					<div className="dash-metric">
+						<div className="dash-metric-icon" style={{ background: getFuelColor(fleetFuelPct) }}>
+							<Fuel size={20} />
+						</div>
+						<div className="dash-metric-content">
+							<div className="dash-metric-value" style={{ color: getFuelColor(fleetFuelPct) }}>
+								{fleetFuelPct}%
+							</div>
+							<div className="dash-metric-label">Fleet Fuel</div>
+							<div className="dash-fuel-bar">
+								<div style={{ width: `${fleetFuelPct}%`, background: getFuelColor(fleetFuelPct) }} />
+							</div>
+						</div>
+					</div>
+
+					{/* Tanker Supply */}
+					<div className="dash-metric">
+						<div className="dash-metric-icon" style={{ background: getFuelColor(tankerPct) }}>
+							<Droplets size={20} />
+						</div>
+						<div className="dash-metric-content">
+							<div className="dash-metric-value" style={{ color: getFuelColor(tankerPct) }}>
+								{tankerFuel.toLocaleString()}L
+							</div>
+							<div className="dash-metric-label">Fuel Supply ({tankerPct}%)</div>
+							<div className="dash-fuel-bar">
+								<div style={{ width: `${tankerPct}%`, background: getFuelColor(tankerPct) }} />
+							</div>
+						</div>
+					</div>
+
+					{/* Ammunition (Class V) */}
+					<div className="dash-metric dash-metric-ammo" onClick={() => navigate('/supplies')}>
+						<div className="dash-metric-icon" style={{ background: ammoLowStock > 0 ? '#e74c3c' : '#27ae60' }}>
+							<Target size={20} />
+						</div>
+						<div className="dash-metric-content">
+							<div className="dash-metric-label">Ammunition (Class V)</div>
+							<div className="dash-ammo-list">
+								{ammoSupplies.slice(0, 3).map(a => (
+									<div key={a.id} className={`dash-ammo-item ${a.minLevel && a.quantity < a.minLevel ? 'low' : ''}`}>
+										<span className="ammo-name">{a.name}</span>
+										<span className="ammo-qty">{a.quantity.toLocaleString()} {a.unit}</span>
+									</div>
+								))}
+								{ammoSupplies.length > 3 && (
+									<div className="dash-ammo-more">+{ammoSupplies.length - 3} more</div>
 								)}
-								Low Stock Alerts
-							</span>
-							<span
-								style={{
-									color:
-										stats.lowStockSupplies > 0 ? 'var(--warning)' : 'var(--success)',
-									fontWeight: 'bold',
-								}}
-							>
-								{stats.lowStockSupplies}
-							</span>
+								{ammoSupplies.length === 0 && (
+									<div className="dash-ammo-empty">No ammo tracked</div>
+								)}
+							</div>
 						</div>
 					</div>
 				</div>
-			</div>
 
-			{/* Fuel Available to Supply */}
-			<div
-				className="card"
-				style={{ marginBottom: '20px', borderLeft: '4px solid var(--success)' }}
-			>
-				<div className="card-header">
-					<h2
-						className="card-title"
-						style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-					>
-						<Droplets size={20} color="var(--success)" />
-						Fuel Available to Supply
-					</h2>
-				</div>
-				<div
-					style={{
-						display: 'grid',
-						gridTemplateColumns: '1fr 2fr',
-						gap: '20px',
-						alignItems: 'center',
-					}}
-				>
-					<div style={{ textAlign: 'center' }}>
-						<div
-							style={{
-								fontSize: '48px',
-								fontWeight: 'bold',
-								color:
-									stats.tankerFuelPercent > 50
-										? 'var(--success)'
-										: stats.tankerFuelPercent > 25
-										? 'var(--warning)'
-										: 'var(--error)',
-							}}
-						>
-							{stats.totalTankerFuel.toLocaleString()}L
+				{/* Row 2: Details Grid */}
+				<div className="dash-section dash-details">
+					{/* Today's Missions */}
+					<div className="dash-card dash-events" onClick={() => navigate('/calendar')}>
+						<div className="dash-card-header">
+							<Calendar size={16} />
+							<span>Today's Missions</span>
+							<span className="dash-badge">{missionEvents.length}</span>
 						</div>
-						<div style={{ fontSize: '14px', opacity: 0.7 }}>
-							of {stats.totalTankerCapacity.toLocaleString()}L total capacity
-						</div>
-						<div style={{ marginTop: '8px' }}>
-							<span
-								style={{
-									background:
-										stats.tankerFuelPercent > 50
-											? 'var(--success)'
-											: stats.tankerFuelPercent > 25
-											? 'var(--warning)'
-											: 'var(--error)',
-									color: 'white',
-									padding: '4px 12px',
-									borderRadius: '12px',
-									fontSize: '14px',
-									fontWeight: 'bold',
-								}}
-							>
-								{stats.tankerFuelPercent}% Full
-							</span>
-						</div>
-					</div>
-					<div>
-						<div style={{ marginBottom: '12px' }}>
-							<div
-								style={{
-									display: 'flex',
-									justifyContent: 'space-between',
-									marginBottom: '4px',
-									fontSize: '14px',
-								}}
-							>
-								<span>Tanker Fuel Level</span>
-								<span>{stats.tankerFuelPercent}%</span>
+						<div className="dash-card-body">
+							<div className="dash-mission-summary">
+								{priorityEvents.length > 0 && (
+									<span className="mission-count priority">
+										<AlertTriangle size={12} /> {priorityEvents.length} Priority
+									</span>
+								)}
+								{supplyEvents.length > 0 && (
+									<span className="mission-count supply">
+										<Package size={12} /> {supplyEvents.length} Supply
+									</span>
+								)}
+								{transportEvents.length > 0 && (
+									<span className="mission-count transport">
+										<Truck size={12} /> {transportEvents.length} Transport
+									</span>
+								)}
+								{activeEvents.length > 0 && (
+									<span className="mission-count active">
+										<Clock size={12} /> {activeEvents.length} Active
+									</span>
+								)}
 							</div>
-							<div
-								style={{
-									width: '100%',
-									height: '20px',
-									background: 'var(--border-color)',
-									borderRadius: '10px',
-									overflow: 'hidden',
-								}}
-							>
-								<div
-									style={{
-										width: `${stats.tankerFuelPercent}%`,
-										height: '100%',
-										background:
-											stats.tankerFuelPercent > 50
-												? 'var(--success)'
-												: stats.tankerFuelPercent > 25
-												? 'var(--warning)'
-												: 'var(--error)',
-										transition: 'width 0.3s ease',
-										display: 'flex',
-										alignItems: 'center',
-										justifyContent: 'center',
-										color: 'white',
-										fontSize: '12px',
-										fontWeight: 'bold',
-									}}
-								>
-									{stats.tankerFuelPercent > 20 &&
-										`${stats.totalTankerFuel.toLocaleString()}L`}
-								</div>
-							</div>
-						</div>
-						<div
-							style={{
-								display: 'grid',
-								gridTemplateColumns: '1fr 1fr',
-								gap: '12px',
-							}}
-						>
-							<div
-								style={{
-									padding: '12px',
-									background: 'var(--bg-secondary)',
-									borderRadius: '8px',
-								}}
-							>
-								<div style={{ fontSize: '12px', opacity: 0.7 }}>Active Tankers</div>
-								<div style={{ fontSize: '20px', fontWeight: 'bold' }}>
-									{stats.tankerCount}
-								</div>
-							</div>
-							<div
-								style={{
-									padding: '12px',
-									background:
-										stats.tankerFuelPercent < 25
-											? 'rgba(255, 152, 0, 0.1)'
-											: 'var(--bg-secondary)',
-									borderRadius: '8px',
-									border:
-										stats.tankerFuelPercent < 25
-											? '1px solid var(--warning)'
-											: 'none',
-								}}
-							>
-								<div style={{ fontSize: '12px', opacity: 0.7 }}>Status</div>
-								<div
-									style={{
-										fontSize: '14px',
-										fontWeight: 'bold',
-										color:
-											stats.tankerFuelPercent > 50
-												? 'var(--success)'
-												: stats.tankerFuelPercent > 25
-												? 'var(--warning)'
-												: 'var(--error)',
-										display: 'flex',
-										alignItems: 'center',
-										gap: '4px',
-									}}
-								>
-									{stats.tankerFuelPercent < 25 && <AlertTriangle size={14} />}
-									{stats.tankerFuelPercent > 50
-										? 'Good'
-										: stats.tankerFuelPercent > 25
-										? 'Fair'
-										: 'Low - Resupply Needed'}
-								</div>
+							<div className="dash-events-list">
+								{missionEvents.slice(0, 5).map(e => (
+									<div key={e.id} className={`dash-event-item ${getEventColor(e)}`}>
+										<span className="time">{e.startTime}</span>
+										<span className="title">{e.title}</span>
+										<span className="type-badge">{e.eventType.replace('_', ' ')}</span>
+									</div>
+								))}
+								{missionEvents.length > 5 && (
+									<div className="dash-more">+{missionEvents.length - 5} more</div>
+								)}
+								{missionEvents.length === 0 && (
+									<div className="dash-empty">No missions today</div>
+								)}
 							</div>
 						</div>
 					</div>
-				</div>
-			</div>
 
-			<div className="card">
-				<div className="card-header">
-					<h2
-						className="card-title"
-						style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-					>
-						<Calendar size={20} />
-						Today's Events
-					</h2>
-					<button
-						onClick={() => navigate('/calendar')}
-						style={{
-							padding: '6px 12px',
-							background: 'var(--olive-dark)',
-							color: 'white',
-							border: 'none',
-							borderRadius: '6px',
-							cursor: 'pointer',
-							fontSize: '13px',
-							fontWeight: '500',
-						}}
-					>
-						View Calendar
-					</button>
+					{/* Orders Status */}
+					<div className="dash-card dash-orders" onClick={() => navigate('/orders')}>
+						<div className="dash-card-header">
+							<ClipboardList size={16} />
+							<span>Orders</span>
+							<span className="dash-badge">{orders.length}</span>
+						</div>
+						<div className="dash-card-body">
+							<div className="dash-orders-grid">
+								<div className="dash-order-stat pending">
+									<div className="value">{pendingOrders}</div>
+									<div className="label">Pending</div>
+								</div>
+								<div className="dash-order-stat transit">
+									<div className="value">{inTransitOrders}</div>
+									<div className="label">In Transit</div>
+								</div>
+								<div className="dash-order-stat delivered">
+									<div className="value">{deliveredOrders}</div>
+									<div className="label">Delivered</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					{/* Supplies Inventory */}
+					<div className="dash-card dash-supplies" onClick={() => navigate('/supplies')}>
+						<div className="dash-card-header">
+							<Package size={16} />
+							<span>Supplies Inventory</span>
+							{lowStockCount > 0 && (
+								<span className="dash-badge warning">{lowStockCount} low</span>
+							)}
+						</div>
+						<div className="dash-card-body">
+							<div className="dash-inventory-list">
+								{supplies.filter(s => s.natoClass !== 'CLASS_V').slice(0, 6).map(s => (
+									<div key={s.id} className={`dash-inventory-item ${s.minLevel && s.quantity < s.minLevel ? 'low' : ''}`}>
+										<span className="item-name">{s.name}</span>
+										<span className="item-qty">{s.quantity.toLocaleString()} {s.unit}</span>
+										{s.minLevel && s.quantity < s.minLevel && <AlertTriangle size={12} />}
+									</div>
+								))}
+								{supplies.filter(s => s.natoClass !== 'CLASS_V').length > 6 && (
+									<div className="dash-more">+{supplies.filter(s => s.natoClass !== 'CLASS_V').length - 6} more items</div>
+								)}
+								{supplies.filter(s => s.natoClass !== 'CLASS_V').length === 0 && (
+									<div className="dash-empty">No supplies tracked</div>
+								)}
+							</div>
+						</div>
+					</div>
+
+					{/* Transport Quick View */}
+					<div className={`dash-card dash-transport ${getTransportStatusColor()}`} onClick={() => navigate('/transport')}>
+						<div className="dash-card-header">
+							<Navigation size={16} />
+							<span>Transport Status</span>
+						</div>
+						<div className="dash-card-body">
+							<div className="dash-transport-row">
+								<span>Vehicles</span>
+								<div className="dash-status-icons">
+									{vehicles.slice(0, 6).map(v => (
+										<div
+											key={v.id}
+											className={`dash-status-dot ${v.isFunctional ? (isVehicleAvailable(v) ? 'available' : 'busy') : 'down'}`}
+											title={`${v.name}: ${v.isFunctional ? (isVehicleAvailable(v) ? 'Available' : 'In Use') : 'Not Operational'}`}
+										/>
+									))}
+									{vehicles.length > 6 && <span className="more">+{vehicles.length - 6}</span>}
+								</div>
+							</div>
+							<div className="dash-transport-row">
+								<span>Trailers</span>
+								<div className="dash-status-icons">
+									{trailers.slice(0, 6).map(t => (
+										<div
+											key={t.id}
+											className={`dash-status-dot ${t.isFunctional ? (isTrailerAvailable(t) ? 'available' : 'busy') : 'down'}`}
+											title={`${t.name}: ${t.isFunctional ? (isTrailerAvailable(t) ? 'Available' : 'In Use') : 'Not Operational'}`}
+										/>
+									))}
+									{trailers.length > 6 && <span className="more">+{trailers.length - 6}</span>}
+								</div>
+							</div>
+						</div>
+					</div>
 				</div>
-				<div>
-					{todayEvents.length === 0 ? (
-						<div
-							style={{
-								padding: '20px',
-								textAlign: 'center',
-								color: 'var(--text-secondary)',
-							}}
-						>
-							No events scheduled for today
+
+				{/* Row 3: Status Indicators */}
+				<div className="dash-section dash-status-row">
+					{/* Company Journal Status */}
+					<div className={`dash-status-item ${journalExists ? 'ok' : 'error'}`} onClick={() => navigate('/journal')}>
+						{journalExists ? <CheckCircle size={16} /> : <XCircle size={16} />}
+						<FileText size={16} />
+						<span>Company Journal</span>
+					</div>
+					{/* Weather Status */}
+					{earl && weather ? (
+						<div className="dash-status-item weather">
+							{weather.icon === 'sun' && <Sun size={16} />}
+							{weather.icon === 'cloud-sun' && <CloudSun size={16} />}
+							{weather.icon === 'cloud' && <Cloud size={16} />}
+							{weather.icon === 'rain' && <CloudRain size={16} />}
+							{weather.icon === 'snow' && <CloudSnow size={16} />}
+							{weather.icon === 'fog' && <CloudFog size={16} />}
+							{weather.icon === 'lightning' && <CloudLightning size={16} />}
+							<Thermometer size={16} />
+							<span>{weather.condition} • {weather.temp}°C</span>
 						</div>
 					) : (
-						todayEvents.slice(0, 5).map(event => {
-							const config = EVENT_TYPE_CONFIG[event.eventType];
-							const IconComponent = config?.icon || GraduationCap;
-							const eventColor = event.isPriorityMission
-								? PRIORITY_COLOR
-								: config?.color || '#3498db';
-
-							return (
-								<div
-									key={event.id}
-									onClick={() => navigate('/calendar')}
-									style={{
-										marginBottom: '12px',
-										padding: '12px 16px',
-										background: event.isPriorityMission
-											? 'rgba(231, 76, 60, 0.1)'
-											: 'var(--bg-secondary)',
-										borderRadius: '6px',
-										borderLeft: `4px solid ${eventColor}`,
-										border: event.isPriorityMission
-											? `2px solid ${PRIORITY_COLOR}`
-											: undefined,
-										borderLeftWidth: '4px',
-										cursor: 'pointer',
-										transition: 'background 0.15s',
-										display: 'flex',
-										alignItems: 'center',
-										gap: '12px',
-									}}
-									onMouseEnter={e =>
-										(e.currentTarget.style.background = event.isPriorityMission
-											? 'rgba(231, 76, 60, 0.2)'
-											: 'var(--bg-tertiary)')
-									}
-									onMouseLeave={e =>
-										(e.currentTarget.style.background = event.isPriorityMission
-											? 'rgba(231, 76, 60, 0.1)'
-											: 'var(--bg-secondary)')
-									}
-								>
-									<div
-										style={{
-											background: eventColor,
-											color: 'white',
-											padding: '6px',
-											borderRadius: '6px',
-											display: 'flex',
-											alignItems: 'center',
-											justifyContent: 'center',
-										}}
-									>
-										{event.isPriorityMission ? (
-											<AlertTriangle size={18} />
-										) : (
-											<IconComponent size={18} />
-										)}
-									</div>
-									<div style={{ flex: 1 }}>
-										<div
-											style={{
-												display: 'flex',
-												alignItems: 'center',
-												gap: '8px',
-												marginBottom: '2px',
-											}}
-										>
-											<strong>
-												{event.startTime}
-												{event.endTime ? ` - ${event.endTime}` : ''}
-											</strong>
-											{event.isPriorityMission && (
-												<span
-													style={{
-														background: PRIORITY_COLOR,
-														color: 'white',
-														padding: '2px 8px',
-														borderRadius: '4px',
-														fontSize: '11px',
-														fontWeight: 'bold',
-														textTransform: 'uppercase',
-													}}
-												>
-													Priority
-												</span>
-											)}
-										</div>
-										<div>{event.title}</div>
-										<div
-											style={{
-												fontSize: '12px',
-												color: 'var(--text-secondary)',
-												marginTop: '2px',
-											}}
-										>
-											{config?.label || event.eventType}
-										</div>
-									</div>
-								</div>
-							);
-						})
-					)}
-					{todayEvents.length > 5 && (
-						<div
-							onClick={() => navigate('/calendar')}
-							style={{
-								padding: '10px',
-								textAlign: 'center',
-								color: 'var(--accent)',
-								cursor: 'pointer',
-								fontWeight: '500',
-							}}
-						>
-							+{todayEvents.length - 5} more events
+						<div className={`dash-status-item ${earl ? 'warning' : 'error'}`} onClick={() => navigate('/map')}>
+							<XCircle size={16} />
+							<Cloud size={16} />
+							<span>{earl ? 'Weather unavailable' : 'Set EARL for weather'}</span>
 						</div>
 					)}
-				</div>
-			</div>
-
-			<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-				<div className="card">
-					<div className="card-header">
-						<h2 className="card-title">Quick Status</h2>
-					</div>
-					<div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								marginBottom: '8px',
-							}}
-						>
-							<span>Weather Conditions</span>
-							<span className="status status-operational">Clear</span>
+					{lowStockCount > 0 && (
+						<div className="dash-status-item warning">
+							<AlertTriangle size={16} />
+							<span>{lowStockCount} Low Stock Items</span>
 						</div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								marginBottom: '8px',
-							}}
-						>
-							<span>Communication Systems</span>
-							<span className="status status-operational">Online</span>
+					)}
+					{vehicles.filter(v => !v.isFunctional).length > 0 && (
+						<div className="dash-status-item error">
+							<XCircle size={16} />
+							<span>{vehicles.filter(v => !v.isFunctional).length} Vehicle(s) Down</span>
 						</div>
-						<div
-							style={{
-								display: 'flex',
-								justifyContent: 'space-between',
-								marginBottom: '8px',
-							}}
-						>
-							<span>Supply Routes</span>
-							<span className="status status-operational">Secure</span>
+					)}
+					{trailers.filter(t => !t.isFunctional).length > 0 && (
+						<div className="dash-status-item error">
+							<XCircle size={16} />
+							<span>{trailers.filter(t => !t.isFunctional).length} Trailer(s) Down</span>
 						</div>
-						<div style={{ display: 'flex', justifyContent: 'space-between' }}>
-							<span>Medical Support</span>
-							<span className="status status-operational">Available</span>
-						</div>
-					</div>
-				</div>
-
-				<div className="card">
-					<div className="card-header">
-						<h2 className="card-title">Recent Activities</h2>
-					</div>
-					<div>
-						<div style={{ marginBottom: '8px', fontSize: '14px' }}>
-							<div style={{ fontWeight: 'bold' }}>07:45</div>
-							<div>New personnel Cpl. Müller assigned to logistics handler</div>
-						</div>
-						<div style={{ marginBottom: '8px', fontSize: '14px' }}>
-							<div style={{ fontWeight: 'bold' }}>07:30</div>
-							<div>Asset Duro-01 marked operational after maintenance</div>
-						</div>
-						<div style={{ fontSize: '14px' }}>
-							<div style={{ fontWeight: 'bold' }}>07:15</div>
-							<div>Route generation completed for today's missions</div>
-						</div>
-					</div>
+					)}
 				</div>
 			</div>
 		</div>

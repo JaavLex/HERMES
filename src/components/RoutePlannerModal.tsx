@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, AlertTriangle, Navigation, Trash2, Route as RouteIcon, Lock, Unlock } from 'lucide-react';
+import { X, AlertTriangle, Navigation, Trash2, Route as RouteIcon } from 'lucide-react';
 import L from 'leaflet';
 
 // Fix Leaflet default icon paths
@@ -129,47 +129,36 @@ export default function RoutePlannerModal({
     }
   };
 
-  const toggleMapLock = () => {
-    if (!mapInstance.current) return;
+  const lockMap = () => {
+    if (!mapInstance.current || isMapLocked) return;
     
-    if (isMapLocked) {
-      // Unlock map - enable interactions
-      mapInstance.current.dragging.enable();
-      mapInstance.current.scrollWheelZoom.enable();
-      mapInstance.current.doubleClickZoom.enable();
-      mapInstance.current.touchZoom.enable();
-      mapInstance.current.boxZoom.enable();
-      
-      // Restore zoom limits
-      mapInstance.current.options.minZoom = 1;
-      mapInstance.current.options.maxZoom = 18;
-      
-      setIsMapLocked(false);
-      console.log('Map unlocked - interactions enabled');
-    } else {
-      // Lock map - disable interactions (but keep current zoom/position)
-      mapInstance.current.dragging.disable();
-      mapInstance.current.scrollWheelZoom.disable();
-      mapInstance.current.doubleClickZoom.disable();
-      mapInstance.current.touchZoom.disable();
-      mapInstance.current.boxZoom.disable();
-      
-      const currentZoom = mapInstance.current.getZoom();
-      mapInstance.current.options.minZoom = currentZoom;
-      mapInstance.current.options.maxZoom = currentZoom;
-      
-      // Disable zoom methods
-      mapInstance.current.zoomIn = () => mapInstance.current!;
-      mapInstance.current.zoomOut = () => mapInstance.current!;
-      mapInstance.current.setZoom = () => mapInstance.current!;
-      mapInstance.current.setZoomAround = () => mapInstance.current!;
-      mapInstance.current.fitBounds = () => mapInstance.current!;
-      mapInstance.current.flyTo = () => mapInstance.current!;
-      mapInstance.current.flyToBounds = () => mapInstance.current!;
-      
-      setIsMapLocked(true);
-      console.log('Map locked - interactions disabled');
-    }
+    // Lock map - disable interactions for drawing
+    mapInstance.current.dragging.disable();
+    mapInstance.current.scrollWheelZoom.disable();
+    mapInstance.current.doubleClickZoom.disable();
+    mapInstance.current.touchZoom.disable();
+    mapInstance.current.boxZoom.disable();
+    
+    setIsMapLocked(true);
+    console.log('Map locked for drawing');
+  };
+
+  const unlockMap = () => {
+    if (!mapInstance.current || !isMapLocked) return;
+    
+    // Unlock map - re-enable all interactions
+    mapInstance.current.dragging.enable();
+    mapInstance.current.scrollWheelZoom.enable();
+    mapInstance.current.doubleClickZoom.enable();
+    mapInstance.current.touchZoom.enable();
+    mapInstance.current.boxZoom.enable();
+    
+    // Restore zoom limits
+    mapInstance.current.options.minZoom = 1;
+    mapInstance.current.options.maxZoom = 18;
+    
+    setIsMapLocked(false);
+    console.log('Map unlocked - interactions enabled');
   };
 
   useEffect(() => {
@@ -275,31 +264,7 @@ export default function RoutePlannerModal({
           e.originalEvent.preventDefault();
           L.DomEvent.stopPropagation(e);
           L.DomEvent.stop(e);
-          console.log('ALL event propagation stopped for drawing mode:', currentDrawingMode);
-          
-          // Ensure map is locked during drawing operations
-          if (!isMapLockedRef.current) {
-            console.log('Auto-locking map for drawing operation');
-            // Force the map to be locked temporarily
-            if (mapInstance.current) {
-              mapInstance.current.dragging.disable();
-              mapInstance.current.scrollWheelZoom.disable();
-              mapInstance.current.doubleClickZoom.disable();
-              mapInstance.current.touchZoom.disable();
-              mapInstance.current.boxZoom.disable();
-            }
-          }
-          
-          // Force zoom level to stay stable during drawing
-          if (mapInstance.current) {
-            const currentZoom = mapInstance.current.getZoom();
-            const targetZoom = mapInstance.current.options.minZoom || currentZoom;
-            if (Math.abs(currentZoom - targetZoom) > 0.1) {
-              console.log('Stabilizing zoom during drawing, current:', currentZoom, 'target:', targetZoom);
-              const center = mapInstance.current.getCenter();
-              mapInstance.current.setView([center.lat, center.lng], targetZoom, { animate: false });
-            }
-          }
+          console.log('Drawing click at:', e.latlng.lat, e.latlng.lng);
         }
 
         if (currentDrawingMode === 'must-go-point') {
@@ -875,7 +840,10 @@ export default function RoutePlannerModal({
     setNewPointName('');
     setDrawingMode('none');
     
-    console.log('Drawing canceled - permanent points preserved');
+    // Unlock the map when canceling drawing
+    unlockMap();
+    
+    console.log('Drawing canceled - map unlocked, permanent points preserved');
   };
 
   const handleGenerateRoutes = () => {
@@ -1038,22 +1006,24 @@ export default function RoutePlannerModal({
             borderLeft: '1px solid #e5e7eb',
             display: 'flex',
             flexDirection: 'column',
-            gap: '20px'
+            minHeight: 0,
+            overflow: 'hidden'
           }}>
+            {/* Scrollable content area */}
+            <div style={{
+              flex: 1,
+              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '20px',
+              paddingRight: '8px'
+            }}>
             {/* Drawing Controls */}
             <div>
               <h3 style={{ margin: '0 0 12px 0', fontSize: '16px', fontWeight: 'bold' }}>
                 Drawing Tools
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <button
-                  className={`btn ${isMapLocked ? 'btn-warning' : 'btn-success'}`}
-                  onClick={toggleMapLock}
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                >
-                  {isMapLocked ? <Lock size={16} /> : <Unlock size={16} />}
-                  {isMapLocked ? 'Unlock Map (Enable Zoom/Pan)' : 'Lock Map (Drawing Mode)'}
-                </button>
                 <button
                   className={`btn ${drawingMode === 'avoid-area' ? 'btn-danger' : 'btn-secondary'}`}
                   onClick={() => {
@@ -1062,9 +1032,7 @@ export default function RoutePlannerModal({
                       cancelDrawing();
                     } else {
                       // Auto-lock the map when entering drawing mode
-                      if (!isMapLocked) {
-                        toggleMapLock();
-                      }
+                      lockMap();
                       
                       // Clear only temporary drawing elements, preserve all permanent points
                       if (mapInstance.current) {
@@ -1112,9 +1080,7 @@ export default function RoutePlannerModal({
                       cancelDrawing();
                     } else {
                       // Auto-lock the map when entering drawing mode
-                      if (!isMapLocked) {
-                        toggleMapLock();
-                      }
+                      lockMap();
                       
                       // Clear only temporary drawing elements, preserve all permanent points
                       if (mapInstance.current) {
@@ -1305,9 +1271,10 @@ export default function RoutePlannerModal({
                 )}
               </div>
             </div>
+            </div>
 
-            {/* Generate Button */}
-            <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
+            {/* Generate Button - Fixed at bottom */}
+            <div style={{ flexShrink: 0, paddingTop: '16px', borderTop: '1px solid #e5e7eb' }}>
               <button
                 onClick={handleGenerateRoutes}
                 className="btn btn-success"

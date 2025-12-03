@@ -41,36 +41,28 @@ export const NATOSymbol: React.FC<NATOSymbolProps> = ({
         <svg 
           style={baseStyle} 
           className={className}
-          viewBox="0 0 24 24" 
+          viewBox="0 0 5000 3000" 
           fill="none" 
           xmlns="http://www.w3.org/2000/svg"
           strokeLinecap="round" 
           strokeLinejoin="round" 
           fillRule="evenodd"
         >
-          {/* Main rectangle */}
-          <polygon 
-            points="3,2 3,16 21,16 21,2" 
-            fill="rgb(128,224,255)" 
-            stroke="black" 
-            strokeWidth="1.2"
-            shapeRendering="crispEdges"
-          />
-          {/* Bottom triangle */}
-          <polygon 
-            points="3,16 12,22 21,16" 
-            fill="rgb(128,224,255)" 
-            stroke="black" 
-            strokeWidth="1.2"
-            shapeRendering="crispEdges"
-          />
-          {/* Horizontal divider line */}
-          <line 
-            x1="3" y1="13.2" 
-            x2="21" y2="13.2" 
-            stroke="black" 
-            strokeWidth="0.8"
-          />
+          <defs>
+            <mask id="logPointMask" maskUnits="userSpaceOnUse" x="0" y="0" width="5000" height="3000" fillRule="nonzero">
+              <polygon points="1729,49 1729,1918 3128,1918 3128,49" fill="white" shapeRendering="crispEdges"/>
+              <polygon points="1729,1918 2416,2828 3128,1918" fill="white" shapeRendering="crispEdges"/>
+            </mask>
+          </defs>
+          <g transform="matrix(1.85545 0 0 1.85876 1729.09 49.1803)">
+            <polygon points="0,0 0,1000 750,1000 750,0" fill="rgb(128,224,255)" stroke="black" strokeWidth="40"/>
+            <polygon points="0,1000 375,1500 750,1000" fill="rgb(128,224,255)" stroke="black" strokeWidth="40"/>
+          </g>
+          <g mask="url(#logPointMask)">
+            <g transform="matrix(1.85545 0 0 1.85876 1729.09 49.1803)">
+              <polyline points="999,826 -255,826" fill="none" stroke="black" strokeWidth="26"/>
+            </g>
+          </g>
         </svg>
       );
 

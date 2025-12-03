@@ -1,5 +1,6 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { logActivity } from '../utils/activityLogger';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -66,6 +67,16 @@ router.post('/', async (req, res) => {
       },
     });
     
+    await logActivity({
+      module: 'SUPPLIES',
+      action: 'CREATE',
+      entityType: 'Supply',
+      entityId: supply.id,
+      entityName: name,
+      description: `Added new supply: ${name} (${natoClass})`,
+      details: { natoClass, quantity, unit }
+    });
+    
     res.status(201).json(supply);
   } catch (error) {
     console.error('Error creating supply:', error);
@@ -89,6 +100,15 @@ router.put('/:id', async (req, res) => {
         description,
         minLevel: minLevel !== undefined ? (minLevel ? parseFloat(minLevel) : null) : undefined,
       },
+    });
+    
+    await logActivity({
+      module: 'SUPPLIES',
+      action: 'UPDATE',
+      entityType: 'Supply',
+      entityId: id,
+      entityName: name,
+      description: `Updated supply: ${name}`,
     });
     
     res.json(supply);
@@ -125,9 +145,22 @@ router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
+    const supply = await prisma.supply.findUnique({ where: { id } });
+    
     await prisma.supply.delete({
       where: { id },
     });
+    
+    if (supply) {
+      await logActivity({
+        module: 'SUPPLIES',
+        action: 'DELETE',
+        entityType: 'Supply',
+        entityId: id,
+        entityName: supply.name,
+        description: `Deleted supply: ${supply.name}`,
+      });
+    }
     
     res.status(204).send();
   } catch (error) {

@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { X, MapPin, Navigation, Clock, Route as RouteIcon } from 'lucide-react';
 import L from 'leaflet';
+import { renderToString } from 'react-dom/server';
 import { wgs84ToSwiss, formatSwissCoordinates } from '../utils/swissCoordinates';
+import { NATOSymbol } from './NATOSymbols';
 
 // Fix Leaflet default icon paths
 L.Icon.Default.mergeOptions({
@@ -94,42 +96,47 @@ export default function RouteViewerModal({ isOpen, onClose, route }: RouteViewer
       // Fit map to route bounds
       map.fitBounds(routeLine.getBounds(), { padding: [20, 20] });
 
-      // Add start marker
+      // Add start marker with NATO PEN symbol
       if (route.fromPoint) {
+        const penSvg = renderToString(<NATOSymbol type="PEN" size={44} />);
         const startIcon = L.divIcon({
-          html: `
-            <div style="background: #22c55e; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);">
-              S
-            </div>
-          `,
-          className: 'start-marker',
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
-          popupAnchor: [0, -12],
+          html: penSvg,
+          className: '',
+          iconSize: [44, 44],
+          iconAnchor: [22, 44], // Bottom center (pentagon point)
+          popupAnchor: [0, -44],
         });
 
         L.marker([route.fromPoint.lat, route.fromPoint.lng], { icon: startIcon })
           .addTo(map)
-          .bindPopup(`<strong>START: ${route.fromPoint.name}</strong><br/>Type: ${route.fromPoint.type}`);
+          .bindPopup(`<strong>PEN: ${route.fromPoint.name}</strong><br/>Type: ${route.fromPoint.type}`);
       }
 
-      // Add end marker
-      if (route.toPoint) {
+      // Add end marker with NATO PEC symbol
+      // For DECOY routes, place marker at the END of the route geometry (fake destination)
+      // For other routes, place at the toPoint location
+      const endMarkerLocation = route.type === 'DECOY' && route.geometry.coordinates.length > 0
+        ? { 
+            lat: route.geometry.coordinates[route.geometry.coordinates.length - 1][1],
+            lng: route.geometry.coordinates[route.geometry.coordinates.length - 1][0]
+          }
+        : route.toPoint;
+      
+      if (endMarkerLocation) {
+        const pecSvg = renderToString(<NATOSymbol type="PEC" size={44} />);
         const endIcon = L.divIcon({
-          html: `
-            <div style="background: #ef4444; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);">
-              E
-            </div>
-          `,
-          className: 'end-marker',
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
-          popupAnchor: [0, -12],
+          html: pecSvg,
+          className: '',
+          iconSize: [44, 44],
+          iconAnchor: [22, 44], // Bottom center (pentagon point)
+          popupAnchor: [0, -44],
         });
 
-        L.marker([route.toPoint.lat, route.toPoint.lng], { icon: endIcon })
+        // For DECOY, show the "official" destination name but marker is at fake location
+        const endLabel = route.toPoint?.name || 'Destination';
+        L.marker([endMarkerLocation.lat, endMarkerLocation.lng], { icon: endIcon })
           .addTo(map)
-          .bindPopup(`<strong>END: ${route.toPoint.name}</strong><br/>Type: ${route.toPoint.type}`);
+          .bindPopup(`<strong>PEC: ${endLabel}</strong>${route.toPoint ? `<br/>Type: ${route.toPoint.type}` : ''}`);
       }
 
       // Add avoid areas (only if not a decoy route for security)
@@ -355,9 +362,20 @@ export default function RouteViewerModal({ isOpen, onClose, route }: RouteViewer
                   'Unknown'}
               </div>
               <div className="end-coordinates" style={{ marginBottom: '8px', fontSize: '12px', color: '#6b7280' }}>
-                <strong>End:</strong> {route.toPoint ? 
-                  `${formatSwissCoordinates(wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).east, wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).north)}` : 
-                  'Unknown'}
+                <strong>End:</strong> {(() => {
+                  // For DECOY routes, show coordinates of actual route end (fake destination)
+                  if (route.type === 'DECOY' && route.geometry?.coordinates?.length > 0) {
+                    const endCoord = route.geometry.coordinates[route.geometry.coordinates.length - 1];
+                    const endLat = endCoord[1];
+                    const endLng = endCoord[0];
+                    return formatSwissCoordinates(wgs84ToSwiss(endLat, endLng).east, wgs84ToSwiss(endLat, endLng).north);
+                  }
+                  // For other routes, show toPoint coordinates
+                  if (route.toPoint) {
+                    return formatSwissCoordinates(wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).east, wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).north);
+                  }
+                  return 'Unknown';
+                })()}
               </div>
               
               {/* Constraint Information - Only show for non-decoy routes */}
@@ -850,7 +868,20 @@ export default function RouteViewerModal({ isOpen, onClose, route }: RouteViewer
                               <div><strong>Distance:</strong> ${distance.toFixed(1)} km</div>
                               <div><strong>Est. Time:</strong> ${Math.round(distance * 1.5)} min</div>
                               ${route.fromPoint ? `<div class="coordinates full-width"><strong>Start Swiss:</strong> ${formatSwissCoordinates(wgs84ToSwiss(route.fromPoint.lat, route.fromPoint.lng).east, wgs84ToSwiss(route.fromPoint.lat, route.fromPoint.lng).north)}</div>` : ''}
-                              ${route.toPoint ? `<div class="coordinates full-width"><strong>End Swiss:</strong> ${formatSwissCoordinates(wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).east, wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).north)}</div>` : ''}
+                              ${(() => {
+                                // For DECOY routes, show coordinates of actual route end (fake destination)
+                                if (route.type === 'DECOY' && route.geometry?.coordinates?.length > 0) {
+                                  const endCoord = route.geometry.coordinates[route.geometry.coordinates.length - 1];
+                                  const endLat = endCoord[1];
+                                  const endLng = endCoord[0];
+                                  return `<div class="coordinates full-width"><strong>End Swiss:</strong> ${formatSwissCoordinates(wgs84ToSwiss(endLat, endLng).east, wgs84ToSwiss(endLat, endLng).north)}</div>`;
+                                }
+                                // For other routes, show toPoint coordinates
+                                if (route.toPoint) {
+                                  return `<div class="coordinates full-width"><strong>End Swiss:</strong> ${formatSwissCoordinates(wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).east, wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).north)}</div>`;
+                                }
+                                return '';
+                              })()}
                             </div>
                             
                             ${route.type !== 'DECOY' && (route.avoidAreas?.length || route.mustGoPoints?.length) ? `
@@ -889,7 +920,7 @@ export default function RouteViewerModal({ isOpen, onClose, route }: RouteViewer
                             
                             <div id="map"></div>
                             <div class="map-caption">
-                              Route visualization with START (green) and END (red) markers
+                              Route visualization with NATO PEN and PEC symbols
                             </div>
                           </div>
                           
@@ -946,27 +977,53 @@ export default function RouteViewerModal({ isOpen, onClose, route }: RouteViewer
                               map.fitBounds(routeLine.getBounds(), { padding: [10, 10] });
                             }
                             
-                            // Add start marker
+                            // NATO PEN symbol SVG (pentagon shape)
+                            const penSvg = '<svg width="36" height="36" viewBox="1650 0 1550 2900" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="1729,49 1729,1918 3128,1918 3128,49" fill="rgb(128,224,255)" stroke="black" stroke-width="74"/><polygon points="1729,1918 2428,2828 3128,1918" fill="rgb(128,224,255)" stroke="black" stroke-width="74"/><text x="2428" y="1200" text-anchor="middle" font-size="580" font-family="Arial" font-weight="bold" fill="black">PEN</text></svg>';
+                            
+                            // NATO PEC symbol SVG (pentagon shape)
+                            const pecSvg = '<svg width="36" height="36" viewBox="1650 0 1550 2900" fill="none" xmlns="http://www.w3.org/2000/svg"><polygon points="1729,49 1729,1918 3128,1918 3128,49" fill="rgb(128,224,255)" stroke="black" stroke-width="74"/><polygon points="1729,1918 2428,2828 3128,1918" fill="rgb(128,224,255)" stroke="black" stroke-width="74"/><text x="2428" y="1200" text-anchor="middle" font-size="580" font-family="Arial" font-weight="bold" fill="black">PEC</text></svg>';
+                            
+                            // Add start marker with NATO PEN symbol
                             ${route.fromPoint ? `
                               L.marker([${route.fromPoint.lat}, ${route.fromPoint.lng}], {
                                 icon: L.divIcon({
-                                  html: '<div style="background: #22c55e; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; border: 2px solid white;">S</div>',
-                                  iconSize: [20, 20],
-                                  iconAnchor: [10, 10]
+                                  html: penSvg,
+                                  iconSize: [36, 36],
+                                  iconAnchor: [18, 36],
+                                  className: ''
                                 })
                               }).addTo(map);
                             ` : ''}
                             
-                            // Add end marker
-                            ${route.toPoint ? `
-                              L.marker([${route.toPoint.lat}, ${route.toPoint.lng}], {
-                                icon: L.divIcon({
-                                  html: '<div style="background: #ef4444; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; border: 2px solid white;">E</div>',
-                                  iconSize: [20, 20],
-                                  iconAnchor: [10, 10]
-                                })
-                              }).addTo(map);
-                            ` : ''}
+                            // Add end marker with NATO PEC symbol
+                            // For DECOY routes, use geometry end; for others use toPoint
+                            ${(() => {
+                              if (route.type === 'DECOY' && coordinates.length > 0) {
+                                const endCoord = coordinates[coordinates.length - 1];
+                                return `
+                                  L.marker([${endCoord[1]}, ${endCoord[0]}], {
+                                    icon: L.divIcon({
+                                      html: pecSvg,
+                                      iconSize: [36, 36],
+                                      iconAnchor: [18, 36],
+                                      className: ''
+                                    })
+                                  }).addTo(map);
+                                `;
+                              } else if (route.toPoint) {
+                                return `
+                                  L.marker([${route.toPoint.lat}, ${route.toPoint.lng}], {
+                                    icon: L.divIcon({
+                                      html: pecSvg,
+                                      iconSize: [36, 36],
+                                      iconAnchor: [18, 36],
+                                      className: ''
+                                    })
+                                  }).addTo(map);
+                                `;
+                              }
+                              return '';
+                            })()}
                             
                             ${route.type !== 'DECOY' && route.avoidAreas && route.avoidAreas.length > 0 ? `
                             // Add avoid areas

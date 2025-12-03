@@ -1,5 +1,6 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { logActivity } from '../utils/activityLogger';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -116,6 +117,16 @@ router.post('/', async (req, res) => {
 			}
 		}
 
+		await logActivity({
+			module: 'ORDERS',
+			action: 'CREATE',
+			entityType: 'Order',
+			entityId: order.id,
+			entityName: `Order for ${platoon}/${company}`,
+			description: `Created order for ${personInChargeRank} ${personInChargeName} (${platoon}/${company})`,
+			details: { platoon, company, personInChargeName, itemCount: items.length }
+		});
+
 		res.status(201).json(order);
 	} catch (error) {
 		console.error('Error creating order:', error);
@@ -132,6 +143,16 @@ router.patch('/:id/status', async (req, res) => {
 		const order = await prisma.logisticalOrder.update({
 			where: { id },
 			data: { status },
+		});
+
+		await logActivity({
+			module: 'ORDERS',
+			action: 'UPDATE',
+			entityType: 'Order',
+			entityId: id,
+			entityName: `Order for ${order.platoon}/${order.company}`,
+			description: `Order status changed to ${status}`,
+			details: { status }
 		});
 
 		res.json(order);

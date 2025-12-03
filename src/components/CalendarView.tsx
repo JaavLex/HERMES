@@ -24,6 +24,7 @@ import {
 	Fuel,
 	Wrench,
 	AlertCircle,
+	Printer,
 } from 'lucide-react';
 import {
 	format,
@@ -260,7 +261,7 @@ interface Trailer {
 
 type ViewMode = 'week' | 'day';
 
-const HOURS = Array.from({ length: 15 }, (_, i) => i + 6); // 06:00 to 20:00
+const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00 (full day)
 
 export default function CalendarView() {
 	const navigate = useNavigate();
@@ -426,12 +427,22 @@ export default function CalendarView() {
 					const data = await trailersRes.json();
 					setTrailers(data);
 				}
+
+				// Update personnel readiness based on current time and events
+				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(console.error);
 			} catch (error) {
 				console.error('Error fetching data:', error);
 			}
 		};
 
 		fetchData();
+
+		// Set up periodic readiness update every minute
+		const readinessInterval = setInterval(() => {
+			fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(console.error);
+		}, 60000); // Every minute
+
+		return () => clearInterval(readinessInterval);
 	}, [currentDate, viewMode, weekStart, weekEnd]);
 
 	const refetchEvents = async () => {
@@ -550,6 +561,8 @@ export default function CalendarView() {
 			if (response.ok) {
 				setShowEventModal(false);
 				refetchEvents();
+				// Update personnel readiness based on current events
+				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(console.error);
 				alert(editingEvent ? 'Event updated!' : 'Event created!');
 			} else {
 				alert('Failed to save event');
@@ -570,6 +583,8 @@ export default function CalendarView() {
 
 			if (response.ok) {
 				refetchEvents();
+				// Update personnel readiness after deleting event
+				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(console.error);
 			} else {
 				alert('Failed to delete event');
 			}
@@ -807,8 +822,8 @@ export default function CalendarView() {
 		const startHour = Math.floor(startMinutes / 60);
 		const startOffset = startMinutes % 60;
 
-		const pixelsPerHour = isWeekView ? 40 : 80;
-		const baseTop = ((startHour - 6) * 60 + startOffset) * (pixelsPerHour / 60);
+		const pixelsPerHour = isWeekView ? 40 : 60;
+		const baseTop = (startHour * 60 + startOffset) * (pixelsPerHour / 60);
 
 		// Get color based on priority or event type
 		const baseColor = event.isPriorityMission
@@ -972,10 +987,16 @@ export default function CalendarView() {
 							{format(currentDate, 'MMMM d, yyyy')}
 						</span>
 					</div>
-					<button className="btn-secondary" onClick={() => openJournal(currentDate)}>
-						<BookOpen size={16} />
-						Open Journal
-					</button>
+					<div className="cal-day-header-actions no-print">
+						<button className="btn-secondary" onClick={() => window.print()}>
+							<Printer size={16} />
+							Print
+						</button>
+						<button className="btn-secondary" onClick={() => openJournal(currentDate)}>
+							<BookOpen size={16} />
+							Open Journal
+						</button>
+					</div>
 				</div>
 
 				<div className="cal-day-content">
@@ -1034,152 +1055,155 @@ export default function CalendarView() {
 												</div>
 												<div className="cal-event-title-day">{event.title}</div>
 
-												{/* Legacy single personnel */}
-												{personName && (
-													<div className="cal-event-person">
-														<User size={12} /> {personName}
-													</div>
-												)}
+												{/* Scrollable wrapper for all linked items */}
+												<div className="cal-event-links-wrapper">
+													{/* Legacy single personnel */}
+													{personName && (
+														<div className="cal-event-person">
+															<User size={12} /> {personName}
+														</div>
+													)}
 
-												{/* Multi-personnel assignment */}
-												{linkedPersonnelIds.length > 0 && (
-													<div className="cal-event-links-section">
-														{linkedPersonnelIds.map(id => (
-															<button
-																key={id}
-																className="cal-event-link personnel"
-																onClick={e => {
-																	e.stopPropagation();
-																	openPersonnelDetail(id);
-																}}
-															>
-																<User size={10} /> {getPersonnelName(id)}
-															</button>
-														))}
-													</div>
-												)}
-
-												{/* Squad/Group assignments */}
-												{linkedSquadIds.length > 0 && (
-													<div className="cal-event-links-section">
-														{linkedSquadIds.map(id => (
-															<button
-																key={id}
-																className={`cal-event-link squad ${
-																	commandSquad?.id === id ? 'command' : ''
-																}`}
-																onClick={e => {
-																	e.stopPropagation();
-																	openSquadDetail(id);
-																}}
-															>
-																<Users size={10} /> {getSquadName(id)}
-															</button>
-														))}
-													</div>
-												)}
-
-												{/* Route assignments */}
-												{linkedRouteIds.length > 0 && (
-													<div className="cal-event-links-section">
-														{linkedRouteIds.map(id => (
-															<button
-																key={id}
-																className="cal-event-link route"
-																onClick={e => {
-																	e.stopPropagation();
-																	openRouteDetail(id);
-																}}
-															>
-																<Route size={10} /> {getRouteName(id)}
-															</button>
-														))}
-													</div>
-												)}
-
-												{/* Convoy assignments */}
-												{linkedConvoyIds.length > 0 && (
-													<div className="cal-event-links-section">
-														{linkedConvoyIds.map(id => (
-															<button
-																key={id}
-																className="cal-event-link convoy"
-																onClick={e => {
-																	e.stopPropagation();
-																	openConvoyDetail(id);
-																}}
-															>
-																<Navigation size={10} /> {getConvoyName(id)}
-															</button>
-														))}
-													</div>
-												)}
-
-												{/* Vehicle assignments */}
-												{linkedVehicleIds.length > 0 && (
-													<div className="cal-event-links-section">
-														{linkedVehicleIds.map(id => {
-															const vehicle = vehicles.find(v => v.id === id);
-															return (
+													{/* Multi-personnel assignment */}
+													{linkedPersonnelIds.length > 0 && (
+														<div className="cal-event-links-section">
+															{linkedPersonnelIds.map(id => (
 																<button
 																	key={id}
-																	className="cal-event-link vehicle"
+																	className="cal-event-link personnel"
 																	onClick={e => {
 																		e.stopPropagation();
-																		if (vehicle) {
-																			setSelectedVehicle(vehicle);
-																			setShowVehicleModal(true);
-																		}
+																		openPersonnelDetail(id);
 																	}}
 																>
-																	<Truck size={10} /> {getVehicleName(id)}
+																	<User size={10} /> {getPersonnelName(id)}
 																</button>
-															);
-														})}
-													</div>
-												)}
+															))}
+														</div>
+													)}
 
-												{/* Trailer assignments */}
-												{linkedTrailerIds.length > 0 && (
-													<div className="cal-event-links-section">
-														{linkedTrailerIds.map(id => {
-															const trailer = trailers.find(t => t.id === id);
-															return (
+													{/* Squad/Group assignments */}
+													{linkedSquadIds.length > 0 && (
+														<div className="cal-event-links-section">
+															{linkedSquadIds.map(id => (
 																<button
 																	key={id}
-																	className="cal-event-link trailer"
+																	className={`cal-event-link squad ${
+																		commandSquad?.id === id ? 'command' : ''
+																	}`}
 																	onClick={e => {
 																		e.stopPropagation();
-																		if (trailer) {
-																			setSelectedTrailer(trailer);
-																			setShowTrailerModal(true);
-																		}
+																		openSquadDetail(id);
 																	}}
 																>
-																	<Car size={10} /> {getTrailerName(id)}
+																	<Users size={10} /> {getSquadName(id)}
 																</button>
-															);
-														})}
-													</div>
-												)}
+															))}
+														</div>
+													)}
 
-												{/* Linked orders */}
-												{event.linkedOrders && event.linkedOrders.length > 0 && (
-													<div className="cal-event-links-section">
-														{event.linkedOrders.map(order => (
-															<button
-																key={order.id}
-																className={`cal-event-link order ${order.status.toLowerCase()}`}
-																onClick={e => {
-																	e.stopPropagation();
-																	openOrderDetail(order.id);
-																}}
-															>
-																<ClipboardList size={10} /> {order.company}
-															</button>
-														))}
-													</div>
-												)}
+													{/* Route assignments */}
+													{linkedRouteIds.length > 0 && (
+														<div className="cal-event-links-section">
+															{linkedRouteIds.map(id => (
+																<button
+																	key={id}
+																	className="cal-event-link route"
+																	onClick={e => {
+																		e.stopPropagation();
+																		openRouteDetail(id);
+																	}}
+																>
+																	<Route size={10} /> {getRouteName(id)}
+																</button>
+															))}
+														</div>
+													)}
+
+													{/* Convoy assignments */}
+													{linkedConvoyIds.length > 0 && (
+														<div className="cal-event-links-section">
+															{linkedConvoyIds.map(id => (
+																<button
+																	key={id}
+																	className="cal-event-link convoy"
+																	onClick={e => {
+																		e.stopPropagation();
+																		openConvoyDetail(id);
+																	}}
+																>
+																	<Navigation size={10} /> {getConvoyName(id)}
+																</button>
+															))}
+														</div>
+													)}
+
+													{/* Vehicle assignments */}
+													{linkedVehicleIds.length > 0 && (
+														<div className="cal-event-links-section">
+															{linkedVehicleIds.map(id => {
+																const vehicle = vehicles.find(v => v.id === id);
+																return (
+																	<button
+																		key={id}
+																		className="cal-event-link vehicle"
+																		onClick={e => {
+																			e.stopPropagation();
+																			if (vehicle) {
+																				setSelectedVehicle(vehicle);
+																				setShowVehicleModal(true);
+																			}
+																		}}
+																	>
+																		<Truck size={10} /> {getVehicleName(id)}
+																	</button>
+																);
+															})}
+														</div>
+													)}
+
+													{/* Trailer assignments */}
+													{linkedTrailerIds.length > 0 && (
+														<div className="cal-event-links-section">
+															{linkedTrailerIds.map(id => {
+																const trailer = trailers.find(t => t.id === id);
+																return (
+																	<button
+																		key={id}
+																		className="cal-event-link trailer"
+																		onClick={e => {
+																			e.stopPropagation();
+																			if (trailer) {
+																				setSelectedTrailer(trailer);
+																				setShowTrailerModal(true);
+																			}
+																		}}
+																	>
+																		<Car size={10} /> {getTrailerName(id)}
+																	</button>
+																);
+															})}
+														</div>
+													)}
+
+													{/* Linked orders */}
+													{event.linkedOrders && event.linkedOrders.length > 0 && (
+														<div className="cal-event-links-section">
+															{event.linkedOrders.map(order => (
+																<button
+																	key={order.id}
+																	className={`cal-event-link order ${order.status.toLowerCase()}`}
+																	onClick={e => {
+																		e.stopPropagation();
+																		openOrderDetail(order.id);
+																	}}
+																>
+																	<ClipboardList size={10} /> {order.company}
+																</button>
+															))}
+														</div>
+													)}
+												</div>
 											</div>
 										</div>
 									);
@@ -1216,212 +1240,208 @@ export default function CalendarView() {
 									const linkedTrailerIds = parseJsonArray(event.linkedTrailerIds);
 
 									return (
-										<div
+										<details
 											key={event.id}
-											className={`cal-event-card ${
+											className={`cal-event-card-dropdown ${
 												event.isPriorityMission ? 'priority' : ''
 											}`}
 											style={{ borderLeftColor: eventColor }}
 										>
-											<div className="cal-card-header">
-												<span className="cal-card-time">
-													{event.startTime}
-													{event.endTime ? ` - ${event.endTime}` : ' ●'}
-												</span>
-												{event.isPriorityMission && (
-													<AlertTriangle size={14} className="cal-priority-icon" />
+											<summary className="cal-event-summary">
+												<div className="cal-summary-left">
+													<span className="cal-card-time">
+														{event.startTime}
+														{event.endTime ? ` - ${event.endTime}` : ''}
+													</span>
+													<span className="cal-summary-title">{event.title}</span>
+													<span className="cal-summary-type" style={{ color: eventColor }}>
+														<TypeIcon size={12} />
+													</span>
+												</div>
+												<div className="cal-summary-right">
+													{event.isPriorityMission && (
+														<AlertTriangle size={14} className="cal-priority-icon" />
+													)}
+												</div>
+											</summary>
+											
+											<div className="cal-event-content">
+												<div className="cal-card-type" style={{ color: eventColor }}>
+													<TypeIcon size={12} /> {typeConfig?.label || event.eventType}
+												</div>
+
+												{/* Legacy single personnel */}
+												{personName && (
+													<div className="cal-card-person">
+														<User size={12} /> {personName}
+													</div>
 												)}
-											</div>
-											<h4>{event.title}</h4>
-											<div className="cal-card-type" style={{ color: eventColor }}>
-												<TypeIcon size={12} /> {typeConfig?.label || event.eventType}
-											</div>
 
-											{/* Legacy single personnel */}
-											{personName && (
-												<div className="cal-card-person">
-													<User size={12} /> {personName}
-												</div>
-											)}
-
-											{/* Multi-personnel assignment */}
-											{linkedPersonnelIds.length > 0 && (
-												<div className="cal-card-section">
-													<span className="cal-card-section-label">
-														<User size={12} /> Assigned Personnel:
-													</span>
-													<div className="cal-card-links">
-														{linkedPersonnelIds.map(id => (
-															<button
-																key={id}
-																className="cal-link-btn personnel"
-																onClick={() => openPersonnelDetail(id)}
-															>
-																{getPersonnelName(id)}
-															</button>
-														))}
-													</div>
-												</div>
-											)}
-
-											{/* Squad/Group assignments */}
-											{linkedSquadIds.length > 0 && (
-												<div className="cal-card-section">
-													<span className="cal-card-section-label">
-														<Users size={12} /> Assigned Groups:
-													</span>
-													<div className="cal-card-links">
-														{linkedSquadIds.map(id => (
-															<button
-																key={id}
-																className={`cal-link-btn squad ${
-																	commandSquad?.id === id ? 'command' : ''
-																}`}
-																onClick={() => openSquadDetail(id)}
-															>
-																{commandSquad?.id === id && (
-																	<span className="cmd-badge">CMD</span>
-																)}
-																{getSquadName(id)}
-															</button>
-														))}
-													</div>
-												</div>
-											)}
-
-											{/* Route assignments */}
-											{linkedRouteIds.length > 0 && (
-												<div className="cal-card-section">
-													<span className="cal-card-section-label">
-														<Route size={12} /> Routes:
-													</span>
-													<div className="cal-card-links">
-														{linkedRouteIds.map(id => (
-															<button
-																key={id}
-																className="cal-link-btn route"
-																onClick={() => openRouteDetail(id)}
-															>
-																{getRouteName(id)}
-															</button>
-														))}
-													</div>
-												</div>
-											)}
-
-											{/* Convoy assignments */}
-											{linkedConvoyIds.length > 0 && (
-												<div className="cal-card-section">
-													<span className="cal-card-section-label">
-														<Navigation size={12} /> Convoys:
-													</span>
-													<div className="cal-card-links">
-														{linkedConvoyIds.map(id => (
-															<button
-																key={id}
-																className="cal-link-btn convoy"
-																onClick={() => openConvoyDetail(id)}
-															>
-																{getConvoyName(id)}
-															</button>
-														))}
-													</div>
-												</div>
-											)}
-
-											{/* Vehicle assignments */}
-											{linkedVehicleIds.length > 0 && (
-												<div className="cal-card-section">
-													<span className="cal-card-section-label">
-														<Truck size={12} /> Vehicles:
-													</span>
-													<div className="cal-card-links">
-														{linkedVehicleIds.map(id => {
-															const vehicle = vehicles.find(v => v.id === id);
-															return (
+												{/* Multi-personnel assignment */}
+												{linkedPersonnelIds.length > 0 && (
+													<div className="cal-card-section-inline">
+														<span className="cal-section-label"><User size={12} /> Personnel:</span>
+														<div className="cal-card-links">
+															{linkedPersonnelIds.map(id => (
 																<button
 																	key={id}
-																	className="cal-link-btn vehicle"
-																	onClick={() => {
-																		if (vehicle) {
-																			setSelectedVehicle(vehicle);
-																			setShowVehicleModal(true);
-																		}
-																	}}
+																	className="cal-link-btn personnel"
+																	onClick={() => openPersonnelDetail(id)}
 																>
-																	{getVehicleName(id)}
+																	{getPersonnelName(id)}
 																</button>
-															);
-														})}
+															))}
+														</div>
 													</div>
-												</div>
-											)}
+												)}
 
-											{/* Trailer assignments */}
-											{linkedTrailerIds.length > 0 && (
-												<div className="cal-card-section">
-													<span className="cal-card-section-label">
-														<Car size={12} /> Trailers:
-													</span>
-													<div className="cal-card-links">
-														{linkedTrailerIds.map(id => {
-															const trailer = trailers.find(t => t.id === id);
-															return (
+												{/* Squad/Group assignments */}
+												{linkedSquadIds.length > 0 && (
+													<div className="cal-card-section-inline">
+														<span className="cal-section-label"><Users size={12} /> Groups:</span>
+														<div className="cal-card-links">
+															{linkedSquadIds.map(id => (
 																<button
 																	key={id}
-																	className="cal-link-btn trailer"
-																	onClick={() => {
-																		if (trailer) {
-																			setSelectedTrailer(trailer);
-																			setShowTrailerModal(true);
-																		}
-																	}}
+																	className={`cal-link-btn squad ${
+																		commandSquad?.id === id ? 'command' : ''
+																	}`}
+																	onClick={() => openSquadDetail(id)}
 																>
-																	{getTrailerName(id)}
+																	{commandSquad?.id === id && (
+																		<span className="cmd-badge">CMD</span>
+																	)}
+																	{getSquadName(id)}
 																</button>
-															);
-														})}
+															))}
+														</div>
 													</div>
-												</div>
-											)}
+												)}
 
-											{event.notes && (
-												<p className="cal-card-notes">{event.notes}</p>
-											)}
-
-											{/* Linked orders */}
-											{event.linkedOrders && event.linkedOrders.length > 0 && (
-												<div className="cal-card-section">
-													<span className="cal-card-section-label">
-														<ClipboardList size={12} /> Linked Orders:
-													</span>
-													<div className="cal-card-links">
-														{event.linkedOrders.map(order => (
-															<button
-																key={order.id}
-																className={`cal-link-btn order ${order.status.toLowerCase()}`}
-																onClick={() => openOrderDetail(order.id)}
-															>
-																{order.company} - {order.personInChargeName}
-															</button>
-														))}
+												{/* Route assignments */}
+												{linkedRouteIds.length > 0 && (
+													<div className="cal-card-section-inline">
+														<span className="cal-section-label"><Route size={12} /> Routes:</span>
+														<div className="cal-card-links">
+															{linkedRouteIds.map(id => (
+																<button
+																	key={id}
+																	className="cal-link-btn route"
+																	onClick={() => openRouteDetail(id)}
+																>
+																	{getRouteName(id)}
+																</button>
+															))}
+														</div>
 													</div>
-												</div>
-											)}
+												)}
 
-											<div className="cal-card-actions">
-												<button onClick={() => openEventModal(event)} title="Edit">
-													<Edit2 size={14} /> Edit
-												</button>
-												<button
-													onClick={() => handleDelete(event.id)}
-													className="delete"
-													title="Delete"
-												>
-													<Trash2 size={14} />
-												</button>
+												{/* Convoy assignments */}
+												{linkedConvoyIds.length > 0 && (
+													<div className="cal-card-section-inline">
+														<span className="cal-section-label"><Navigation size={12} /> Convoys:</span>
+														<div className="cal-card-links">
+															{linkedConvoyIds.map(id => (
+																<button
+																	key={id}
+																	className="cal-link-btn convoy"
+																	onClick={() => openConvoyDetail(id)}
+																>
+																	{getConvoyName(id)}
+																</button>
+															))}
+														</div>
+													</div>
+												)}
+
+												{/* Vehicle assignments */}
+												{linkedVehicleIds.length > 0 && (
+													<div className="cal-card-section-inline">
+														<span className="cal-section-label"><Truck size={12} /> Vehicles:</span>
+														<div className="cal-card-links">
+															{linkedVehicleIds.map(id => {
+																const vehicle = vehicles.find(v => v.id === id);
+																return (
+																	<button
+																		key={id}
+																		className="cal-link-btn vehicle"
+																		onClick={() => {
+																			if (vehicle) {
+																				setSelectedVehicle(vehicle);
+																				setShowVehicleModal(true);
+																			}
+																		}}
+																	>
+																		{getVehicleName(id)}
+																	</button>
+																);
+															})}
+														</div>
+													</div>
+												)}
+
+												{/* Trailer assignments */}
+												{linkedTrailerIds.length > 0 && (
+													<div className="cal-card-section-inline">
+														<span className="cal-section-label"><Car size={12} /> Trailers:</span>
+														<div className="cal-card-links">
+															{linkedTrailerIds.map(id => {
+																const trailer = trailers.find(t => t.id === id);
+																return (
+																	<button
+																		key={id}
+																		className="cal-link-btn trailer"
+																		onClick={() => {
+																			if (trailer) {
+																				setSelectedTrailer(trailer);
+																				setShowTrailerModal(true);
+																			}
+																		}}
+																	>
+																		{getTrailerName(id)}
+																	</button>
+																);
+															})}
+														</div>
+													</div>
+												)}
+
+												{event.notes && (
+													<p className="cal-card-notes">{event.notes}</p>
+												)}
+
+												{/* Linked orders */}
+												{event.linkedOrders && event.linkedOrders.length > 0 && (
+													<div className="cal-card-section-inline">
+														<span className="cal-section-label"><ClipboardList size={12} /> Orders:</span>
+														<div className="cal-card-links">
+															{event.linkedOrders.map(order => (
+																<button
+																	key={order.id}
+																	className={`cal-link-btn order ${order.status.toLowerCase()}`}
+																	onClick={() => openOrderDetail(order.id)}
+																>
+																	{order.company} - {order.personInChargeName}
+																</button>
+															))}
+														</div>
+													</div>
+												)}
+
+												<div className="cal-card-actions">
+													<button onClick={() => openEventModal(event)} title="Edit">
+														<Edit2 size={14} /> Edit
+													</button>
+													<button
+														onClick={() => handleDelete(event.id)}
+														className="delete"
+														title="Delete"
+													>
+														<Trash2 size={14} />
+													</button>
+												</div>
 											</div>
-										</div>
+										</details>
 									);
 								})}
 							</div>
@@ -1434,7 +1454,7 @@ export default function CalendarView() {
 
 	return (
 		<div className="calendar-page">
-			<div className="cal-header">
+			<div className="cal-header no-print">
 				<div className="cal-header-left">
 					<CalendarIcon size={28} />
 					<h1>Mission Calendar</h1>
@@ -1461,7 +1481,7 @@ export default function CalendarView() {
 				</div>
 			</div>
 
-			<div className="cal-nav">
+			<div className="cal-nav no-print">
 				<button onClick={() => handleNavigate('prev')} className="cal-nav-btn">
 					<ChevronLeft size={24} />
 				</button>

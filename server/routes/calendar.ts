@@ -1,5 +1,6 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { logActivity } from '../utils/activityLogger';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -165,6 +166,16 @@ router.post('/', async (req, res) => {
 		const orderIds = event.linkedOrderIds ? JSON.parse(event.linkedOrderIds) : [];
 		const linkedOrders = await getOrdersByIds(orderIds);
 
+		await logActivity({
+			module: 'CALENDAR',
+			action: 'CREATE',
+			entityType: 'CalendarEvent',
+			entityId: event.id,
+			entityName: title,
+			description: `Created calendar event: ${title}`,
+			details: { eventType, date, isPriorityMission }
+		});
+
 		res.status(201).json({ ...event, linkedOrders });
 	} catch (error) {
 		console.error('Error creating calendar event:', error);
@@ -243,6 +254,15 @@ router.put('/:id', async (req, res) => {
 		const orderIds = event.linkedOrderIds ? JSON.parse(event.linkedOrderIds) : [];
 		const linkedOrders = await getOrdersByIds(orderIds);
 
+		await logActivity({
+			module: 'CALENDAR',
+			action: 'UPDATE',
+			entityType: 'CalendarEvent',
+			entityId: id,
+			entityName: title,
+			description: `Updated calendar event: ${title}`,
+		});
+
 		res.json({ ...event, linkedOrders });
 	} catch (error) {
 		console.error('Error updating calendar event:', error);
@@ -255,9 +275,22 @@ router.delete('/:id', async (req, res) => {
 	try {
 		const { id } = req.params;
 
+		const event = await prisma.calendarEvent.findUnique({ where: { id } });
+
 		await prisma.calendarEvent.delete({
 			where: { id },
 		});
+
+		if (event) {
+			await logActivity({
+				module: 'CALENDAR',
+				action: 'DELETE',
+				entityType: 'CalendarEvent',
+				entityId: id,
+				entityName: event.title,
+				description: `Deleted calendar event: ${event.title}`,
+			});
+		}
 
 		res.status(204).send();
 	} catch (error) {

@@ -10,6 +10,7 @@ import {
 	ClipboardList,
 	Calendar,
 	Network,
+	History,
 } from 'lucide-react';
 
 interface LayoutProps {
@@ -78,6 +79,12 @@ export default function Layout({ children }: LayoutProps) {
 							<NavLink to="/calendar" className="nav-link">
 								<Calendar size={16} />
 								Mission Calendar
+							</NavLink>
+						</li>
+						<li className="nav-item">
+							<NavLink to="/activity" className="nav-link">
+								<History size={16} />
+								Activity Log
 							</NavLink>
 						</li>
 					</ul>

@@ -1,5 +1,6 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { logActivity } from '../utils/activityLogger';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -63,6 +64,15 @@ router.post('/', async (req, res) => {
       },
     });
     
+    await logActivity({
+      module: 'JOURNAL',
+      action: 'CREATE',
+      entityType: 'JournalEntry',
+      entityId: entry.id,
+      entityName: `Journal Entry - ${new Date(date).toLocaleDateString()}`,
+      description: `Created journal entry for ${new Date(date).toLocaleDateString()}`,
+    });
+    
     res.status(201).json(entry);
   } catch (error) {
     console.error('Error creating journal entry:', error);
@@ -103,6 +113,15 @@ router.put('/:id', async (req, res) => {
       },
     });
     
+    await logActivity({
+      module: 'JOURNAL',
+      action: 'UPDATE',
+      entityType: 'JournalEntry',
+      entityId: id,
+      entityName: `Journal Entry - ${entry.date.toLocaleDateString()}`,
+      description: `Updated journal entry for ${entry.date.toLocaleDateString()}`,
+    });
+    
     res.json(entry);
   } catch (error) {
     console.error('Error updating journal entry:', error);
@@ -114,9 +133,24 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    
+    const entry = await prisma.journalEntry.findUnique({ where: { id } });
+    
     await prisma.journalEntry.delete({
       where: { id },
     });
+    
+    if (entry) {
+      await logActivity({
+        module: 'JOURNAL',
+        action: 'DELETE',
+        entityType: 'JournalEntry',
+        entityId: id,
+        entityName: `Journal Entry - ${entry.date.toLocaleDateString()}`,
+        description: `Deleted journal entry for ${entry.date.toLocaleDateString()}`,
+      });
+    }
+    
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting journal entry:', error);
