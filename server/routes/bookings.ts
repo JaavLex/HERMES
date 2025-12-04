@@ -99,9 +99,10 @@ router.get('/', async (req, res) => {
 				},
 			];
 		} else if (upcoming === 'true') {
-			where.endDate = { gte: new Date() };
+			const today = new Date();
+			today.setHours(0, 0, 0, 0);
+			where.endDate = { gte: today };
 		}
-
 		const bookings = await prisma.vehicleBooking.findMany({
 			where,
 			include: {
@@ -126,7 +127,9 @@ router.get('/vehicle/:vehicleId', async (req, res) => {
 		const where: Record<string, unknown> = { vehicleId };
 
 		if (upcoming === 'true') {
-			where.endDate = { gte: new Date() };
+			const today = new Date();
+			today.setHours(0, 0, 0, 0);
+			where.endDate = { gte: today };
 		}
 
 		const bookings = await prisma.vehicleBooking.findMany({
@@ -173,12 +176,11 @@ router.post('/check-availability', async (req, res) => {
 	}
 });
 
-// POST /api/bookings - Create a new booking
+// POST /api/bookings - Create a new booking (external only)
 router.post('/', async (req, res) => {
 	try {
 		const {
 			vehicleId,
-			personnelId,
 			customName,
 			customUnit,
 			startDate,
@@ -190,6 +192,13 @@ router.post('/', async (req, res) => {
 			status,
 			notes,
 		} = req.body;
+
+		// Validate required fields
+		if (!customName) {
+			return res
+				.status(400)
+				.json({ error: 'External unit name (customName) is required' });
+		}
 
 		// Check for conflicts first
 		const conflictCheck = await checkBookingConflicts(
@@ -210,8 +219,7 @@ router.post('/', async (req, res) => {
 		const booking = await prisma.vehicleBooking.create({
 			data: {
 				vehicleId,
-				personnelId: personnelId || null,
-				customName: customName || null,
+				customName,
 				customUnit: customUnit || null,
 				startDate: new Date(startDate),
 				endDate: new Date(endDate),
@@ -227,25 +235,24 @@ router.post('/', async (req, res) => {
 			},
 		});
 
-		// Get booker name
-		let bookerName = customName || 'Unknown';
-		if (personnelId) {
-			const person = await prisma.personnel.findUnique({
-				where: { id: personnelId },
-			});
-			if (person) {
-				bookerName = `${person.firstName} ${person.lastName}`;
-			}
-		}
-
 		await logActivity({
 			module: 'TRANSPORT',
 			action: 'BOOK',
 			entityType: 'Vehicle',
 			entityId: vehicleId,
 			entityName: booking.vehicle.name,
-			description: `Vehicle "${booking.vehicle.name}" booked by ${bookerName} (${startDate} ${startTime} - ${endDate} ${endTime})`,
-			details: { bookerName, startDate, endDate, startTime, endTime, purpose },
+			description: `Vehicle "${booking.vehicle.name}" booked by ${customName}${
+				customUnit ? ` (${customUnit})` : ''
+			} (${startDate} ${startTime} - ${endDate} ${endTime})`,
+			details: {
+				bookerName: customName,
+				bookerUnit: customUnit,
+				startDate,
+				endDate,
+				startTime,
+				endTime,
+				purpose,
+			},
 		});
 
 		res.status(201).json(booking);
@@ -260,7 +267,6 @@ router.put('/:id', async (req, res) => {
 	try {
 		const { id } = req.params;
 		const {
-			personnelId,
 			customName,
 			customUnit,
 			startDate,
@@ -297,8 +303,7 @@ router.put('/:id', async (req, res) => {
 		const booking = await prisma.vehicleBooking.update({
 			where: { id },
 			data: {
-				personnelId: personnelId !== undefined ? personnelId || null : undefined,
-				customName: customName !== undefined ? customName || null : undefined,
+				customName: customName || undefined,
 				customUnit: customUnit !== undefined ? customUnit || null : undefined,
 				startDate: startDate ? new Date(startDate) : undefined,
 				endDate: endDate ? new Date(endDate) : undefined,

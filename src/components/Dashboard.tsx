@@ -43,6 +43,9 @@ interface Vehicle {
 	assignedToId?: string | null;
 	customDriverName?: string | null;
 	isLogisticPlatoon?: boolean;
+	isFuelTanker?: boolean;
+	fuelSupplyCapacity?: number;
+	currentFuelSupply?: number;
 }
 
 interface Trailer {
@@ -63,6 +66,8 @@ interface Supply {
 	quantity: number;
 	unit: string;
 	minLevel?: number;
+	linkedTrailerId?: string;
+	linkedVehicleId?: string;
 }
 
 interface Order {
@@ -288,12 +293,51 @@ export default function Dashboard() {
 	const fleetFuelPct =
 		totalVehCapacity > 0 ? Math.round((totalVehFuel / totalVehCapacity) * 100) : 0;
 
-	// Tanker fuel
+	// Tanker fuel - ALL CLASS III POL (Petroleum, Oils, Lubricants)
+	// Include trailer fuel tankers
 	const fuelTankers = trailers.filter(
 		t => t.trailerType === 'FUEL_TANKER' && t.isFunctional
 	);
-	const tankerCapacity = fuelTankers.reduce((s, t) => s + (t.fuelCapacity || 0), 0);
-	const tankerFuel = fuelTankers.reduce((s, t) => s + (t.currentFuel || 0), 0);
+	const trailerTankerCapacity = fuelTankers.reduce(
+		(s, t) => s + (t.fuelCapacity || 0),
+		0
+	);
+	const trailerTankerFuel = fuelTankers.reduce(
+		(s, t) => s + (t.currentFuel || 0),
+		0
+	);
+
+	// Include vehicle fuel tankers
+	const vehicleFuelTankers = vehicles.filter(
+		v => v.isFuelTanker && v.isFunctional && v.fuelSupplyCapacity
+	);
+	const vehicleTankerCapacity = vehicleFuelTankers.reduce(
+		(s, v) => s + (v.fuelSupplyCapacity || 0),
+		0
+	);
+	const vehicleTankerFuel = vehicleFuelTankers.reduce(
+		(s, v) => s + (v.currentFuelSupply || 0),
+		0
+	);
+
+	// Include CLASS_III supplies from inventory (non-linked items)
+	const class3Supplies = supplies.filter(
+		s =>
+			s.natoClass === 'CLASS_III' &&
+			!s.linkedTrailerId &&
+			!s.linkedVehicleId &&
+			s.unit === 'L'
+	);
+	const class3Capacity = class3Supplies.reduce(
+		(s, supply) => s + (supply.minLevel ? supply.minLevel * 5 : supply.quantity),
+		0
+	); // Estimate max capacity as 5x min level or current qty
+	const class3Fuel = class3Supplies.reduce((s, supply) => s + supply.quantity, 0);
+
+	// Total fuel supply across all sources
+	const tankerCapacity =
+		trailerTankerCapacity + vehicleTankerCapacity + class3Capacity;
+	const tankerFuel = trailerTankerFuel + vehicleTankerFuel + class3Fuel;
 	const tankerPct =
 		tankerCapacity > 0 ? Math.round((tankerFuel / tankerCapacity) * 100) : 0;
 

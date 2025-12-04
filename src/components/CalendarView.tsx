@@ -242,13 +242,14 @@ interface Vehicle {
 	customDriverRank?: string;
 	customDriverName?: string;
 	customDriverCompany?: string;
+	isLogisticPlatoon: boolean;
 }
 
 interface VehicleBooking {
 	id: string;
 	vehicleId: string;
-	personnelId?: string | null;
-	customDriverName?: string | null;
+	customName: string; // External unit name (required)
+	customUnit?: string | null; // External company/unit
 	startDate: string;
 	endDate: string;
 	startTime: string;
@@ -582,6 +583,20 @@ export default function CalendarView() {
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
+
+		// Validate end time is not before start time (if both are provided)
+		if (formData.endTime && formData.startTime) {
+			const startMinutes =
+				parseInt(formData.startTime.split(':')[0]) * 60 +
+				parseInt(formData.startTime.split(':')[1]);
+			const endMinutes =
+				parseInt(formData.endTime.split(':')[0]) * 60 +
+				parseInt(formData.endTime.split(':')[1]);
+			if (endMinutes <= startMinutes) {
+				alert('End time must be after start time.');
+				return;
+			}
+		}
 
 		try {
 			const method = editingEvent ? 'PUT' : 'POST';
@@ -2188,8 +2203,20 @@ export default function CalendarView() {
 																}
 															}}
 														/>
-														<span className="cal-vehicle-type">{v.vehicleType}</span>
-														<span>{v.name}</span>
+														<span
+															className="cal-vehicle-type"
+															style={{
+																background: v.isLogisticPlatoon
+																	? 'var(--olive-dark)'
+																	: '#2c3e50',
+																color: 'white',
+															}}
+														>
+															{v.vehicleType}
+														</span>
+														<span style={{ color: 'var(--text-dark)' }}>
+															{v.name}
+														</span>
 														<span className="cal-license-plate">
 															{v.licensePlate}
 														</span>

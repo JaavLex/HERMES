@@ -70,6 +70,7 @@ router.post('/', async (req, res) => {
 			isFunctional,
 			fuelCapacity,
 			currentFuel,
+			isLogisticPlatoon,
 			notes,
 		} = req.body;
 
@@ -84,6 +85,7 @@ router.post('/', async (req, res) => {
 					trailerType === 'FUEL_TANKER' ? parseFloat(fuelCapacity) || null : null,
 				currentFuel:
 					trailerType === 'FUEL_TANKER' ? parseFloat(currentFuel) || 0 : null,
+				isLogisticPlatoon: isLogisticPlatoon ?? false,
 				notes,
 			},
 		});
@@ -122,6 +124,7 @@ router.put('/:id', async (req, res) => {
 			isFunctional,
 			fuelCapacity,
 			currentFuel,
+			isLogisticPlatoon,
 			notes,
 		} = req.body;
 
@@ -137,6 +140,8 @@ router.put('/:id', async (req, res) => {
 					trailerType === 'FUEL_TANKER' ? parseFloat(fuelCapacity) || null : null,
 				currentFuel:
 					trailerType === 'FUEL_TANKER' ? parseFloat(currentFuel) || 0 : null,
+				isLogisticPlatoon:
+					isLogisticPlatoon !== undefined ? isLogisticPlatoon : undefined,
 				notes,
 			},
 		});

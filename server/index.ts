@@ -17,6 +17,7 @@ import calendarRoutes from './routes/calendar';
 import squadsRoutes from './routes/squads';
 import activityLogRoutes from './routes/activityLog';
 import bookingsRoutes from './routes/bookings';
+import trailerBookingsRoutes from './routes/trailerBookings';
 
 // Load environment variables
 config();
@@ -43,6 +44,7 @@ app.use('/api/calendar', calendarRoutes);
 app.use('/api/squads', squadsRoutes);
 app.use('/api/activity-log', activityLogRoutes);
 app.use('/api/bookings', bookingsRoutes);
+app.use('/api/trailer-bookings', trailerBookingsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

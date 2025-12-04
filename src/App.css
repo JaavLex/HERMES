@@ -3323,6 +3323,7 @@ textarea::-moz-placeholder {
 	cursor: pointer;
 	transition: all 0.15s;
 	border-bottom: 1px solid var(--border);
+	color: var(--text-dark);
 }
 
 .cal-multi-option:last-child {

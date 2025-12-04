@@ -62,8 +62,13 @@ model Vehicle {
   name                String
   vehicleType         String // Free text vehicle type
   isFunctional        Boolean  @default(true)
-  fuelCapacity        Float // Liters
-  currentFuel         Float    @default(0)
+  fuelCapacity        Float // Liters (for vehicle operation)
+  currentFuel         Float    @default(0) // Current vehicle fuel
+  // Fuel tanker fields (when vehicle is a fuel tanker)
+  isFuelTanker        Boolean  @default(false) // Is this vehicle a fuel tanker?
+  fuelSupplyCapacity  Float? // Liters of fuel to supply (tanker capacity)
+  currentFuelSupply   Float? // Current fuel supply level in tanker
+  linkedSupplyId      String? // Link to fuel supply inventory
   notes               String?
   // Ownership/platoon fields
   ownerUnit           String? // e.g., "Cp Log 1", "Plt 2", or custom company
@@ -77,29 +82,30 @@ model Vehicle {
   updatedAt           DateTime @updatedAt
 
   // Bookings for this vehicle
-  bookings VehicleBooking[]
+  bookings     VehicleBooking[]
+  // Linked supply for fuel tanker vehicles
+  linkedSupply Supply?          @relation("VehicleSupply")
 }
 
 model VehicleBooking {
-  id          String        @id @default(cuid())
-  vehicleId   String
-  vehicle     Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
-  // Who booked it
-  personnelId String? // Personnel ID if assigned to known person
-  customName  String? // For external bookings (name)
-  customUnit  String? // For external bookings (company/unit)
+  id         String        @id @default(cuid())
+  vehicleId  String
+  vehicle    Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  // Who booked it (external only - internal personnel bookings are via calendar events)
+  customName String // External unit name (required)
+  customUnit String? // External company/unit details
   // Booking timeframe
-  startDate   DateTime // Date of booking start
-  endDate     DateTime // Date of booking end
-  startTime   String // "08:00" format
-  endTime     String // "17:00" format
+  startDate  DateTime // Date of booking start
+  endDate    DateTime // Date of booking end
+  startTime  String // "08:00" format
+  endTime    String // "17:00" format
   // Details
-  purpose     String? // Purpose of booking
-  eventId     String? // Linked calendar event ID if booking came from event
-  status      BookingStatus @default(ACTIVE)
-  notes       String?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  purpose    String? // Purpose of booking
+  eventId    String? // Linked calendar event ID if booking came from event
+  status     BookingStatus @default(ACTIVE)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
   @@index([vehicleId])
   @@index([startDate, endDate])
@@ -116,6 +122,8 @@ model Trailer {
   fuelCapacity        Float? // Liters (only for FUEL_TANKER)
   currentFuel         Float? // Current fuel level (only for FUEL_TANKER)
   notes               String?
+  // Ownership/platoon fields
+  isLogisticPlatoon   Boolean     @default(false) // Marked as log platoon trailer
   // Assignment fields
   assignedToId        String? // Personnel ID if assigned to known person
   customDriverRank    String? // For custom driver
@@ -125,7 +133,34 @@ model Trailer {
   updatedAt           DateTime    @updatedAt
 
   // Linked supply for fuel tankers
-  linkedSupply Supply?
+  linkedSupply Supply?          @relation("TrailerSupply")
+  // Bookings for this trailer
+  bookings     TrailerBooking[]
+}
+
+model TrailerBooking {
+  id         String        @id @default(cuid())
+  trailerId  String
+  trailer    Trailer       @relation(fields: [trailerId], references: [id], onDelete: Cascade)
+  // Who booked it (external only - internal personnel bookings are via calendar events)
+  customName String // External unit name (required)
+  customUnit String? // External company/unit details
+  // Booking timeframe
+  startDate  DateTime // Date of booking start
+  endDate    DateTime // Date of booking end
+  startTime  String // "08:00" format
+  endTime    String // "17:00" format
+  // Details
+  purpose    String? // Purpose of booking
+  eventId    String? // Linked calendar event ID if booking came from event
+  status     BookingStatus @default(ACTIVE)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([trailerId])
+  @@index([startDate, endDate])
+  @@index([status])
 }
 
 model Supply {
@@ -137,7 +172,9 @@ model Supply {
   description     String?
   minLevel        Float? // Minimum stock level for alerts
   linkedTrailerId String?         @unique // Link to fuel tanker trailer
-  linkedTrailer   Trailer?        @relation(fields: [linkedTrailerId], references: [id], onDelete: SetNull)
+  linkedTrailer   Trailer?        @relation("TrailerSupply", fields: [linkedTrailerId], references: [id], onDelete: SetNull)
+  linkedVehicleId String?         @unique // Link to fuel tanker vehicle
+  linkedVehicle   Vehicle?        @relation("VehicleSupply", fields: [linkedVehicleId], references: [id], onDelete: SetNull)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 }
@@ -381,4 +418,6 @@ enum LogAction {
   REPAIR_END
   GENERATE
   SAVE
+  BOOK
+  CANCEL_BOOKING
 }
