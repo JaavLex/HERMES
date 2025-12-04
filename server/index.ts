@@ -16,6 +16,7 @@ import ordersRoutes from './routes/orders';
 import calendarRoutes from './routes/calendar';
 import squadsRoutes from './routes/squads';
 import activityLogRoutes from './routes/activityLog';
+import bookingsRoutes from './routes/bookings';
 
 // Load environment variables
 config();
@@ -41,6 +42,7 @@ app.use('/api/orders', ordersRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/squads', squadsRoutes);
 app.use('/api/activity-log', activityLogRoutes);
+app.use('/api/bookings', bookingsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

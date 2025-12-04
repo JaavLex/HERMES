@@ -56,6 +56,33 @@ router.get('/transport', async (req, res) => {
 	}
 });
 
+// GET /api/activity-log/entity/:entityId - Get logs for a specific entity
+router.get('/entity/:entityId', async (req, res) => {
+	try {
+		const { entityId } = req.params;
+		const { action, limit = '100' } = req.query;
+
+		const where: Record<string, unknown> = { entityId };
+
+		if (action) {
+			// Support multiple actions via comma-separated list
+			const actions = (action as string).split(',');
+			where.action = { in: actions };
+		}
+
+		const logs = await prisma.activityLog.findMany({
+			where,
+			orderBy: { timestamp: 'desc' },
+			take: parseInt(limit as string),
+		});
+
+		res.json(logs);
+	} catch (error) {
+		console.error('Error fetching entity logs:', error);
+		res.status(500).json({ error: 'Failed to fetch entity logs' });
+	}
+});
+
 // POST /api/activity-log - Create new log entry
 router.post('/', async (req, res) => {
 	try {

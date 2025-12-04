@@ -42,6 +42,7 @@ interface Vehicle {
 	currentFuel: number;
 	assignedToId?: string | null;
 	customDriverName?: string | null;
+	isLogisticPlatoon?: boolean;
 }
 
 interface Trailer {
@@ -268,6 +269,12 @@ export default function Dashboard() {
 		v => v.isFunctional && isVehicleAvailable(v)
 	).length;
 
+	// Logistic Platoon vehicles
+	const logPlatoonVehicles = vehicles.filter(v => v.isLogisticPlatoon);
+	const logPlatoonAvailable = logPlatoonVehicles.filter(
+		v => v.isFunctional && isVehicleAvailable(v)
+	).length;
+
 	// Trailer availability: functional and not assigned to anyone
 	const isTrailerAvailable = (t: Trailer) => !t.assignedToId && !t.customDriverName;
 	const operationalTrailers = trailers.filter(t => t.isFunctional).length;
@@ -405,6 +412,11 @@ export default function Dashboard() {
 							<div className="dash-metric-label">Vehicles Operational</div>
 							<div className="dash-metric-sub">
 								<span className="available">{availableVehicles} available</span>
+								{logPlatoonVehicles.length > 0 && (
+									<span className="info" style={{ color: '#3498db' }}>
+										{logPlatoonAvailable}/{logPlatoonVehicles.length} LOG
+									</span>
+								)}
 							</div>
 						</div>
 					</div>

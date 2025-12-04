@@ -10,6 +10,14 @@ router.get('/', async (req, res) => {
 	try {
 		const vehicles = await prisma.vehicle.findMany({
 			orderBy: { name: 'asc' },
+			include: {
+				bookings: {
+					where: {
+						endDate: { gte: new Date() },
+					},
+					orderBy: { startDate: 'asc' },
+				},
+			},
 		});
 		res.json(vehicles);
 	} catch (error) {
@@ -29,6 +37,8 @@ router.post('/', async (req, res) => {
 			fuelCapacity,
 			currentFuel,
 			notes,
+			ownerUnit,
+			isLogisticPlatoon,
 		} = req.body;
 
 		const vehicle = await prisma.vehicle.create({
@@ -40,6 +50,8 @@ router.post('/', async (req, res) => {
 				fuelCapacity: parseFloat(fuelCapacity) || 0,
 				currentFuel: parseFloat(currentFuel) || 0,
 				notes,
+				ownerUnit: ownerUnit || null,
+				isLogisticPlatoon: isLogisticPlatoon ?? false,
 			},
 		});
 
@@ -49,8 +61,10 @@ router.post('/', async (req, res) => {
 			entityType: 'Vehicle',
 			entityId: vehicle.id,
 			entityName: name,
-			description: `Added new vehicle "${name}" (${licensePlate})`,
-			details: { vehicleType, licensePlate },
+			description: `Added new vehicle "${name}" (${licensePlate})${
+				isLogisticPlatoon ? ' [Log Platoon]' : ''
+			}`,
+			details: { vehicleType, licensePlate, ownerUnit, isLogisticPlatoon },
 		});
 
 		res.status(201).json(vehicle);
@@ -72,6 +86,8 @@ router.put('/:id', async (req, res) => {
 			fuelCapacity,
 			currentFuel,
 			notes,
+			ownerUnit,
+			isLogisticPlatoon,
 		} = req.body;
 
 		const vehicle = await prisma.vehicle.update({
@@ -85,6 +101,9 @@ router.put('/:id', async (req, res) => {
 					fuelCapacity !== undefined ? parseFloat(fuelCapacity) : undefined,
 				currentFuel: currentFuel !== undefined ? parseFloat(currentFuel) : undefined,
 				notes,
+				ownerUnit: ownerUnit !== undefined ? ownerUnit || null : undefined,
+				isLogisticPlatoon:
+					isLogisticPlatoon !== undefined ? isLogisticPlatoon : undefined,
 			},
 		});
 

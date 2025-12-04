@@ -57,21 +57,53 @@ model Personnel {
 }
 
 model Vehicle {
-  id                  String      @id @default(cuid())
-  licensePlate        String      @unique
+  id                  String   @id @default(cuid())
+  licensePlate        String   @unique
   name                String
-  vehicleType         VehicleType
-  isFunctional        Boolean     @default(true)
+  vehicleType         String // Free text vehicle type
+  isFunctional        Boolean  @default(true)
   fuelCapacity        Float // Liters
-  currentFuel         Float       @default(0)
+  currentFuel         Float    @default(0)
   notes               String?
+  // Ownership/platoon fields
+  ownerUnit           String? // e.g., "Cp Log 1", "Plt 2", or custom company
+  isLogisticPlatoon   Boolean  @default(false) // Marked as log platoon vehicle
   // Assignment fields
   assignedToId        String? // Personnel ID if assigned to known person
   customDriverRank    String? // For custom driver
   customDriverName    String? // For custom driver
   customDriverCompany String? // For custom driver (company number)
-  createdAt           DateTime    @default(now())
-  updatedAt           DateTime    @updatedAt
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  // Bookings for this vehicle
+  bookings VehicleBooking[]
+}
+
+model VehicleBooking {
+  id          String        @id @default(cuid())
+  vehicleId   String
+  vehicle     Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  // Who booked it
+  personnelId String? // Personnel ID if assigned to known person
+  customName  String? // For external bookings (name)
+  customUnit  String? // For external bookings (company/unit)
+  // Booking timeframe
+  startDate   DateTime // Date of booking start
+  endDate     DateTime // Date of booking end
+  startTime   String // "08:00" format
+  endTime     String // "17:00" format
+  // Details
+  purpose     String? // Purpose of booking
+  eventId     String? // Linked calendar event ID if booking came from event
+  status      BookingStatus @default(ACTIVE)
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([vehicleId])
+  @@index([startDate, endDate])
+  @@index([status])
 }
 
 model Trailer {
@@ -79,6 +111,7 @@ model Trailer {
   licensePlate        String      @unique
   name                String
   trailerType         TrailerType
+  customTrailerType   String? // Custom type when trailerType is OTHER
   isFunctional        Boolean     @default(true)
   fuelCapacity        Float? // Liters (only for FUEL_TANKER)
   currentFuel         Float? // Current fuel level (only for FUEL_TANKER)
@@ -234,6 +267,12 @@ enum EventType {
 enum OrderStatus {
   PENDING
   DELIVERED
+}
+
+enum BookingStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
 }
 
 enum PointType {

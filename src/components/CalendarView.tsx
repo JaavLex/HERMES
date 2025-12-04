@@ -244,6 +244,21 @@ interface Vehicle {
 	customDriverCompany?: string;
 }
 
+interface VehicleBooking {
+	id: string;
+	vehicleId: string;
+	personnelId?: string | null;
+	customDriverName?: string | null;
+	startDate: string;
+	endDate: string;
+	startTime: string;
+	endTime: string;
+	purpose: string;
+	notes?: string | null;
+	status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+	eventId?: string | null;
+}
+
 interface Trailer {
 	id: string;
 	name: string;
@@ -274,6 +289,7 @@ export default function CalendarView() {
 	const [commandSquad, setCommandSquad] = useState<CommandSquad | null>(null);
 	const [vehicles, setVehicles] = useState<Vehicle[]>([]);
 	const [trailers, setTrailers] = useState<Trailer[]>([]);
+	const [vehicleBookings, setVehicleBookings] = useState<VehicleBooking[]>([]);
 	const [viewMode, setViewMode] = useState<ViewMode>('day'); // Default to day view
 	const [currentDate, setCurrentDate] = useState(new Date());
 	const [showEventModal, setShowEventModal] = useState(false);
@@ -428,6 +444,23 @@ export default function CalendarView() {
 					setTrailers(data);
 				}
 
+				// Fetch vehicle bookings for the current date range
+				const bookingsUrl =
+					viewMode === 'week'
+						? `/api/bookings?startDate=${format(
+								weekStart,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(weekEnd, 'yyyy-MM-dd')}&status=ACTIVE`
+						: `/api/bookings?startDate=${format(
+								currentDate,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(currentDate, 'yyyy-MM-dd')}&status=ACTIVE`;
+				const bookingsRes = await fetch(bookingsUrl);
+				if (bookingsRes.ok) {
+					const data = await bookingsRes.json();
+					setVehicleBookings(data);
+				}
+
 				// Update personnel readiness based on current time and events
 				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
 					console.error
@@ -563,8 +596,103 @@ export default function CalendarView() {
 			});
 
 			if (response.ok) {
+				const savedEvent = await response.json();
+				const eventId = savedEvent.id || editingEvent?.id;
+
+				// Handle vehicle bookings
+				if (eventId) {
+					// Get currently selected vehicle IDs
+					const newVehicleIds = formData.linkedVehicleIds;
+
+					// Get previously linked vehicle IDs (if editing)
+					const previousVehicleIds = editingEvent?.linkedVehicleIds
+						? JSON.parse(editingEvent.linkedVehicleIds)
+						: [];
+
+					// Find vehicles to add bookings for (newly selected)
+					const vehiclesToBook = newVehicleIds.filter(
+						(id: string) => !previousVehicleIds.includes(id)
+					);
+
+					// Find vehicles to remove bookings for (deselected)
+					const vehiclesToUnbook = previousVehicleIds.filter(
+						(id: string) => !newVehicleIds.includes(id)
+					);
+
+					// Create bookings for newly linked vehicles
+					for (const vehicleId of vehiclesToBook) {
+						await fetch('/api/bookings', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								vehicleId,
+								startDate: formData.date,
+								endDate: formData.date,
+								startTime: formData.startTime || '08:00',
+								endTime: formData.endTime || '17:00',
+								purpose: `Event: ${formData.title}`,
+								eventId: eventId,
+								status: 'ACTIVE',
+							}),
+						}).catch(console.error);
+					}
+
+					// Remove bookings for unlinked vehicles
+					for (const vehicleId of vehiclesToUnbook) {
+						const bookingToDelete = vehicleBookings.find(
+							b => b.vehicleId === vehicleId && b.eventId === eventId
+						);
+						if (bookingToDelete) {
+							await fetch(`/api/bookings/${bookingToDelete.id}`, {
+								method: 'DELETE',
+							}).catch(console.error);
+						}
+					}
+
+					// Update existing bookings if date/time changed
+					if (editingEvent) {
+						const unchangedVehicles = newVehicleIds.filter((id: string) =>
+							previousVehicleIds.includes(id)
+						);
+						for (const vehicleId of unchangedVehicles) {
+							const existingBooking = vehicleBookings.find(
+								b => b.vehicleId === vehicleId && b.eventId === eventId
+							);
+							if (existingBooking) {
+								await fetch(`/api/bookings/${existingBooking.id}`, {
+									method: 'PUT',
+									headers: { 'Content-Type': 'application/json' },
+									body: JSON.stringify({
+										startDate: formData.date,
+										endDate: formData.date,
+										startTime: formData.startTime || '08:00',
+										endTime: formData.endTime || '17:00',
+										purpose: `Event: ${formData.title}`,
+									}),
+								}).catch(console.error);
+							}
+						}
+					}
+				}
+
 				setShowEventModal(false);
 				refetchEvents();
+				// Refetch bookings to update the cache
+				const bookingsUrl =
+					viewMode === 'week'
+						? `/api/bookings?startDate=${format(
+								weekStart,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(weekEnd, 'yyyy-MM-dd')}&status=ACTIVE`
+						: `/api/bookings?startDate=${format(
+								currentDate,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(currentDate, 'yyyy-MM-dd')}&status=ACTIVE`;
+				const bookingsRes = await fetch(bookingsUrl);
+				if (bookingsRes.ok) {
+					const data = await bookingsRes.json();
+					setVehicleBookings(data);
+				}
 				// Update personnel readiness based on current events
 				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
 					console.error
@@ -583,12 +711,36 @@ export default function CalendarView() {
 		if (!confirm('Delete this event?')) return;
 
 		try {
+			// First delete any associated vehicle bookings
+			const eventBookings = vehicleBookings.filter(b => b.eventId === eventId);
+			for (const booking of eventBookings) {
+				await fetch(`/api/bookings/${booking.id}`, { method: 'DELETE' }).catch(
+					console.error
+				);
+			}
+
 			const response = await fetch(`/api/calendar/${eventId}`, {
 				method: 'DELETE',
 			});
 
 			if (response.ok) {
 				refetchEvents();
+				// Refetch bookings
+				const bookingsUrl =
+					viewMode === 'week'
+						? `/api/bookings?startDate=${format(
+								weekStart,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(weekEnd, 'yyyy-MM-dd')}&status=ACTIVE`
+						: `/api/bookings?startDate=${format(
+								currentDate,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(currentDate, 'yyyy-MM-dd')}&status=ACTIVE`;
+				const bookingsRes = await fetch(bookingsUrl);
+				if (bookingsRes.ok) {
+					const data = await bookingsRes.json();
+					setVehicleBookings(data);
+				}
 				// Update personnel readiness after deleting event
 				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
 					console.error
@@ -633,6 +785,77 @@ export default function CalendarView() {
 		}
 		const squad = squads.find(s => s.id === id);
 		return squad?.name || 'Unknown Squad';
+	};
+
+	// Check if a vehicle is booked during the event time
+	const isVehicleBookedDuringEvent = (vehicleId: string): boolean => {
+		// Use form date and time if available
+		const eventDate = formData.date || format(currentDate, 'yyyy-MM-dd');
+		const eventStartTime = formData.startTime || '08:00';
+		const eventEndTime = formData.endTime || '17:00';
+
+		return vehicleBookings.some(booking => {
+			if (booking.vehicleId !== vehicleId || booking.status !== 'ACTIVE')
+				return false;
+			// If this is an edit and the booking is for this event, it's not a conflict
+			if (editingEvent && booking.eventId === editingEvent.id) return false;
+
+			// Check date overlap
+			const bookingStart = booking.startDate;
+			const bookingEnd = booking.endDate;
+
+			if (eventDate < bookingStart || eventDate > bookingEnd) return false;
+
+			// Check time overlap on the same date
+			const eventStartMins =
+				parseInt(eventStartTime.split(':')[0]) * 60 +
+				parseInt(eventStartTime.split(':')[1]);
+			const eventEndMins =
+				parseInt(eventEndTime.split(':')[0]) * 60 +
+				parseInt(eventEndTime.split(':')[1]);
+			const bookingStartMins =
+				parseInt(booking.startTime.split(':')[0]) * 60 +
+				parseInt(booking.startTime.split(':')[1]);
+			const bookingEndMins =
+				parseInt(booking.endTime.split(':')[0]) * 60 +
+				parseInt(booking.endTime.split(':')[1]);
+
+			// Check if time ranges overlap
+			return eventStartMins < bookingEndMins && eventEndMins > bookingStartMins;
+		});
+	};
+
+	// Get booking info for a vehicle
+	const getVehicleBookingInfo = (vehicleId: string): VehicleBooking | undefined => {
+		const eventDate = formData.date || format(currentDate, 'yyyy-MM-dd');
+		const eventStartTime = formData.startTime || '08:00';
+		const eventEndTime = formData.endTime || '17:00';
+
+		return vehicleBookings.find(booking => {
+			if (booking.vehicleId !== vehicleId || booking.status !== 'ACTIVE')
+				return false;
+			if (editingEvent && booking.eventId === editingEvent.id) return false;
+
+			const bookingStart = booking.startDate;
+			const bookingEnd = booking.endDate;
+
+			if (eventDate < bookingStart || eventDate > bookingEnd) return false;
+
+			const eventStartMins =
+				parseInt(eventStartTime.split(':')[0]) * 60 +
+				parseInt(eventStartTime.split(':')[1]);
+			const eventEndMins =
+				parseInt(eventEndTime.split(':')[0]) * 60 +
+				parseInt(eventEndTime.split(':')[1]);
+			const bookingStartMins =
+				parseInt(booking.startTime.split(':')[0]) * 60 +
+				parseInt(booking.startTime.split(':')[1]);
+			const bookingEndMins =
+				parseInt(booking.endTime.split(':')[0]) * 60 +
+				parseInt(booking.endTime.split(':')[1]);
+
+			return eventStartMins < bookingEndMins && eventEndMins > bookingStartMins;
+		});
 	};
 
 	// Modal open handlers
@@ -1922,40 +2145,65 @@ export default function CalendarView() {
 										{vehicles.length === 0 ? (
 											<p className="cal-no-items">No vehicles available</p>
 										) : (
-											vehicles.map(v => (
-												<label
-													key={v.id}
-													className={`cal-multi-option ${
-														formData.linkedVehicleIds.includes(v.id)
-															? 'selected'
-															: ''
-													}`}
-												>
-													<input
-														type="checkbox"
-														checked={formData.linkedVehicleIds.includes(v.id)}
-														onChange={() => {
-															const current = formData.linkedVehicleIds;
-															if (current.includes(v.id)) {
-																setFormData({
-																	...formData,
-																	linkedVehicleIds: current.filter(
-																		id => id !== v.id
-																	),
-																});
-															} else {
-																setFormData({
-																	...formData,
-																	linkedVehicleIds: [...current, v.id],
-																});
-															}
-														}}
-													/>
-													<span className="cal-vehicle-type">{v.vehicleType}</span>
-													<span>{v.name}</span>
-													<span className="cal-license-plate">{v.licensePlate}</span>
-												</label>
-											))
+											vehicles.map(v => {
+												const isBooked = isVehicleBookedDuringEvent(v.id);
+												const bookingInfo = isBooked
+													? getVehicleBookingInfo(v.id)
+													: null;
+												const isAlreadySelected = formData.linkedVehicleIds.includes(
+													v.id
+												);
+
+												return (
+													<label
+														key={v.id}
+														className={`cal-multi-option ${
+															isAlreadySelected ? 'selected' : ''
+														} ${isBooked ? 'disabled booked' : ''}`}
+														title={
+															isBooked
+																? `Booked: ${bookingInfo?.purpose || 'Reserved'}`
+																: ''
+														}
+													>
+														<input
+															type="checkbox"
+															checked={isAlreadySelected}
+															disabled={isBooked && !isAlreadySelected}
+															onChange={() => {
+																if (isBooked && !isAlreadySelected) return;
+																const current = formData.linkedVehicleIds;
+																if (current.includes(v.id)) {
+																	setFormData({
+																		...formData,
+																		linkedVehicleIds: current.filter(
+																			id => id !== v.id
+																		),
+																	});
+																} else {
+																	setFormData({
+																		...formData,
+																		linkedVehicleIds: [...current, v.id],
+																	});
+																}
+															}}
+														/>
+														<span className="cal-vehicle-type">{v.vehicleType}</span>
+														<span>{v.name}</span>
+														<span className="cal-license-plate">
+															{v.licensePlate}
+														</span>
+														{isBooked && (
+															<span
+																className="cal-booked-badge"
+																title={bookingInfo?.purpose || 'Reserved'}
+															>
+																<AlertCircle size={12} /> Booked
+															</span>
+														)}
+													</label>
+												);
+											})
 										)}
 									</div>
 								</div>

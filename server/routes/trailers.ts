@@ -66,6 +66,7 @@ router.post('/', async (req, res) => {
 			licensePlate,
 			name,
 			trailerType,
+			customTrailerType,
 			isFunctional,
 			fuelCapacity,
 			currentFuel,
@@ -77,6 +78,7 @@ router.post('/', async (req, res) => {
 				licensePlate,
 				name,
 				trailerType,
+				customTrailerType: trailerType === 'OTHER' ? customTrailerType : null,
 				isFunctional: isFunctional ?? true,
 				fuelCapacity:
 					trailerType === 'FUEL_TANKER' ? parseFloat(fuelCapacity) || null : null,
@@ -98,7 +100,7 @@ router.post('/', async (req, res) => {
 			entityId: trailer.id,
 			entityName: name,
 			description: `Added new trailer "${name}" (${licensePlate})`,
-			details: { trailerType, licensePlate },
+			details: { trailerType, customTrailerType, licensePlate },
 		});
 
 		res.status(201).json(trailer);
@@ -116,6 +118,7 @@ router.put('/:id', async (req, res) => {
 			licensePlate,
 			name,
 			trailerType,
+			customTrailerType,
 			isFunctional,
 			fuelCapacity,
 			currentFuel,
@@ -128,6 +131,7 @@ router.put('/:id', async (req, res) => {
 				licensePlate,
 				name,
 				trailerType,
+				customTrailerType: trailerType === 'OTHER' ? customTrailerType : null,
 				isFunctional,
 				fuelCapacity:
 					trailerType === 'FUEL_TANKER' ? parseFloat(fuelCapacity) || null : null,

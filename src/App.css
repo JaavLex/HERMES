@@ -541,6 +541,23 @@ select:focus {
 	border-left: 4px solid var(--olive-dark);
 }
 
+.stat-card.compact {
+	padding: 12px 8px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+}
+
+.stat-card.compact .stat-value {
+	font-size: 24px;
+	margin-bottom: 2px;
+}
+
+.stat-card.compact .stat-label {
+	font-size: 10px;
+}
+
 .stat-value {
 	font-size: 32px;
 	font-weight: 700;
@@ -3326,10 +3343,43 @@ textarea::-moz-placeholder {
 	border-color: rgba(155, 89, 182, 0.3);
 }
 
+.cal-multi-option.disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.cal-multi-option.disabled:hover {
+	background: var(--surface);
+}
+
+.cal-multi-option.booked {
+	background: rgba(231, 76, 60, 0.08);
+	border-color: rgba(231, 76, 60, 0.2);
+}
+
+.cal-booked-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 6px;
+	border-radius: 4px;
+	font-size: 0.65rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	background: rgba(231, 76, 60, 0.15);
+	color: #e74c3c;
+	margin-left: auto;
+}
+
 .cal-multi-option input[type='checkbox'] {
 	width: 16px;
 	height: 16px;
 	accent-color: var(--accent);
+}
+
+.cal-multi-option input[type='checkbox']:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
 }
 
 .cal-no-items {
@@ -4124,6 +4174,7 @@ textarea::-moz-placeholder {
 .command-squad-header {
 	display: flex;
 	align-items: center;
+	justify-content: space-between;
 	gap: 10px;
 	margin-bottom: 20px;
 	padding-bottom: 12px;
@@ -4592,22 +4643,22 @@ textarea::-moz-placeholder {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 28px;
-	min-height: 28px;
-	width: 28px;
-	height: 28px;
+	width: 20px;
+	height: 20px;
+	padding: 0;
 	border: none;
-	border-radius: 4px;
+	border-radius: 50%;
 	background: transparent;
 	color: var(--olive-light);
 	cursor: pointer;
 	transition: all 0.2s;
 	flex-shrink: 0;
+	aspect-ratio: 1;
 }
 
 .btn-icon-small svg {
-	width: 14px;
-	height: 14px;
+	width: 12px;
+	height: 12px;
 	flex-shrink: 0;
 }
 

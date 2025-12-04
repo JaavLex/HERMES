@@ -798,26 +798,25 @@ export default function MapView() {
 				style={{
 					height: '600px',
 					width: '100%',
-					border: '2px solid red',
 					position: 'relative',
-					backgroundColor: '#f0f0f0',
+					backgroundColor: '#e5e7eb',
+					borderRadius: '12px',
+					overflow: 'hidden',
+					boxShadow:
+						'0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
 				}}
 			>
-				<div
-					style={{
-						position: 'absolute',
-						top: '10px',
-						left: '10px',
-						background: 'white',
-						padding: '5px',
-						zIndex: 1000,
-						fontSize: '12px',
+				<LeafletMap
+					points={points}
+					isAddingPoint={isAddingPoint}
+					onMapClick={(lat, lng) => {
+						if (isAddingPoint && newPointName.trim()) {
+							handleAddPoint(lat, lng);
+						} else if (isAddingPoint && !newPointName.trim()) {
+							alert('Please enter a point name first');
+						}
 					}}
-				>
-					Map Container Ready - Points: {points.length}
-				</div>
-
-				<LeafletMap points={points} />
+				/>
 			</div>
 
 			{/* Route Generation Controls - Below Map */}

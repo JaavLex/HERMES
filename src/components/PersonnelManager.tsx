@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit2, Trash2, Users, RefreshCw } from 'lucide-react';
+import {
+	Plus,
+	Edit2,
+	Trash2,
+	Users,
+	RefreshCw,
+	Printer,
+	ChevronUp,
+	ChevronDown,
+} from 'lucide-react';
+import { format } from 'date-fns';
 
 interface Personnel {
 	id: string;
@@ -26,12 +36,32 @@ interface SquadAssignment {
 	isHelper?: boolean;
 }
 
+type SortColumn =
+	| 'name'
+	| 'rank'
+	| 'function'
+	| 'licenses'
+	| 'squad'
+	| 'status'
+	| 'readiness'
+	| 'restrictions';
+type SortDirection = 'asc' | 'desc';
+
 const RANKS = {
 	SOLDIER: 'Soldier',
 	CORPORAL: 'Corporal',
 	SERGEANT: 'Sergeant',
 	STAFF_SERGEANT: 'Staff Sergeant',
 	LIEUTENANT: 'Lieutenant',
+};
+
+// Rank order for sorting (higher = more senior)
+const RANK_ORDER: Record<string, number> = {
+	LIEUTENANT: 5,
+	STAFF_SERGEANT: 4,
+	SERGEANT: 3,
+	CORPORAL: 2,
+	SOLDIER: 1,
 };
 
 const FUNCTIONS = {
@@ -55,6 +85,8 @@ export default function PersonnelManager() {
 	const [editingPersonnel, setEditingPersonnel] = useState<Personnel | null>(null);
 	const [filter, setFilter] = useState('all');
 	const [updatingReadiness, setUpdatingReadiness] = useState(false);
+	const [sortColumn, setSortColumn] = useState<SortColumn>('rank');
+	const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
 	const [formData, setFormData] = useState<Partial<Personnel>>({
 		firstName: '',
@@ -299,6 +331,336 @@ export default function PersonnelManager() {
 		}
 	});
 
+	// Sort personnel
+	const sortedPersonnel = [...filteredPersonnel].sort((a, b) => {
+		let comparison = 0;
+
+		switch (sortColumn) {
+			case 'name':
+				comparison = `${a.lastName} ${a.firstName}`.localeCompare(
+					`${b.lastName} ${b.firstName}`
+				);
+				break;
+			case 'rank':
+				comparison = RANK_ORDER[a.rank] - RANK_ORDER[b.rank];
+				break;
+			case 'function':
+				comparison = FUNCTIONS[a.function].localeCompare(FUNCTIONS[b.function]);
+				break;
+			case 'licenses':
+				comparison = a.licenses.length - b.licenses.length;
+				break;
+			case 'squad':
+				const squadA = squadAssignments[a.id]?.squadName || '';
+				const squadB = squadAssignments[b.id]?.squadName || '';
+				comparison = squadA.localeCompare(squadB);
+				break;
+			case 'status':
+				comparison = (a.presence ? 1 : 0) - (b.presence ? 1 : 0);
+				break;
+			case 'readiness':
+				comparison = a.readiness.localeCompare(b.readiness);
+				break;
+			case 'restrictions':
+				const restrictionsA =
+					(a.weaponRestriction ? 1 : 0) + (a.medicalExemption ? 1 : 0);
+				const restrictionsB =
+					(b.weaponRestriction ? 1 : 0) + (b.medicalExemption ? 1 : 0);
+				comparison = restrictionsA - restrictionsB;
+				break;
+		}
+
+		return sortDirection === 'asc' ? comparison : -comparison;
+	});
+
+	const handleSort = (column: SortColumn) => {
+		if (sortColumn === column) {
+			setSortDirection(prev => (prev === 'asc' ? 'desc' : 'asc'));
+		} else {
+			setSortColumn(column);
+			setSortDirection(column === 'rank' ? 'desc' : 'asc');
+		}
+	};
+
+	const SortIcon = ({ column }: { column: SortColumn }) => {
+		if (sortColumn !== column) return null;
+		return sortDirection === 'asc' ? (
+			<ChevronUp size={14} />
+		) : (
+			<ChevronDown size={14} />
+		);
+	};
+
+	const handlePrint = () => {
+		const printWindow = window.open('', '_blank', 'width=1200,height=800');
+		if (!printWindow) return;
+
+		const printContent = `
+			<!DOCTYPE html>
+			<html>
+			<head>
+				<title>Personnel Roster</title>
+				<meta charset="utf-8">
+				<style>
+					@page {
+						size: A4 landscape;
+						margin: 10mm;
+					}
+					
+					* {
+						box-sizing: border-box;
+					}
+					
+					body { 
+						font-family: Arial, sans-serif; 
+						margin: 0; 
+						padding: 0;
+						line-height: 1.3;
+						color: #000;
+						font-size: 10px;
+					}
+					
+					.header { 
+						display: flex;
+						justify-content: space-between;
+						align-items: center;
+						border-bottom: 2px solid #000; 
+						padding-bottom: 8px; 
+						margin-bottom: 12px;
+					}
+					
+					.header h1 { 
+						margin: 0; 
+						font-size: 18px;
+						font-weight: bold;
+					}
+					
+					.header .meta {
+						text-align: right;
+						font-size: 9px;
+						color: #444;
+					}
+					
+					.summary {
+						display: flex;
+						gap: 20px;
+						margin-bottom: 12px;
+						padding: 8px;
+						background: #f5f5f5;
+						border: 1px solid #ccc;
+						font-size: 9px;
+					}
+					
+					.summary-item {
+						display: flex;
+						gap: 4px;
+					}
+					
+					.summary-item strong {
+						color: #333;
+					}
+					
+					table {
+						width: 100%;
+						border-collapse: collapse;
+						font-size: 9px;
+					}
+					
+					th, td {
+						border: 1px solid #333;
+						padding: 5px 6px;
+						text-align: left;
+					}
+					
+					th {
+						background: #1e3a5f;
+						color: white;
+						font-weight: bold;
+						font-size: 9px;
+					}
+					
+					tr:nth-child(even) {
+						background: #f9f9f9;
+					}
+					
+					.badge {
+						display: inline-block;
+						padding: 1px 4px;
+						border-radius: 3px;
+						font-size: 8px;
+						margin-right: 2px;
+					}
+					
+					.badge-license {
+						background: #4a5d23;
+						color: white;
+					}
+					
+					.badge-present {
+						background: #166534;
+						color: white;
+					}
+					
+					.badge-absent {
+						background: #991b1b;
+						color: white;
+					}
+					
+					.badge-available {
+						background: #166534;
+						color: white;
+					}
+					
+					.badge-busy {
+						background: #92400e;
+						color: white;
+					}
+					
+					.badge-restriction {
+						background: #991b1b;
+						color: white;
+					}
+					
+					.notes {
+						font-size: 8px;
+						color: #666;
+						font-style: italic;
+					}
+					
+					@media print {
+						body { 
+							margin: 0; 
+							padding: 0;
+							print-color-adjust: exact;
+							-webkit-print-color-adjust: exact;
+						}
+					}
+				</style>
+			</head>
+			<body>
+				<div class="header">
+					<h1>👥 Personnel Roster</h1>
+					<div class="meta">
+						<div>Swiss Army Logistics</div>
+						<div>${format(new Date(), 'dd MMM yyyy HH:mm')}</div>
+					</div>
+				</div>
+				
+				<div class="summary">
+					<div class="summary-item"><strong>Total:</strong> ${sortedPersonnel.length}</div>
+					<div class="summary-item"><strong>Present:</strong> ${
+						sortedPersonnel.filter(p => p.presence).length
+					}</div>
+					<div class="summary-item"><strong>Absent:</strong> ${
+						sortedPersonnel.filter(p => !p.presence).length
+					}</div>
+					<div class="summary-item"><strong>Available:</strong> ${
+						sortedPersonnel.filter(p => p.readiness === 'AVAILABLE').length
+					}</div>
+					<div class="summary-item"><strong>Busy:</strong> ${
+						sortedPersonnel.filter(p => p.readiness === 'BUSY').length
+					}</div>
+					<div class="summary-item"><strong>Medical:</strong> ${
+						sortedPersonnel.filter(p => p.medicalExemption).length
+					}</div>
+					<div class="summary-item"><strong>Weapon Restriction:</strong> ${
+						sortedPersonnel.filter(p => p.weaponRestriction).length
+					}</div>
+				</div>
+				
+				<table>
+					<thead>
+						<tr>
+							<th style="width: 5%">#</th>
+							<th style="width: 15%">Name</th>
+							<th style="width: 12%">Rank</th>
+							<th style="width: 14%">Function</th>
+							<th style="width: 10%">Licenses</th>
+							<th style="width: 14%">Squad</th>
+							<th style="width: 8%">Status</th>
+							<th style="width: 8%">Readiness</th>
+							<th style="width: 10%">Restrictions</th>
+						</tr>
+					</thead>
+					<tbody>
+						${sortedPersonnel
+							.map((person, index) => {
+								const squadInfo = squadAssignments[person.id];
+								const squadLabel = squadInfo?.squadName
+									? `${squadInfo.squadName}${
+											squadInfo.isPlatoonLeader
+												? ' (Plt Ldr)'
+												: squadInfo.isHelper
+												? ' (Helper)'
+												: squadInfo.isSquadLeader
+												? ' (Sqd Ldr)'
+												: squadInfo.isActingSquadLeader
+												? ' (Act. Sqd Ldr)'
+												: ''
+									  }`
+									: '-';
+
+								return `
+								<tr>
+									<td>${index + 1}</td>
+									<td>
+										<strong>${person.lastName}, ${person.firstName}</strong>
+										${person.notes ? `<div class="notes">${person.notes}</div>` : ''}
+									</td>
+									<td>${RANKS[person.rank]}</td>
+									<td>${FUNCTIONS[person.function]}</td>
+									<td>${
+										person.licenses
+											.map(
+												l =>
+													`<span class="badge badge-license">${LICENSES[l]}</span>`
+											)
+											.join('') || '-'
+									}</td>
+									<td>${squadLabel}</td>
+									<td><span class="badge ${person.presence ? 'badge-present' : 'badge-absent'}">${
+									person.presence ? 'Present' : 'Absent'
+								}</span></td>
+									<td><span class="badge ${
+										person.readiness === 'AVAILABLE'
+											? 'badge-available'
+											: 'badge-busy'
+									}">${
+									person.readiness === 'AVAILABLE' ? 'Available' : 'Busy'
+								}</span></td>
+									<td>
+										${
+											person.weaponRestriction
+												? '<span class="badge badge-restriction">Weapon</span>'
+												: ''
+										}
+										${
+											person.medicalExemption
+												? '<span class="badge badge-restriction">Medical</span>'
+												: ''
+										}
+										${!person.weaponRestriction && !person.medicalExemption ? '-' : ''}
+									</td>
+								</tr>
+							`;
+							})
+							.join('')}
+					</tbody>
+				</table>
+				
+				<script>
+					setTimeout(function() {
+						window.print();
+					}, 300);
+				<\/script>
+			</body>
+			</html>
+		`;
+
+		printWindow.document.write(printContent);
+		printWindow.document.close();
+	};
+
 	const handleLicenseChange = (license: keyof typeof LICENSES, checked: boolean) => {
 		setFormData(prev => ({
 			...prev,
@@ -354,6 +716,14 @@ export default function PersonnelManager() {
 					</span>
 				</div>
 				<div className="flex items-center gap-2">
+					<button
+						className="btn btn-secondary"
+						onClick={handlePrint}
+						title="Print personnel roster"
+					>
+						<Printer size={16} />
+						Print
+					</button>
 					<button
 						className="btn btn-secondary"
 						onClick={updateAllReadiness}
@@ -564,19 +934,75 @@ export default function PersonnelManager() {
 				<table className="table">
 					<thead>
 						<tr>
-							<th>Name</th>
-							<th>Rank</th>
-							<th>Function</th>
-							<th>Licenses</th>
-							<th>Squad</th>
-							<th>Status</th>
-							<th>Readiness</th>
-							<th>Restrictions</th>
+							<th
+								onClick={() => handleSort('name')}
+								style={{ cursor: 'pointer', userSelect: 'none' }}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+									Name <SortIcon column="name" />
+								</div>
+							</th>
+							<th
+								onClick={() => handleSort('rank')}
+								style={{ cursor: 'pointer', userSelect: 'none' }}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+									Rank <SortIcon column="rank" />
+								</div>
+							</th>
+							<th
+								onClick={() => handleSort('function')}
+								style={{ cursor: 'pointer', userSelect: 'none' }}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+									Function <SortIcon column="function" />
+								</div>
+							</th>
+							<th
+								onClick={() => handleSort('licenses')}
+								style={{ cursor: 'pointer', userSelect: 'none' }}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+									Licenses <SortIcon column="licenses" />
+								</div>
+							</th>
+							<th
+								onClick={() => handleSort('squad')}
+								style={{ cursor: 'pointer', userSelect: 'none' }}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+									Squad <SortIcon column="squad" />
+								</div>
+							</th>
+							<th
+								onClick={() => handleSort('status')}
+								style={{ cursor: 'pointer', userSelect: 'none' }}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+									Status <SortIcon column="status" />
+								</div>
+							</th>
+							<th
+								onClick={() => handleSort('readiness')}
+								style={{ cursor: 'pointer', userSelect: 'none' }}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+									Readiness <SortIcon column="readiness" />
+								</div>
+							</th>
+							<th
+								onClick={() => handleSort('restrictions')}
+								style={{ cursor: 'pointer', userSelect: 'none' }}
+							>
+								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+									Restrictions <SortIcon column="restrictions" />
+								</div>
+							</th>
 							<th>Actions</th>
 						</tr>
 					</thead>
 					<tbody>
-						{filteredPersonnel.map(person => {
+						{sortedPersonnel.map(person => {
 							const squadInfo = getSquadLabel(squadAssignments[person.id]);
 							return (
 								<tr key={person.id}>

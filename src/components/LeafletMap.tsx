@@ -4,90 +4,157 @@ import { createNATOSymbolHTML } from '../utils/natoSymbolsHTML';
 
 // Fix Leaflet default icon paths
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+	iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+	iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+	shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 });
 
 interface LeafletMapProps {
-  points?: Array<{
-    id: string;
-    name: string;
-    type: string;
-    lat: number;
-    lng: number;
-  }>;
+	points?: Array<{
+		id: string;
+		name: string;
+		type: string;
+		lat: number;
+		lng: number;
+	}>;
+	isAddingPoint?: boolean;
+	onMapClick?: (lat: number, lng: number) => void;
 }
 
-export default function LeafletMap({ points = [] }: LeafletMapProps) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstance = useRef<L.Map | null>(null);
+export default function LeafletMap({
+	points = [],
+	isAddingPoint = false,
+	onMapClick,
+}: LeafletMapProps) {
+	const mapRef = useRef<HTMLDivElement>(null);
+	const mapInstance = useRef<L.Map | null>(null);
+	const isAddingPointRef = useRef(isAddingPoint);
+	const onMapClickRef = useRef(onMapClick);
 
-  useEffect(() => {
-    if (!mapRef.current) return;
+	// Keep refs in sync with props
+	useEffect(() => {
+		isAddingPointRef.current = isAddingPoint;
+		onMapClickRef.current = onMapClick;
+	}, [isAddingPoint, onMapClick]);
 
-    // Create map
-    const map = L.map(mapRef.current).setView([46.8182, 8.2275], 8);
+	useEffect(() => {
+		if (!mapRef.current) return;
 
-    // Add tile layer
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
+		// Create map
+		const map = L.map(mapRef.current).setView([46.8182, 8.2275], 8);
 
-    // Store map instance
-    mapInstance.current = map;
+		// Add tile layer
+		L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+			attribution:
+				'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+		}).addTo(map);
 
-    console.log('Manual Leaflet map created successfully!');
+		// Add click handler for adding points
+		map.on('click', (e: L.LeafletMouseEvent) => {
+			if (isAddingPointRef.current && onMapClickRef.current) {
+				onMapClickRef.current(e.latlng.lat, e.latlng.lng);
+			}
+		});
 
-    // Cleanup function
-    return () => {
-      if (mapInstance.current) {
-        mapInstance.current.remove();
-        mapInstance.current = null;
-      }
-    };
-  }, []);
+		// Store map instance
+		mapInstance.current = map;
 
-  // Update markers when points change
-  useEffect(() => {
-    if (!mapInstance.current) return;
+		console.log('Manual Leaflet map created successfully!');
 
-    // Clear existing markers (you could store them in a ref to be more efficient)
-    mapInstance.current.eachLayer((layer) => {
-      if (layer instanceof L.Marker) {
-        mapInstance.current!.removeLayer(layer);
-      }
-    });
+		// Cleanup function
+		return () => {
+			if (mapInstance.current) {
+				mapInstance.current.remove();
+				mapInstance.current = null;
+			}
+		};
+	}, []);
 
-    // Add new markers
-    points.forEach(point => {
-      // Create custom NATO symbol icon
-      const natoIcon = L.divIcon({
-        html: createNATOSymbolHTML(point.type as 'EARL' | 'LOG_POINT' | 'ILT' | 'FAKE_ILT', 32),
-        className: 'nato-marker',
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
-        popupAnchor: [0, -16],
-      });
+	// Handle map locking when adding points
+	useEffect(() => {
+		if (!mapInstance.current) return;
 
-      L.marker([point.lat, point.lng], { icon: natoIcon })
-        .addTo(mapInstance.current!)
-        .bindPopup(`<strong>${point.name}</strong><br/>Type: ${point.type}<br/>Coordinates: ${point.lat.toFixed(4)}, ${point.lng.toFixed(4)}`);
-    });
+		if (isAddingPoint) {
+			// Lock map interactions for cleaner point placement
+			mapInstance.current.dragging.disable();
+			mapInstance.current.doubleClickZoom.disable();
+		} else {
+			// Re-enable map interactions
+			mapInstance.current.dragging.enable();
+			mapInstance.current.doubleClickZoom.enable();
+		}
+	}, [isAddingPoint]);
 
-    console.log(`Added ${points.length} markers to map`);
-  }, [points]);
+	// Update markers when points change
+	useEffect(() => {
+		if (!mapInstance.current) return;
 
-  return (
-    <div style={{ width: '100%', height: '100%' }}>
-      <div 
-        ref={mapRef} 
-        style={{ 
-          width: '100%', 
-          height: '600px',
-          border: '2px solid green'
-        }}
-      />
-    </div>
-  );
+		// Clear existing markers (you could store them in a ref to be more efficient)
+		mapInstance.current.eachLayer(layer => {
+			if (layer instanceof L.Marker) {
+				mapInstance.current!.removeLayer(layer);
+			}
+		});
+
+		// Add new markers
+		points.forEach(point => {
+			// Create custom NATO symbol icon
+			const natoIcon = L.divIcon({
+				html: createNATOSymbolHTML(
+					point.type as 'EARL' | 'LOG_POINT' | 'ILT' | 'FAKE_ILT',
+					32
+				),
+				className: 'nato-marker',
+				iconSize: [32, 32],
+				iconAnchor: [16, 16],
+				popupAnchor: [0, -16],
+			});
+
+			L.marker([point.lat, point.lng], { icon: natoIcon })
+				.addTo(mapInstance.current!)
+				.bindPopup(
+					`<strong>${point.name}</strong><br/>Type: ${
+						point.type
+					}<br/>Coordinates: ${point.lat.toFixed(4)}, ${point.lng.toFixed(4)}`
+				);
+		});
+
+		console.log(`Added ${points.length} markers to map`);
+	}, [points]);
+
+	return (
+		<div style={{ width: '100%', height: '100%', position: 'relative' }}>
+			<div
+				ref={mapRef}
+				style={{
+					width: '100%',
+					height: '600px',
+					cursor: isAddingPoint ? 'crosshair' : 'grab',
+				}}
+			/>
+
+			{/* Adding point mode indicator */}
+			{isAddingPoint && (
+				<div
+					style={{
+						position: 'absolute',
+						top: '10px',
+						left: '50%',
+						transform: 'translateX(-50%)',
+						backgroundColor: '#f59e0b',
+						color: 'white',
+						padding: '10px 20px',
+						borderRadius: '8px',
+						fontWeight: 'bold',
+						fontSize: '14px',
+						boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+						zIndex: 1000,
+						animation: 'pulse 2s infinite',
+					}}
+				>
+					📍 Click on map to place point
+				</div>
+			)}
+		</div>
+	);
 }
