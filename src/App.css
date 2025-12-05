@@ -2067,28 +2067,30 @@ textarea::-moz-placeholder {
 
 .cal-view-toggle {
 	display: flex;
-	background: var(--bg-tertiary);
+	background: var(--bg-tertiary, #e0e0d8);
 	border-radius: 8px;
 	overflow: hidden;
-	border: 1px solid var(--border);
+	border: 1px solid var(--border, #ccc);
 }
 
 .cal-view-toggle button {
 	padding: 8px 20px;
 	border: none;
 	background: transparent;
+	color: var(--text-primary, #333);
 	cursor: pointer;
 	font-weight: 500;
 	transition: all 0.15s;
 }
 
 .cal-view-toggle button:first-child {
-	border-right: 1px solid var(--border);
+	border-right: 1px solid var(--border, #ccc);
 }
 
 .cal-view-toggle button.active {
-	background: var(--accent);
-	color: white;
+	background: var(--olive-dark);
+	color: var(--text-light);
+	font-weight: 600;
 }
 
 .cal-view-toggle button:hover:not(.active) {
@@ -2850,7 +2852,7 @@ textarea::-moz-placeholder {
 	flex-shrink: 0;
 }
 
-.cal-event-content {
+.cal-event-card-dropdown .cal-event-content {
 	padding: 12px 16px;
 	border-top: 1px solid var(--border);
 	background: var(--bg-secondary);
@@ -3076,6 +3078,19 @@ textarea::-moz-placeholder {
 	font-size: 1rem;
 	background: var(--bg-tertiary);
 	transition: border-color 0.15s;
+	font-family: inherit;
+}
+
+/* Ensure time inputs work properly on Linux/Chrome */
+.cal-form-group input[type='time'] {
+	min-width: 150px;
+	cursor: pointer;
+}
+
+/* Show invalid state */
+.cal-form-group input[type='time']:invalid {
+	border-color: #e74c3c;
+	background-color: rgba(231, 76, 60, 0.1);
 }
 
 .cal-form-group input:focus,
@@ -3486,14 +3501,15 @@ textarea::-moz-placeholder {
 }
 
 .cal-mode-btn:hover {
-	border-color: var(--accent);
-	background: var(--bg-hover);
+	border-color: var(--olive-dark);
+	background: var(--bg-hover, var(--bg-secondary));
 }
 
 .cal-mode-btn.active {
-	border-color: var(--accent);
-	background: var(--accent);
-	color: white;
+	border-color: var(--olive-dark);
+	background: var(--olive-dark);
+	color: var(--text-light);
+	font-weight: 600;
 }
 
 /* Legacy field styling */

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
 	Plus,
 	Trash2,
@@ -13,6 +13,10 @@ import {
 	CheckCircle,
 	Clock,
 	Undo2,
+	ArrowUp,
+	ArrowDown,
+	Printer,
+	Search,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -51,6 +55,7 @@ type FuelSource = (Trailer | Vehicle) & { sourceType: 'trailer' | 'vehicle' };
 interface OrderItem {
 	supplyId?: string;
 	trailerId?: string;
+	vehicleId?: string;
 	name: string;
 	natoClass: string;
 	quantity: number;
@@ -91,36 +96,36 @@ const NATO_CLASSES: Record<
 	NATOSupplyClass,
 	{ name: string; shortName: string; icon: string }
 > = {
-	CLASS_I: { name: 'Class I - Subsistence', shortName: 'Subsistence', icon: '🍞' },
+	CLASS_I: { name: 'Class I - Subsistence', shortName: 'Subsistence', icon: 'I' },
 	CLASS_II: {
 		name: 'Class II - Clothing & Equipment',
 		shortName: 'Equipment',
-		icon: '👕',
+		icon: 'II',
 	},
-	CLASS_III: { name: 'Class III - POL', shortName: 'POL/Fuel', icon: '⛽' },
+	CLASS_III: { name: 'Class III - POL', shortName: 'POL/Fuel', icon: 'III' },
 	CLASS_IV: {
 		name: 'Class IV - Construction',
 		shortName: 'Construction',
-		icon: '🏗️',
+		icon: 'IV',
 	},
-	CLASS_V: { name: 'Class V - Ammunition', shortName: 'Ammunition', icon: '💥' },
+	CLASS_V: { name: 'Class V - Ammunition', shortName: 'Ammunition', icon: 'V' },
 	CLASS_VI: {
 		name: 'Class VI - Personal Demand',
 		shortName: 'Personal',
-		icon: '🧴',
+		icon: 'VI',
 	},
 	CLASS_VII: {
 		name: 'Class VII - Major End Items',
 		shortName: 'Major Items',
-		icon: '🚛',
+		icon: 'VII',
 	},
-	CLASS_VIII: { name: 'Class VIII - Medical', shortName: 'Medical', icon: '💊' },
+	CLASS_VIII: { name: 'Class VIII - Medical', shortName: 'Medical', icon: 'VIII' },
 	CLASS_IX: {
 		name: 'Class IX - Repair Parts',
 		shortName: 'Repair Parts',
-		icon: '🔧',
+		icon: 'IX',
 	},
-	CLASS_X: { name: 'Class X - Miscellaneous', shortName: 'Misc', icon: '📦' },
+	CLASS_X: { name: 'Class X - Miscellaneous', shortName: 'Misc', icon: 'X' },
 };
 
 const RANKS: Record<string, string> = {
@@ -139,6 +144,26 @@ export default function LogisticalOrders() {
 	const [fuelSources, setFuelSources] = useState<FuelSource[]>([]);
 	const [showForm, setShowForm] = useState(false);
 	const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set());
+
+	// Search state
+	const [searchTerm, setSearchTerm] = useState('');
+
+	// Sorting state for orders list
+	const [sortConfig, setSortConfig] = useState<{
+		key: 'date' | 'platoon' | 'company' | 'status';
+		direction: 'asc' | 'desc';
+	}>({ key: 'date', direction: 'desc' });
+
+	// Sorting state for individual order items (per order)
+	const [itemSortConfigs, setItemSortConfigs] = useState<
+		Record<
+			string,
+			{
+				key: 'class' | 'item' | 'source' | 'ordered' | 'returned' | 'used';
+				direction: 'asc' | 'desc';
+			}
+		>
+	>({});
 
 	// Return modal state
 	const [showReturnModal, setShowReturnModal] = useState(false);
@@ -253,6 +278,101 @@ export default function LogisticalOrders() {
 		fetchFuelTankers();
 	}, []);
 
+	// Sort handler for table columns
+	const handleSort = (key: typeof sortConfig.key) => {
+		setSortConfig(prev => ({
+			key,
+			direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
+		}));
+	};
+
+	// Compute sorted and filtered orders based on sortConfig and searchTerm
+	const sortedOrders = useMemo(() => {
+		// First filter by search term
+		const filtered = orders.filter(order => {
+			if (!searchTerm.trim()) return true;
+			const search = searchTerm.toLowerCase().trim();
+			const orderId = order.id.slice(-8).toUpperCase();
+			return (
+				orderId.toLowerCase().includes(search) ||
+				order.platoon.toLowerCase().includes(search) ||
+				order.company.toLowerCase().includes(search) ||
+				order.personInChargeName.toLowerCase().includes(search)
+			);
+		});
+
+		// Then sort
+		return filtered.sort((a, b) => {
+			const direction = sortConfig.direction === 'asc' ? 1 : -1;
+
+			switch (sortConfig.key) {
+				case 'date':
+					return (
+						direction *
+						(new Date(a.orderDate).getTime() - new Date(b.orderDate).getTime())
+					);
+				case 'platoon':
+					return direction * a.platoon.localeCompare(b.platoon);
+				case 'company':
+					return direction * a.company.localeCompare(b.company);
+				case 'status':
+					return direction * a.status.localeCompare(b.status);
+				default:
+					return 0;
+			}
+		});
+	}, [orders, sortConfig, searchTerm]);
+
+	// Sort handler for individual order items
+	const handleItemSort = (
+		orderId: string,
+		key: 'class' | 'item' | 'source' | 'ordered' | 'returned' | 'used'
+	) => {
+		setItemSortConfigs(prev => {
+			const currentConfig = prev[orderId];
+			return {
+				...prev,
+				[orderId]: {
+					key,
+					direction:
+						currentConfig?.key === key && currentConfig.direction === 'asc'
+							? 'desc'
+							: 'asc',
+				},
+			};
+		});
+	};
+
+	// Sort items for a specific order
+	const getSortedItems = (orderId: string, items: OrderItem[]): OrderItem[] => {
+		const sortConfig = itemSortConfigs[orderId];
+		if (!sortConfig) return items;
+
+		return [...items].sort((a, b) => {
+			const direction = sortConfig.direction === 'asc' ? 1 : -1;
+
+			switch (sortConfig.key) {
+				case 'class':
+					return direction * a.natoClass.localeCompare(b.natoClass);
+				case 'item':
+					return direction * a.name.localeCompare(b.name);
+				case 'source':
+					return direction * (a.sourceName || '').localeCompare(b.sourceName || '');
+				case 'ordered':
+					return direction * (a.quantity - b.quantity);
+				case 'returned':
+					return direction * ((a.returned || 0) - (b.returned || 0));
+				case 'used': {
+					const aUsed = a.quantity - (a.returned || 0);
+					const bUsed = b.quantity - (b.returned || 0);
+					return direction * (aUsed - bUsed);
+				}
+				default:
+					return 0;
+			}
+		});
+	};
+
 	// Get available quantity for a supply
 	const getAvailableQuantity = (supplyId: string): number => {
 		const supply = supplies.find(s => s.id === supplyId);
@@ -276,9 +396,9 @@ export default function LogisticalOrders() {
 				? (source as Vehicle).currentFuelSupply || 0
 				: (source as Trailer).currentFuel || 0;
 
-		// Subtract already added items from this order
+		// Subtract already added items from this order (check both trailerId and vehicleId)
 		const alreadyOrdered = orderItems
-			.filter(item => item.trailerId === sourceId)
+			.filter(item => item.trailerId === sourceId || item.vehicleId === sourceId)
 			.reduce((sum, item) => sum + item.quantity, 0);
 
 		return Math.max(0, currentFuel - alreadyOrdered);
@@ -311,19 +431,24 @@ export default function LogisticalOrders() {
 
 		if (actualQuantity <= 0) return;
 
-		setOrderItems(prev => [
-			...prev,
-			{
-				trailerId: source.id,
-				name: `Fuel from ${source.name} [${
-					source.sourceType === 'vehicle' ? 'Vehicle' : 'Trailer'
-				}]`,
-				natoClass: 'CLASS_III',
-				quantity: actualQuantity,
-				unit: 'L',
-				sourceName: source.name,
-			},
-		]);
+		const item: OrderItem = {
+			name: `Fuel from ${source.name} [${
+				source.sourceType === 'vehicle' ? 'Vehicle' : 'Trailer'
+			}]`,
+			natoClass: 'CLASS_III',
+			quantity: actualQuantity,
+			unit: 'L',
+			sourceName: source.name,
+		};
+
+		// Set the correct ID based on source type
+		if (source.sourceType === 'vehicle') {
+			item.vehicleId = source.id;
+		} else {
+			item.trailerId = source.id;
+		}
+
+		setOrderItems(prev => [...prev, item]);
 		setShowAddItem(false);
 	};
 
@@ -440,8 +565,8 @@ export default function LogisticalOrders() {
 		const returns = Object.entries(returnQuantities)
 			.filter(([, qty]) => qty > 0)
 			.map(([idx, qty]) => ({
-				index: parseInt(idx),
-				quantity: qty,
+				itemIndex: parseInt(idx),
+				returnQuantity: qty,
 			}));
 
 		if (returns.length === 0) {
@@ -451,7 +576,7 @@ export default function LogisticalOrders() {
 
 		try {
 			const res = await fetch(`/api/orders/${returningOrder.id}/return`, {
-				method: 'PATCH',
+				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ returns }),
 			});
@@ -469,6 +594,324 @@ export default function LogisticalOrders() {
 		} catch (error) {
 			console.error('Error processing returns:', error);
 			alert('Failed to process returns. Please try again.');
+		}
+	};
+
+	// Print order
+	const printOrder = (order: LogisticalOrder) => {
+		const items: OrderItem[] = JSON.parse(order.orderItems);
+		const orderDate = format(new Date(order.orderDate), 'dd.MM.yyyy');
+		const printDate = format(new Date(), 'dd.MM.yyyy HH:mm');
+
+		// Group items by NATO class
+		const itemRows = items
+			.map((item, idx) => {
+				const alreadyReturned = item.returned || 0;
+				const netQuantity = item.quantity - alreadyReturned;
+				return `
+				<tr>
+					<td style="padding: 8px; border: 1px solid #ccc;">${idx + 1}</td>
+					<td style="padding: 8px; border: 1px solid #ccc; font-weight: bold;">${
+						NATO_CLASSES[item.natoClass as NATOSupplyClass]?.icon || ''
+					}</td>
+					<td style="padding: 8px; border: 1px solid #ccc;">${item.name}${
+					item.sourceName ? ` (${item.sourceName})` : ''
+				}</td>
+					<td style="padding: 8px; border: 1px solid #ccc; text-align: right;">${item.quantity.toLocaleString()} ${
+					item.unit
+				}</td>
+					<td style="padding: 8px; border: 1px solid #ccc; text-align: right;">${
+						alreadyReturned > 0
+							? alreadyReturned.toLocaleString() + ' ' + item.unit
+							: '-'
+					}</td>
+					<td style="padding: 8px; border: 1px solid #ccc; text-align: right; font-weight: bold;">${netQuantity.toLocaleString()} ${
+					item.unit
+				}</td>
+				</tr>
+			`;
+			})
+			.join('');
+
+		const generatePage = (isCopy: boolean) => `
+			<div class="page${isCopy ? ' page-break' : ''}">
+				${isCopy ? '<div class="watermark">COPY</div>' : ''}
+				<div class="header">
+					<div class="logo">🇨🇭</div>
+					<div class="title">
+						<h1>SWISS ARMY LOGISTICS</h1>
+						<h2>Material Delivery Order</h2>
+					</div>
+					<div class="order-info">
+						<div class="order-number">Order #${order.id.slice(-8).toUpperCase()}</div>
+						<div class="order-date">${orderDate}</div>
+					</div>
+				</div>
+
+				<div class="info-section">
+					<div class="info-box">
+						<h3>Recipient</h3>
+						<p class="recipient-name">${
+							RANKS[order.personInChargeRank] || order.personInChargeRank
+						} ${order.personInChargeName}</p>
+						<p>${order.platoon} - ${order.company}</p>
+					</div>
+					<div class="info-box">
+						<h3>Status</h3>
+						<p class="status ${order.status.toLowerCase()}">${order.status}</p>
+					</div>
+				</div>
+
+				${
+					order.notes
+						? `
+				<div class="notes-section">
+					<h3>Notes</h3>
+					<p>${order.notes}</p>
+				</div>
+				`
+						: ''
+				}
+
+				<div class="items-section">
+					<h3>Ordered Items</h3>
+					<table>
+						<thead>
+							<tr>
+								<th style="width: 40px;">#</th>
+								<th style="width: 50px;">Class</th>
+								<th>Item Description</th>
+								<th style="width: 100px; text-align: right;">Ordered</th>
+								<th style="width: 100px; text-align: right;">Returned</th>
+								<th style="width: 100px; text-align: right;">Net Qty</th>
+							</tr>
+						</thead>
+						<tbody>
+							${itemRows}
+						</tbody>
+					</table>
+				</div>
+
+				<div class="signatures">
+					<div class="signature-box">
+						<h4>Deliverer</h4>
+						<div class="signature-line"></div>
+						<p class="signature-label">Name, Rank & Signature</p>
+						<p class="signature-date">Date: _______________</p>
+					</div>
+					<div class="signature-box">
+						<h4>Recipient</h4>
+						<div class="signature-line"></div>
+						<p class="signature-label">Name, Rank & Signature</p>
+						<p class="signature-date">Date: _______________</p>
+						<p class="signature-note">By signing, I confirm receipt of all items listed above.</p>
+					</div>
+				</div>
+
+				<div class="footer">
+					<p>Printed: ${printDate} | ${isCopy ? 'RECIPIENT COPY' : 'ORIGINAL'}</p>
+				</div>
+			</div>
+		`;
+
+		const printContent = `
+			<!DOCTYPE html>
+			<html>
+			<head>
+				<title>Order - ${order.platoon}/${order.company} - ${orderDate}</title>
+				<style>
+					* { margin: 0; padding: 0; box-sizing: border-box; }
+					body { font-family: 'Arial', sans-serif; font-size: 12px; color: #333; margin: 0; padding: 0; }
+					
+					@page { 
+						size: A4;
+						margin: 0; 
+					}
+					
+					@media print {
+						html, body { 
+							width: 210mm;
+							margin: 0;
+							padding: 0;
+							-webkit-print-color-adjust: exact; 
+							print-color-adjust: exact;
+						}
+						.page { 
+							margin: 0;
+							page-break-inside: avoid;
+							page-break-after: auto;
+						}
+						.page-break {
+							page-break-before: always;
+						}
+					}
+					
+					.page {
+						width: 210mm;
+						height: 297mm;
+						padding: 15mm;
+						margin: 0;
+						position: relative;
+						overflow: hidden;
+						box-sizing: border-box;
+					}
+					
+					.page-break {
+						page-break-before: always;
+					}
+					
+					.watermark {
+						position: absolute;
+						top: 50%;
+						left: 50%;
+						transform: translate(-50%, -50%) rotate(-45deg);
+						font-size: 120px;
+						font-weight: bold;
+						color: rgba(0, 0, 0, 0.06);
+						pointer-events: none;
+						z-index: 0;
+						letter-spacing: 20px;
+					}
+					
+					.header {
+						display: flex;
+						align-items: center;
+						border-bottom: 3px solid #4a5d23;
+						padding-bottom: 15px;
+						margin-bottom: 20px;
+						position: relative;
+						z-index: 1;
+					}
+					.logo { font-size: 48px; margin-right: 15px; }
+					.title { flex: 1; }
+					.title h1 { font-size: 20px; color: #4a5d23; letter-spacing: 2px; }
+					.title h2 { font-size: 14px; font-weight: normal; color: #666; margin-top: 4px; }
+					.order-info { text-align: right; }
+					.order-number { font-size: 14px; font-weight: bold; color: #4a5d23; }
+					.order-date { font-size: 12px; color: #666; margin-top: 4px; }
+					
+					.info-section {
+						display: flex;
+						gap: 20px;
+						margin-bottom: 20px;
+						position: relative;
+						z-index: 1;
+					}
+					.info-box {
+						flex: 1;
+						background: #f5f5f5;
+						padding: 12px;
+						border-radius: 4px;
+						border-left: 4px solid #4a5d23;
+					}
+					.info-box h3 { font-size: 10px; text-transform: uppercase; color: #666; margin-bottom: 6px; }
+					.recipient-name { font-size: 16px; font-weight: bold; }
+					.status { font-size: 14px; font-weight: bold; text-transform: uppercase; }
+					.status.delivered { color: #22c55e; }
+					.status.pending { color: #f59e0b; }
+					
+					.notes-section {
+						background: #fffbeb;
+						padding: 12px;
+						border-radius: 4px;
+						border-left: 4px solid #f59e0b;
+						margin-bottom: 20px;
+						position: relative;
+						z-index: 1;
+					}
+					.notes-section h3 { font-size: 10px; text-transform: uppercase; color: #666; margin-bottom: 6px; }
+					
+					.items-section {
+						margin-bottom: 30px;
+						position: relative;
+						z-index: 1;
+					}
+					.items-section h3 { 
+						font-size: 12px; 
+						text-transform: uppercase; 
+						color: #4a5d23; 
+						margin-bottom: 10px;
+						letter-spacing: 1px;
+					}
+					table { width: 100%; border-collapse: collapse; }
+					th { 
+						background: #4a5d23; 
+						color: white; 
+						padding: 10px 8px; 
+						text-align: left; 
+						font-size: 11px;
+						text-transform: uppercase;
+					}
+					td { padding: 8px; border: 1px solid #ddd; }
+					tbody tr:nth-child(even) { background: #f9f9f9; }
+					
+					.signatures {
+						display: flex;
+						gap: 40px;
+						margin-top: 40px;
+						position: relative;
+						z-index: 1;
+					}
+					.signature-box {
+						flex: 1;
+						padding: 15px;
+						border: 2px solid #4a5d23;
+						border-radius: 4px;
+					}
+					.signature-box h4 { 
+						font-size: 12px; 
+						text-transform: uppercase; 
+						color: #4a5d23; 
+						margin-bottom: 20px;
+						letter-spacing: 1px;
+					}
+					.signature-line {
+						border-bottom: 1px solid #333;
+						height: 50px;
+						margin-bottom: 8px;
+					}
+					.signature-label { font-size: 10px; color: #666; }
+					.signature-date { font-size: 10px; color: #666; margin-top: 10px; }
+					.signature-note { 
+						font-size: 9px; 
+						color: #888; 
+						font-style: italic; 
+						margin-top: 10px;
+						border-top: 1px dashed #ccc;
+						padding-top: 8px;
+					}
+					
+					.footer {
+						position: absolute;
+						bottom: 15mm;
+						left: 15mm;
+						right: 15mm;
+						text-align: center;
+						font-size: 10px;
+						color: #999;
+						border-top: 1px solid #ddd;
+						padding-top: 10px;
+					}
+				</style>
+			</head>
+			<body>
+				${generatePage(false)}
+				${generatePage(true)}
+			</body>
+			</html>
+		`;
+
+		const printWindow = window.open(
+			'',
+			'_blank',
+			'width=900,height=700,scrollbars=yes,resizable=yes'
+		);
+		if (printWindow) {
+			printWindow.document.write(printContent);
+			printWindow.document.close();
+			setTimeout(() => {
+				printWindow.print();
+			}, 300);
 		}
 	};
 
@@ -775,40 +1218,138 @@ export default function LogisticalOrders() {
 									No items added yet. Click "Add Item" to start.
 								</div>
 							) : (
-								<table className="data-table" style={{ marginBottom: 0 }}>
+								<table
+									className="data-table"
+									style={{
+										marginBottom: 0,
+										width: '100%',
+										tableLayout: 'auto',
+										borderCollapse: 'collapse',
+									}}
+								>
 									<thead>
 										<tr>
-											<th>Class</th>
-											<th>Item</th>
-											<th>Source</th>
-											<th style={{ textAlign: 'right' }}>Quantity</th>
-											<th style={{ width: '60px' }}></th>
+											<th
+												style={{
+													minWidth: '140px',
+													width: '20%',
+													border: '1px solid var(--border-color)',
+													padding: '12px 16px',
+												}}
+											>
+												Class
+											</th>
+											<th
+												style={{
+													minWidth: '200px',
+													width: '35%',
+													border: '1px solid var(--border-color)',
+													padding: '12px 16px',
+												}}
+											>
+												Item
+											</th>
+											<th
+												style={{
+													minWidth: '150px',
+													width: '25%',
+													border: '1px solid var(--border-color)',
+													padding: '12px 16px',
+												}}
+											>
+												Source
+											</th>
+											<th
+												style={{
+													minWidth: '120px',
+													width: '15%',
+													textAlign: 'right',
+													border: '1px solid var(--border-color)',
+													padding: '12px 16px',
+												}}
+											>
+												Quantity
+											</th>
+											<th
+												style={{
+													width: '60px',
+													textAlign: 'center',
+													border: '1px solid var(--border-color)',
+													padding: '12px 16px',
+												}}
+											></th>
 										</tr>
 									</thead>
 									<tbody>
 										{orderItems.map((item, index) => (
 											<tr key={index}>
-												<td>
+												<td
+													style={{
+														padding: '12px 16px',
+														border: '1px solid var(--border-color)',
+													}}
+												>
 													<span
 														style={{
-															display: 'flex',
+															display: 'inline-flex',
 															alignItems: 'center',
-															gap: '6px',
+															gap: '8px',
+															fontSize: '14px',
 														}}
 													>
-														{NATO_CLASSES[item.natoClass as NATOSupplyClass]?.icon}
-														{
-															NATO_CLASSES[item.natoClass as NATOSupplyClass]
-																?.shortName
-														}
+														<span style={{ fontSize: '16px' }}>
+															{NATO_CLASSES[item.natoClass as NATOSupplyClass]?.icon}
+														</span>
+														<span style={{ fontWeight: '500' }}>
+															{
+																NATO_CLASSES[item.natoClass as NATOSupplyClass]
+																	?.shortName
+															}
+														</span>
 													</span>
 												</td>
-												<td>{item.name}</td>
-												<td>{item.sourceName || '-'}</td>
-												<td style={{ textAlign: 'right', fontFamily: 'monospace' }}>
-													{item.quantity.toLocaleString()} {item.unit}
+												<td
+													style={{
+														padding: '12px 16px',
+														fontWeight: '500',
+														border: '1px solid var(--border-color)',
+													}}
+												>
+													{item.name}
 												</td>
-												<td>
+												<td
+													style={{
+														padding: '12px 16px',
+														color: 'var(--text-muted)',
+														border: '1px solid var(--border-color)',
+													}}
+												>
+													{item.sourceName || '-'}
+												</td>
+												<td
+													style={{
+														padding: '12px 16px',
+														textAlign: 'right',
+														fontFamily: 'monospace',
+														fontSize: '14px',
+														whiteSpace: 'nowrap',
+														border: '1px solid var(--border-color)',
+													}}
+												>
+													{item.quantity.toLocaleString()}{' '}
+													<span
+														style={{ color: 'var(--text-muted)', fontSize: '13px' }}
+													>
+														{item.unit}
+													</span>
+												</td>
+												<td
+													style={{
+														padding: '8px',
+														textAlign: 'center',
+														border: '1px solid var(--border-color)',
+													}}
+												>
 													<button
 														type="button"
 														className="btn btn-small btn-danger"
@@ -1094,7 +1635,148 @@ export default function LogisticalOrders() {
 					</div>
 				) : (
 					<div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-						{orders.map(order => {
+						{/* Search and Sort Controls */}
+						<div
+							style={{
+								display: 'flex',
+								alignItems: 'center',
+								gap: '16px',
+								padding: '12px 16px',
+								background: 'var(--bg-secondary)',
+								borderRadius: '8px',
+								fontSize: '13px',
+								flexWrap: 'wrap',
+							}}
+						>
+							{/* Search Input */}
+							<div
+								style={{
+									display: 'flex',
+									alignItems: 'center',
+									gap: '8px',
+									flex: '1',
+									minWidth: '200px',
+								}}
+							>
+								<Search size={16} color="var(--text-muted)" />
+								<input
+									type="text"
+									placeholder="Search by order #, platoon, company, or name..."
+									value={searchTerm}
+									onChange={e => setSearchTerm(e.target.value)}
+									style={{
+										flex: 1,
+										padding: '6px 10px',
+										border: '1px solid var(--border-color)',
+										borderRadius: '4px',
+										fontSize: '13px',
+										background: 'var(--bg-primary)',
+									}}
+								/>
+								{searchTerm && (
+									<button
+										className="btn btn-small"
+										onClick={() => setSearchTerm('')}
+										style={{ padding: '4px 8px', fontSize: '11px' }}
+									>
+										Clear
+									</button>
+								)}
+							</div>
+
+							<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+								<span style={{ fontWeight: 'bold' }}>Sort by:</span>
+								<button
+									className="btn btn-small btn-secondary"
+									onClick={() => handleSort('date')}
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '4px',
+										background:
+											sortConfig.key === 'date'
+												? 'var(--olive-dark)'
+												: 'transparent',
+										color: sortConfig.key === 'date' ? 'white' : 'inherit',
+									}}
+								>
+									Date
+									{sortConfig.key === 'date' &&
+										(sortConfig.direction === 'asc' ? (
+											<ArrowUp size={14} />
+										) : (
+											<ArrowDown size={14} />
+										))}
+								</button>
+								<button
+									className="btn btn-small btn-secondary"
+									onClick={() => handleSort('platoon')}
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '4px',
+										background:
+											sortConfig.key === 'platoon'
+												? 'var(--olive-dark)'
+												: 'transparent',
+										color: sortConfig.key === 'platoon' ? 'white' : 'inherit',
+									}}
+								>
+									Platoon
+									{sortConfig.key === 'platoon' &&
+										(sortConfig.direction === 'asc' ? (
+											<ArrowUp size={14} />
+										) : (
+											<ArrowDown size={14} />
+										))}
+								</button>
+								<button
+									className="btn btn-small btn-secondary"
+									onClick={() => handleSort('company')}
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '4px',
+										background:
+											sortConfig.key === 'company'
+												? 'var(--olive-dark)'
+												: 'transparent',
+										color: sortConfig.key === 'company' ? 'white' : 'inherit',
+									}}
+								>
+									Company
+									{sortConfig.key === 'company' &&
+										(sortConfig.direction === 'asc' ? (
+											<ArrowUp size={14} />
+										) : (
+											<ArrowDown size={14} />
+										))}
+								</button>
+								<button
+									className="btn btn-small btn-secondary"
+									onClick={() => handleSort('status')}
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '4px',
+										background:
+											sortConfig.key === 'status'
+												? 'var(--olive-dark)'
+												: 'transparent',
+										color: sortConfig.key === 'status' ? 'white' : 'inherit',
+									}}
+								>
+									Status
+									{sortConfig.key === 'status' &&
+										(sortConfig.direction === 'asc' ? (
+											<ArrowUp size={14} />
+										) : (
+											<ArrowDown size={14} />
+										))}
+								</button>
+							</div>
+						</div>
+						{sortedOrders.map(order => {
 							const items: OrderItem[] = JSON.parse(order.orderItems);
 							const isExpanded = expandedOrders.has(order.id);
 							const classTotals = getOrderTotalsByClass(items);
@@ -1134,6 +1816,17 @@ export default function LogisticalOrders() {
 											}}
 										>
 											{format(new Date(order.orderDate), 'dd.MM.yyyy')}
+										</div>
+
+										<div
+											style={{
+												fontSize: '11px',
+												color: 'var(--text-muted)',
+												fontFamily: 'monospace',
+												minWidth: '90px',
+											}}
+										>
+											#{order.id.slice(-8).toUpperCase()}
 										</div>
 
 										<div style={{ flex: 1 }}>
@@ -1251,7 +1944,23 @@ export default function LogisticalOrders() {
 													<CheckCircle size={14} /> Delivered
 												</button>
 
-												<div style={{ marginLeft: 'auto' }}>
+												<div
+													style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}
+												>
+													<button
+														className="btn btn-small btn-secondary"
+														onClick={e => {
+															e.stopPropagation();
+															printOrder(order);
+														}}
+														style={{
+															display: 'flex',
+															alignItems: 'center',
+															gap: '6px',
+														}}
+													>
+														<Printer size={14} /> Print
+													</button>
 													<button
 														className="btn btn-small btn-secondary"
 														onClick={e => {
@@ -1283,73 +1992,301 @@ export default function LogisticalOrders() {
 												</div>
 											)}
 
-											<table className="data-table" style={{ marginBottom: '16px' }}>
+											<table
+												className="data-table"
+												style={{
+													marginBottom: '16px',
+													width: '100%',
+													tableLayout: 'auto',
+													borderCollapse: 'collapse',
+												}}
+											>
 												<thead>
 													<tr>
-														<th>Class</th>
-														<th>Item</th>
-														<th>Source</th>
-														<th style={{ textAlign: 'right' }}>Ordered</th>
-														<th style={{ textAlign: 'right' }}>Returned</th>
-														<th style={{ textAlign: 'right' }}>Used</th>
+														<th
+															style={{
+																minWidth: '140px',
+																width: '15%',
+																border: '1px solid var(--border-color)',
+																padding: '12px 16px',
+																cursor: 'pointer',
+																userSelect: 'none',
+															}}
+															onClick={() => handleItemSort(order.id, 'class')}
+														>
+															<span
+																style={{
+																	display: 'flex',
+																	alignItems: 'center',
+																	gap: '6px',
+																}}
+															>
+																Class
+																{itemSortConfigs[order.id]?.key === 'class' &&
+																	(itemSortConfigs[order.id].direction === 'asc' ? (
+																		<ArrowUp size={14} />
+																	) : (
+																		<ArrowDown size={14} />
+																	))}
+															</span>
+														</th>
+														<th
+															style={{
+																minWidth: '200px',
+																width: '30%',
+																border: '1px solid var(--border-color)',
+																padding: '12px 16px',
+																cursor: 'pointer',
+																userSelect: 'none',
+															}}
+															onClick={() => handleItemSort(order.id, 'item')}
+														>
+															<span
+																style={{
+																	display: 'flex',
+																	alignItems: 'center',
+																	gap: '6px',
+																}}
+															>
+																Item
+																{itemSortConfigs[order.id]?.key === 'item' &&
+																	(itemSortConfigs[order.id].direction === 'asc' ? (
+																		<ArrowUp size={14} />
+																	) : (
+																		<ArrowDown size={14} />
+																	))}
+															</span>
+														</th>
+														<th
+															style={{
+																minWidth: '150px',
+																width: '20%',
+																border: '1px solid var(--border-color)',
+																padding: '12px 16px',
+																cursor: 'pointer',
+																userSelect: 'none',
+															}}
+															onClick={() => handleItemSort(order.id, 'source')}
+														>
+															<span
+																style={{
+																	display: 'flex',
+																	alignItems: 'center',
+																	gap: '6px',
+																}}
+															>
+																Source
+																{itemSortConfigs[order.id]?.key === 'source' &&
+																	(itemSortConfigs[order.id].direction === 'asc' ? (
+																		<ArrowUp size={14} />
+																	) : (
+																		<ArrowDown size={14} />
+																	))}
+															</span>
+														</th>
+														<th
+															style={{
+																minWidth: '100px',
+																width: '12%',
+																textAlign: 'right',
+																border: '1px solid var(--border-color)',
+																padding: '12px 16px',
+																cursor: 'pointer',
+																userSelect: 'none',
+															}}
+															onClick={() => handleItemSort(order.id, 'ordered')}
+														>
+															<span
+																style={{
+																	display: 'flex',
+																	alignItems: 'center',
+																	justifyContent: 'flex-end',
+																	gap: '6px',
+																}}
+															>
+																Ordered
+																{itemSortConfigs[order.id]?.key === 'ordered' &&
+																	(itemSortConfigs[order.id].direction === 'asc' ? (
+																		<ArrowUp size={14} />
+																	) : (
+																		<ArrowDown size={14} />
+																	))}
+															</span>
+														</th>
+														<th
+															style={{
+																minWidth: '100px',
+																width: '12%',
+																textAlign: 'right',
+																border: '1px solid var(--border-color)',
+																padding: '12px 16px',
+																cursor: 'pointer',
+																userSelect: 'none',
+															}}
+															onClick={() => handleItemSort(order.id, 'returned')}
+														>
+															<span
+																style={{
+																	display: 'flex',
+																	alignItems: 'center',
+																	justifyContent: 'flex-end',
+																	gap: '6px',
+																}}
+															>
+																Returned
+																{itemSortConfigs[order.id]?.key === 'returned' &&
+																	(itemSortConfigs[order.id].direction === 'asc' ? (
+																		<ArrowUp size={14} />
+																	) : (
+																		<ArrowDown size={14} />
+																	))}
+															</span>
+														</th>
+														<th
+															style={{
+																minWidth: '100px',
+																width: '11%',
+																textAlign: 'right',
+																border: '1px solid var(--border-color)',
+																padding: '12px 16px',
+																cursor: 'pointer',
+																userSelect: 'none',
+															}}
+															onClick={() => handleItemSort(order.id, 'used')}
+														>
+															<span
+																style={{
+																	display: 'flex',
+																	alignItems: 'center',
+																	justifyContent: 'flex-end',
+																	gap: '6px',
+																}}
+															>
+																Used
+																{itemSortConfigs[order.id]?.key === 'used' &&
+																	(itemSortConfigs[order.id].direction === 'asc' ? (
+																		<ArrowUp size={14} />
+																	) : (
+																		<ArrowDown size={14} />
+																	))}
+															</span>
+														</th>
 													</tr>
 												</thead>
 												<tbody>
-													{items.map((item, idx) => {
+													{getSortedItems(order.id, items).map((item, idx) => {
 														const returned = item.returned || 0;
 														const used = item.quantity - returned;
 														return (
 															<tr key={idx}>
-																<td>
-																	<span
-																		style={{
-																			display: 'flex',
-																			alignItems: 'center',
-																			gap: '6px',
-																		}}
-																	>
-																		{
-																			NATO_CLASSES[item.natoClass as NATOSupplyClass]
-																				?.icon
-																		}
-																		{
-																			NATO_CLASSES[item.natoClass as NATOSupplyClass]
-																				?.shortName
-																		}
-																	</span>
-																</td>
-																<td>{item.name}</td>
-																<td>{item.sourceName || '-'}</td>
 																<td
 																	style={{
-																		textAlign: 'right',
-																		fontFamily: 'monospace',
+																		padding: '12px 16px',
+																		border: '1px solid var(--border-color)',
 																	}}
 																>
-																	{item.quantity.toLocaleString()} {item.unit}
+																	<span
+																		style={{
+																			display: 'inline-flex',
+																			alignItems: 'center',
+																			gap: '8px',
+																			fontSize: '14px',
+																		}}
+																	>
+																		<span style={{ fontSize: '16px' }}>
+																			{
+																				NATO_CLASSES[
+																					item.natoClass as NATOSupplyClass
+																				]?.icon
+																			}
+																		</span>
+																		<span style={{ fontWeight: '500' }}>
+																			{
+																				NATO_CLASSES[
+																					item.natoClass as NATOSupplyClass
+																				]?.shortName
+																			}
+																		</span>
+																	</span>
 																</td>
 																<td
 																	style={{
+																		padding: '12px 16px',
+																		fontWeight: '500',
+																		border: '1px solid var(--border-color)',
+																	}}
+																>
+																	{item.name}
+																</td>
+																<td
+																	style={{
+																		padding: '12px 16px',
+																		color: 'var(--text-muted)',
+																		border: '1px solid var(--border-color)',
+																	}}
+																>
+																	{item.sourceName || '-'}
+																</td>
+																<td
+																	style={{
+																		padding: '12px 16px',
 																		textAlign: 'right',
 																		fontFamily: 'monospace',
+																		fontSize: '14px',
+																		whiteSpace: 'nowrap',
+																		border: '1px solid var(--border-color)',
+																	}}
+																>
+																	{item.quantity.toLocaleString()}{' '}
+																	<span
+																		style={{
+																			color: 'var(--text-muted)',
+																			fontSize: '13px',
+																		}}
+																	>
+																		{item.unit}
+																	</span>
+																</td>
+																<td
+																	style={{
+																		padding: '12px 16px',
+																		textAlign: 'right',
+																		fontFamily: 'monospace',
+																		fontSize: '14px',
+																		whiteSpace: 'nowrap',
 																		color:
 																			returned > 0
 																				? 'var(--success)'
 																				: 'var(--text-muted)',
+																		fontWeight: returned > 0 ? '600' : 'normal',
+																		border: '1px solid var(--border-color)',
 																	}}
 																>
 																	{returned > 0
-																		? `+${returned.toLocaleString()}`
+																		? `+${returned.toLocaleString()} ${item.unit}`
 																		: '-'}
 																</td>
 																<td
 																	style={{
+																		padding: '12px 16px',
 																		textAlign: 'right',
 																		fontFamily: 'monospace',
 																		fontWeight: 'bold',
+																		fontSize: '14px',
+																		whiteSpace: 'nowrap',
+																		border: '1px solid var(--border-color)',
 																	}}
 																>
-																	{used.toLocaleString()} {item.unit}
+																	{used.toLocaleString()}{' '}
+																	<span
+																		style={{
+																			color: 'var(--text-muted)',
+																			fontSize: '13px',
+																			fontWeight: 'normal',
+																		}}
+																	>
+																		{item.unit}
+																	</span>
 																</td>
 															</tr>
 														);
@@ -1407,7 +2344,7 @@ export default function LogisticalOrders() {
 			{showReturnModal && returningOrder && (
 				<div className="modal-overlay" onClick={() => setShowReturnModal(false)}>
 					<div
-						className="modal"
+						className="modal-content"
 						onClick={e => e.stopPropagation()}
 						style={{ maxWidth: '600px', width: '90%' }}
 					>
@@ -1461,13 +2398,65 @@ export default function LogisticalOrders() {
 						<div
 							style={{ maxHeight: '400px', overflowY: 'auto', marginBottom: '16px' }}
 						>
-							<table className="data-table">
+							<table
+								style={{
+									width: '100%',
+									borderCollapse: 'separate',
+									borderSpacing: 0,
+									border: '1px solid var(--border-color)',
+									borderRadius: '8px',
+									overflow: 'hidden',
+								}}
+							>
 								<thead>
-									<tr>
-										<th>Item</th>
-										<th style={{ textAlign: 'right' }}>Ordered</th>
-										<th style={{ textAlign: 'right' }}>Already Returned</th>
-										<th style={{ textAlign: 'center' }}>Return Now</th>
+									<tr style={{ background: 'var(--bg-tertiary)' }}>
+										<th
+											style={{
+												padding: '12px 16px',
+												textAlign: 'left',
+												fontWeight: 600,
+												borderBottom: '2px solid var(--border-color)',
+												fontSize: '13px',
+											}}
+										>
+											Item
+										</th>
+										<th
+											style={{
+												padding: '12px 16px',
+												textAlign: 'right',
+												fontWeight: 600,
+												borderBottom: '2px solid var(--border-color)',
+												fontSize: '13px',
+												width: '100px',
+											}}
+										>
+											Ordered
+										</th>
+										<th
+											style={{
+												padding: '12px 16px',
+												textAlign: 'right',
+												fontWeight: 600,
+												borderBottom: '2px solid var(--border-color)',
+												fontSize: '13px',
+												width: '100px',
+											}}
+										>
+											Returned
+										</th>
+										<th
+											style={{
+												padding: '12px 16px',
+												textAlign: 'center',
+												fontWeight: 600,
+												borderBottom: '2px solid var(--border-color)',
+												fontSize: '13px',
+												width: '140px',
+											}}
+										>
+											Return Now
+										</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -1476,55 +2465,99 @@ export default function LogisticalOrders() {
 										return items.map((item, idx) => {
 											const alreadyReturned = item.returned || 0;
 											const maxCanReturn = item.quantity - alreadyReturned;
-											const isFuelTankerItem = !!item.trailerId; // Fuel from tankers cannot be returned
+											const isFuelTankerItem = !!item.trailerId || !!item.vehicleId;
 											return (
 												<tr
 													key={idx}
-													style={{ opacity: isFuelTankerItem ? 0.5 : 1 }}
+													style={{
+														opacity: isFuelTankerItem ? 0.6 : 1,
+														background:
+															idx % 2 === 0
+																? 'var(--bg-primary)'
+																: 'var(--bg-secondary)',
+													}}
 												>
-													<td>
+													<td
+														style={{
+															padding: '12px 16px',
+															borderBottom: '1px solid var(--border-color)',
+														}}
+													>
 														<div
 															style={{
 																display: 'flex',
 																alignItems: 'center',
-																gap: '6px',
+																gap: '8px',
 															}}
 														>
-															{NATO_CLASSES[item.natoClass as NATOSupplyClass]?.icon}
-															<span>{item.name}</span>
+															<span
+																style={{
+																	display: 'inline-flex',
+																	alignItems: 'center',
+																	justifyContent: 'center',
+																	width: '28px',
+																	height: '28px',
+																	background: 'var(--bg-tertiary)',
+																	color: 'var(--text-primary)',
+																	borderRadius: '4px',
+																	fontSize: '11px',
+																	fontWeight: 700,
+																	border: '1px solid var(--border-color)',
+																}}
+															>
+																{
+																	NATO_CLASSES[item.natoClass as NATOSupplyClass]
+																		?.icon
+																}
+															</span>
+															<div>
+																<div style={{ fontWeight: 500 }}>{item.name}</div>
+																{item.sourceName && (
+																	<div
+																		style={{
+																			fontSize: '11px',
+																			color: 'var(--text-muted)',
+																			marginTop: '2px',
+																		}}
+																	>
+																		Source: {item.sourceName}
+																	</div>
+																)}
+															</div>
 															{isFuelTankerItem && (
 																<span
 																	style={{
 																		fontSize: '10px',
 																		color: 'var(--warning)',
-																		marginLeft: '4px',
+																		background: 'rgba(234, 179, 8, 0.15)',
+																		padding: '2px 6px',
+																		borderRadius: '4px',
+																		marginLeft: 'auto',
 																	}}
 																>
-																	(No return)
+																	No return
 																</span>
 															)}
 														</div>
-														{item.sourceName && (
-															<div
-																style={{
-																	fontSize: '11px',
-																	color: 'var(--text-muted)',
-																	marginTop: '2px',
-																}}
-															>
-																Source: {item.sourceName}
-															</div>
-														)}
 													</td>
 													<td
-														style={{ textAlign: 'right', fontFamily: 'monospace' }}
+														style={{
+															padding: '12px 16px',
+															textAlign: 'right',
+															fontFamily: 'monospace',
+															fontSize: '13px',
+															borderBottom: '1px solid var(--border-color)',
+														}}
 													>
 														{item.quantity.toLocaleString()} {item.unit}
 													</td>
 													<td
 														style={{
+															padding: '12px 16px',
 															textAlign: 'right',
 															fontFamily: 'monospace',
+															fontSize: '13px',
+															borderBottom: '1px solid var(--border-color)',
 															color:
 																alreadyReturned > 0
 																	? 'var(--success)'
@@ -1535,12 +2568,19 @@ export default function LogisticalOrders() {
 															? `${alreadyReturned.toLocaleString()} ${item.unit}`
 															: '-'}
 													</td>
-													<td style={{ textAlign: 'center' }}>
+													<td
+														style={{
+															padding: '12px 16px',
+															textAlign: 'center',
+															borderBottom: '1px solid var(--border-color)',
+														}}
+													>
 														{isFuelTankerItem ? (
 															<span
 																style={{
 																	color: 'var(--text-muted)',
 																	fontSize: '12px',
+																	fontStyle: 'italic',
 																}}
 															>
 																Fuel cannot be returned
@@ -1570,26 +2610,33 @@ export default function LogisticalOrders() {
 																		}));
 																	}}
 																	style={{
-																		width: '80px',
-																		padding: '4px 8px',
+																		width: '70px',
+																		padding: '6px 8px',
 																		border: '1px solid var(--border-color)',
 																		borderRadius: '4px',
 																		fontSize: '13px',
 																		textAlign: 'right',
+																		background: 'var(--bg-primary)',
 																	}}
 																/>
-																<span style={{ fontSize: '12px', opacity: 0.7 }}>
+																<span
+																	style={{
+																		fontSize: '12px',
+																		color: 'var(--text-muted)',
+																	}}
+																>
 																	{item.unit}
 																</span>
 															</div>
 														) : (
 															<span
 																style={{
-																	color: 'var(--text-muted)',
+																	color: 'var(--success)',
 																	fontSize: '12px',
+																	fontWeight: 500,
 																}}
 															>
-																All returned
+																✓ All returned
 															</span>
 														)}
 													</td>

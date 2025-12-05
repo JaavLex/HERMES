@@ -34,6 +34,24 @@ interface Personnel {
 	readiness: 'AVAILABLE' | 'BUSY';
 }
 
+interface VehicleBooking {
+	id: string;
+	startDate: string;
+	endDate: string;
+	startTime: string;
+	endTime: string;
+	status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+}
+
+interface TrailerBooking {
+	id: string;
+	startDate: string;
+	endDate: string;
+	startTime: string;
+	endTime: string;
+	status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+}
+
 interface Vehicle {
 	id: string;
 	name: string;
@@ -46,6 +64,7 @@ interface Vehicle {
 	isFuelTanker?: boolean;
 	fuelSupplyCapacity?: number;
 	currentFuelSupply?: number;
+	bookings?: VehicleBooking[];
 }
 
 interface Trailer {
@@ -57,6 +76,7 @@ interface Trailer {
 	currentFuel?: number;
 	assignedToId?: string | null;
 	customDriverName?: string | null;
+	bookings?: TrailerBooking[];
 }
 
 interface Supply {
@@ -267,21 +287,68 @@ export default function Dashboard() {
 		p => p.presence && p.readiness === 'BUSY'
 	).length;
 
-	// Vehicle availability: functional and not assigned to anyone
-	const isVehicleAvailable = (v: Vehicle) => !v.assignedToId && !v.customDriverName;
+	// Check if vehicle/trailer is assigned
+	const isAssigned = (item: Vehicle | Trailer) => {
+		return !!(item.assignedToId || item.customDriverName);
+	};
+
+	// Check if vehicle has an active booking right now (SAME AS TRANSPORTCENTRAL)
+	const isVehicleCurrentlyBooked = (vehicle: Vehicle): boolean => {
+		if (!vehicle.bookings || vehicle.bookings.length === 0) return false;
+		const now = new Date();
+		const today = now.toISOString().split('T')[0];
+		const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
+			now.getMinutes()
+		).padStart(2, '0')}`;
+
+		return vehicle.bookings.some(booking => {
+			if (booking.status !== 'ACTIVE') return false;
+			const bookingStart = booking.startDate.split('T')[0];
+			const bookingEnd = booking.endDate.split('T')[0];
+			if (today < bookingStart || today > bookingEnd) return false;
+			if (currentTime < booking.startTime || currentTime > booking.endTime)
+				return false;
+			return true;
+		});
+	};
+
+	// Check if trailer has an active booking right now (SAME AS TRANSPORTCENTRAL)
+	const isTrailerCurrentlyBooked = (trailer: Trailer): boolean => {
+		if (!trailer.bookings || trailer.bookings.length === 0) return false;
+		const now = new Date();
+		const today = now.toISOString().split('T')[0];
+		const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
+			now.getMinutes()
+		).padStart(2, '0')}`;
+
+		return trailer.bookings.some(booking => {
+			if (booking.status !== 'ACTIVE') return false;
+			const bookingStart = booking.startDate.split('T')[0];
+			const bookingEnd = booking.endDate.split('T')[0];
+			if (today < bookingStart || today > bookingEnd) return false;
+			if (currentTime < booking.startTime || currentTime > booking.endTime)
+				return false;
+			return true;
+		});
+	};
+
+	// Vehicle availability: functional, not assigned, and not booked (SAME AS TRANSPORTCENTRAL)
+	const isVehicleAvailable = (v: Vehicle) =>
+		!isAssigned(v) && !isVehicleCurrentlyBooked(v);
 	const operationalVehicles = vehicles.filter(v => v.isFunctional).length;
 	const availableVehicles = vehicles.filter(
 		v => v.isFunctional && isVehicleAvailable(v)
 	).length;
 
-	// Logistic Platoon vehicles
+	// Logistic Platoon vehicles (SAME AS TRANSPORTCENTRAL)
 	const logPlatoonVehicles = vehicles.filter(v => v.isLogisticPlatoon);
 	const logPlatoonAvailable = logPlatoonVehicles.filter(
 		v => v.isFunctional && isVehicleAvailable(v)
 	).length;
 
-	// Trailer availability: functional and not assigned to anyone
-	const isTrailerAvailable = (t: Trailer) => !t.assignedToId && !t.customDriverName;
+	// Trailer availability: functional, not assigned, and not booked (SAME AS TRANSPORTCENTRAL)
+	const isTrailerAvailable = (t: Trailer) =>
+		!isAssigned(t) && !isTrailerCurrentlyBooked(t);
 	const operationalTrailers = trailers.filter(t => t.isFunctional).length;
 	const availableTrailers = trailers.filter(
 		t => t.isFunctional && isTrailerAvailable(t)

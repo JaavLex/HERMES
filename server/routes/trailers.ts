@@ -50,7 +50,15 @@ router.get('/', async (req, res) => {
 	try {
 		const trailers = await prisma.trailer.findMany({
 			orderBy: { name: 'asc' },
-			include: { linkedSupply: true },
+			include: {
+				linkedSupply: true,
+				bookings: {
+					where: {
+						status: 'ACTIVE',
+					},
+					orderBy: { startDate: 'asc' },
+				},
+			},
 		});
 		res.json(trailers);
 	} catch (error) {

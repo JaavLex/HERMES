@@ -260,6 +260,21 @@ interface VehicleBooking {
 	eventId?: string | null;
 }
 
+interface TrailerBooking {
+	id: string;
+	trailerId: string;
+	customName: string; // External unit name (required)
+	customUnit?: string | null; // External company/unit
+	startDate: string;
+	endDate: string;
+	startTime: string;
+	endTime: string;
+	purpose: string;
+	notes?: string | null;
+	status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
+	eventId?: string | null;
+}
+
 interface Trailer {
 	id: string;
 	name: string;
@@ -291,6 +306,7 @@ export default function CalendarView() {
 	const [vehicles, setVehicles] = useState<Vehicle[]>([]);
 	const [trailers, setTrailers] = useState<Trailer[]>([]);
 	const [vehicleBookings, setVehicleBookings] = useState<VehicleBooking[]>([]);
+	const [trailerBookings, setTrailerBookings] = useState<TrailerBooking[]>([]);
 	const [viewMode, setViewMode] = useState<ViewMode>('day'); // Default to day view
 	const [currentDate, setCurrentDate] = useState(new Date());
 	const [showEventModal, setShowEventModal] = useState(false);
@@ -338,6 +354,15 @@ export default function CalendarView() {
 		linkedVehicleIds: [] as string[],
 		linkedTrailerIds: [] as string[],
 	});
+
+	// State for vehicle-driver assignments (vehicleId -> personnelId)
+	const [vehicleDriverAssignments, setVehicleDriverAssignments] = useState<
+		Record<string, string>
+	>({});
+	// State for trailer-driver assignments (trailerId -> personnelId)
+	const [trailerDriverAssignments, setTrailerDriverAssignments] = useState<
+		Record<string, string>
+	>({});
 
 	// Calculate week boundaries
 	const weekStart = useMemo(
@@ -462,6 +487,23 @@ export default function CalendarView() {
 					setVehicleBookings(data);
 				}
 
+				// Fetch trailer bookings for the current date range
+				const trailerBookingsUrl =
+					viewMode === 'week'
+						? `/api/trailer-bookings?startDate=${format(
+								weekStart,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(weekEnd, 'yyyy-MM-dd')}&status=ACTIVE`
+						: `/api/trailer-bookings?startDate=${format(
+								currentDate,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(currentDate, 'yyyy-MM-dd')}&status=ACTIVE`;
+				const trailerBookingsRes = await fetch(trailerBookingsUrl);
+				if (trailerBookingsRes.ok) {
+					const data = await trailerBookingsRes.json();
+					setTrailerBookings(data);
+				}
+
 				// Update personnel readiness based on current time and events
 				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
 					console.error
@@ -521,7 +563,7 @@ export default function CalendarView() {
 		setCurrentDate(new Date());
 	};
 
-	const openEventModal = (event?: CalendarEvent) => {
+	const openEventModal = async (event?: CalendarEvent) => {
 		if (event) {
 			setEditingEvent(event);
 			const orderIds = event.linkedOrderIds ? JSON.parse(event.linkedOrderIds) : [];
@@ -557,6 +599,46 @@ export default function CalendarView() {
 				linkedVehicleIds: vehicleIds,
 				linkedTrailerIds: trailerIds,
 			});
+
+			// Fetch bookings for this specific event to ensure we have them for updates
+			try {
+				const eventDate = format(parseISO(event.date), 'yyyy-MM-dd');
+				const [bookingsRes, trailerBookingsRes] = await Promise.all([
+					fetch(
+						`/api/bookings?startDate=${eventDate}&endDate=${eventDate}&status=ACTIVE`
+					),
+					fetch(
+						`/api/trailer-bookings?startDate=${eventDate}&endDate=${eventDate}&status=ACTIVE`
+					),
+				]);
+				if (bookingsRes.ok) {
+					const data = await bookingsRes.json();
+					// Merge with existing bookings, avoiding duplicates
+					setVehicleBookings(prev => {
+						const existingIds = new Set(prev.map(b => b.id));
+						const newBookings = data.filter(
+							(b: VehicleBooking) => !existingIds.has(b.id)
+						);
+						return [...prev, ...newBookings];
+					});
+				}
+				if (trailerBookingsRes.ok) {
+					const data = await trailerBookingsRes.json();
+					setTrailerBookings(prev => {
+						const existingIds = new Set(prev.map(b => b.id));
+						const newBookings = data.filter(
+							(b: TrailerBooking) => !existingIds.has(b.id)
+						);
+						return [...prev, ...newBookings];
+					});
+				}
+			} catch (error) {
+				console.error('Error fetching event bookings:', error);
+			}
+
+			// Reset driver assignments when editing
+			setVehicleDriverAssignments({});
+			setTrailerDriverAssignments({});
 		} else {
 			setEditingEvent(null);
 			setFormData({
@@ -577,12 +659,18 @@ export default function CalendarView() {
 				linkedVehicleIds: [],
 				linkedTrailerIds: [],
 			});
+			// Reset driver assignments for new event
+			setVehicleDriverAssignments({});
+			setTrailerDriverAssignments({});
 		}
 		setShowEventModal(true);
 	};
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
+		console.log('=== handleSubmit called ===');
+		console.log('editingEvent:', editingEvent);
+		console.log('formData:', formData);
 
 		// Validate end time is not before start time (if both are provided)
 		if (formData.endTime && formData.startTime) {
@@ -613,80 +701,96 @@ export default function CalendarView() {
 			if (response.ok) {
 				const savedEvent = await response.json();
 				const eventId = savedEvent.id || editingEvent?.id;
+				console.log(
+					'Event saved, eventId:',
+					eventId,
+					'editingEvent:',
+					editingEvent?.id
+				);
 
 				// Handle vehicle bookings
 				if (eventId) {
-					// Get currently selected vehicle IDs
-					const newVehicleIds = formData.linkedVehicleIds;
+					// When editing, delete all existing bookings for this event and recreate them
+					// This is simpler and more reliable than trying to update each one
+					if (editingEvent) {
+						console.log('Deleting existing bookings for event:', eventId);
+						try {
+							// Delete all existing vehicle bookings for this event
+							const vDelRes = await fetch(`/api/bookings/event/${eventId}`, {
+								method: 'DELETE',
+							});
+							console.log('Vehicle bookings delete result:', vDelRes.status);
+							// Delete all existing trailer bookings for this event
+							const tDelRes = await fetch(`/api/trailer-bookings/event/${eventId}`, {
+								method: 'DELETE',
+							});
+							console.log('Trailer bookings delete result:', tDelRes.status);
+						} catch (error) {
+							console.error('Error deleting existing bookings:', error);
+						}
+					}
 
-					// Get previously linked vehicle IDs (if editing)
-					const previousVehicleIds = editingEvent?.linkedVehicleIds
-						? JSON.parse(editingEvent.linkedVehicleIds)
-						: [];
+					// Create bookings for all linked vehicles
+					const vehicleIds = formData.linkedVehicleIds;
+					console.log('Creating bookings for vehicles:', vehicleIds);
+					for (const vehicleId of vehicleIds) {
+						const assignedDriverId = vehicleDriverAssignments[vehicleId];
+						const driverInfo: Record<string, unknown> = {
+							vehicleId,
+							customName: formData.title,
+							startDate: formData.date,
+							endDate: formData.date,
+							startTime: formData.startTime || '08:00',
+							endTime: formData.endTime || '17:00',
+							purpose: `Event: ${formData.title}`,
+							eventId: eventId,
+							status: 'ACTIVE',
+						};
 
-					// Find vehicles to add bookings for (newly selected)
-					const vehiclesToBook = newVehicleIds.filter(
-						(id: string) => !previousVehicleIds.includes(id)
-					);
+						if (assignedDriverId) {
+							driverInfo.assignedDriverId = assignedDriverId;
+						} else {
+							driverInfo.customDriverName = 'LOG Platoon';
+							driverInfo.customDriverRank = '';
+							driverInfo.customDriverCompany = '';
+						}
 
-					// Find vehicles to remove bookings for (deselected)
-					const vehiclesToUnbook = previousVehicleIds.filter(
-						(id: string) => !newVehicleIds.includes(id)
-					);
-
-					// Create bookings for newly linked vehicles
-					for (const vehicleId of vehiclesToBook) {
 						await fetch('/api/bookings', {
 							method: 'POST',
 							headers: { 'Content-Type': 'application/json' },
-							body: JSON.stringify({
-								vehicleId,
-								startDate: formData.date,
-								endDate: formData.date,
-								startTime: formData.startTime || '08:00',
-								endTime: formData.endTime || '17:00',
-								purpose: `Event: ${formData.title}`,
-								eventId: eventId,
-								status: 'ACTIVE',
-							}),
+							body: JSON.stringify(driverInfo),
 						}).catch(console.error);
 					}
 
-					// Remove bookings for unlinked vehicles
-					for (const vehicleId of vehiclesToUnbook) {
-						const bookingToDelete = vehicleBookings.find(
-							b => b.vehicleId === vehicleId && b.eventId === eventId
-						);
-						if (bookingToDelete) {
-							await fetch(`/api/bookings/${bookingToDelete.id}`, {
-								method: 'DELETE',
-							}).catch(console.error);
-						}
-					}
+					// Create bookings for all linked trailers
+					const trailerIds = formData.linkedTrailerIds;
+					for (const trailerId of trailerIds) {
+						const assignedDriverId = trailerDriverAssignments[trailerId];
+						const driverInfo: Record<string, unknown> = {
+							trailerId,
+							customName: formData.title,
+							startDate: formData.date,
+							endDate: formData.date,
+							startTime: formData.startTime || '08:00',
+							endTime: formData.endTime || '17:00',
+							purpose: `Event: ${formData.title}`,
+							eventId: eventId,
+							status: 'ACTIVE',
+						};
 
-					// Update existing bookings if date/time changed
-					if (editingEvent) {
-						const unchangedVehicles = newVehicleIds.filter((id: string) =>
-							previousVehicleIds.includes(id)
-						);
-						for (const vehicleId of unchangedVehicles) {
-							const existingBooking = vehicleBookings.find(
-								b => b.vehicleId === vehicleId && b.eventId === eventId
-							);
-							if (existingBooking) {
-								await fetch(`/api/bookings/${existingBooking.id}`, {
-									method: 'PUT',
-									headers: { 'Content-Type': 'application/json' },
-									body: JSON.stringify({
-										startDate: formData.date,
-										endDate: formData.date,
-										startTime: formData.startTime || '08:00',
-										endTime: formData.endTime || '17:00',
-										purpose: `Event: ${formData.title}`,
-									}),
-								}).catch(console.error);
-							}
+						if (assignedDriverId) {
+							driverInfo.assignedDriverId = assignedDriverId;
+						} else {
+							driverInfo.customDriverName = 'LOG Platoon';
+							driverInfo.customDriverRank = '';
+							driverInfo.customDriverCompany = '';
 						}
+
+						await fetch('/api/trailer-bookings', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify(driverInfo),
+						}).catch(console.error);
 					}
 				}
 
@@ -707,6 +811,22 @@ export default function CalendarView() {
 				if (bookingsRes.ok) {
 					const data = await bookingsRes.json();
 					setVehicleBookings(data);
+				}
+				// Refetch trailer bookings
+				const trailerBookingsUrl =
+					viewMode === 'week'
+						? `/api/trailer-bookings?startDate=${format(
+								weekStart,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(weekEnd, 'yyyy-MM-dd')}&status=ACTIVE`
+						: `/api/trailer-bookings?startDate=${format(
+								currentDate,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(currentDate, 'yyyy-MM-dd')}&status=ACTIVE`;
+				const trailerBookingsRes = await fetch(trailerBookingsUrl);
+				if (trailerBookingsRes.ok) {
+					const data = await trailerBookingsRes.json();
+					setTrailerBookings(data);
 				}
 				// Update personnel readiness based on current events
 				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
@@ -734,6 +854,16 @@ export default function CalendarView() {
 				);
 			}
 
+			// Delete any associated trailer bookings
+			const eventTrailerBookings = trailerBookings.filter(
+				b => b.eventId === eventId
+			);
+			for (const booking of eventTrailerBookings) {
+				await fetch(`/api/trailer-bookings/${booking.id}`, {
+					method: 'DELETE',
+				}).catch(console.error);
+			}
+
 			const response = await fetch(`/api/calendar/${eventId}`, {
 				method: 'DELETE',
 			});
@@ -755,6 +885,22 @@ export default function CalendarView() {
 				if (bookingsRes.ok) {
 					const data = await bookingsRes.json();
 					setVehicleBookings(data);
+				}
+				// Refetch trailer bookings
+				const trailerBookingsUrl =
+					viewMode === 'week'
+						? `/api/trailer-bookings?startDate=${format(
+								weekStart,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(weekEnd, 'yyyy-MM-dd')}&status=ACTIVE`
+						: `/api/trailer-bookings?startDate=${format(
+								currentDate,
+								'yyyy-MM-dd'
+						  )}&endDate=${format(currentDate, 'yyyy-MM-dd')}&status=ACTIVE`;
+				const trailerBookingsRes = await fetch(trailerBookingsUrl);
+				if (trailerBookingsRes.ok) {
+					const data = await trailerBookingsRes.json();
+					setTrailerBookings(data);
 				}
 				// Update personnel readiness after deleting event
 				fetch('/api/personnel/update-readiness', { method: 'POST' }).catch(
@@ -786,12 +932,12 @@ export default function CalendarView() {
 
 	const getVehicleName = (id: string) => {
 		const vehicle = vehicles.find(v => v.id === id);
-		return vehicle ? `${vehicle.name} (${vehicle.licensePlate})` : 'Unknown Vehicle';
+		return vehicle ? `${vehicle.licensePlate} (${vehicle.name})` : 'Unknown Vehicle';
 	};
 
 	const getTrailerName = (id: string) => {
 		const trailer = trailers.find(t => t.id === id);
-		return trailer ? `${trailer.name} (${trailer.licensePlate})` : 'Unknown Trailer';
+		return trailer ? `${trailer.licensePlate} (${trailer.name})` : 'Unknown Trailer';
 	};
 
 	const getSquadName = (id: string) => {
@@ -848,6 +994,76 @@ export default function CalendarView() {
 
 		return vehicleBookings.find(booking => {
 			if (booking.vehicleId !== vehicleId || booking.status !== 'ACTIVE')
+				return false;
+			if (editingEvent && booking.eventId === editingEvent.id) return false;
+
+			const bookingStart = booking.startDate;
+			const bookingEnd = booking.endDate;
+
+			if (eventDate < bookingStart || eventDate > bookingEnd) return false;
+
+			const eventStartMins =
+				parseInt(eventStartTime.split(':')[0]) * 60 +
+				parseInt(eventStartTime.split(':')[1]);
+			const eventEndMins =
+				parseInt(eventEndTime.split(':')[0]) * 60 +
+				parseInt(eventEndTime.split(':')[1]);
+			const bookingStartMins =
+				parseInt(booking.startTime.split(':')[0]) * 60 +
+				parseInt(booking.startTime.split(':')[1]);
+			const bookingEndMins =
+				parseInt(booking.endTime.split(':')[0]) * 60 +
+				parseInt(booking.endTime.split(':')[1]);
+
+			return eventStartMins < bookingEndMins && eventEndMins > bookingStartMins;
+		});
+	};
+
+	// Check if a trailer is booked during the event time
+	const isTrailerBookedDuringEvent = (trailerId: string): boolean => {
+		const eventDate = formData.date || format(currentDate, 'yyyy-MM-dd');
+		const eventStartTime = formData.startTime || '08:00';
+		const eventEndTime = formData.endTime || '17:00';
+
+		return trailerBookings.some(booking => {
+			if (booking.trailerId !== trailerId || booking.status !== 'ACTIVE')
+				return false;
+			// If this is an edit and the booking is for this event, it's not a conflict
+			if (editingEvent && booking.eventId === editingEvent.id) return false;
+
+			// Check date overlap
+			const bookingStart = booking.startDate;
+			const bookingEnd = booking.endDate;
+
+			if (eventDate < bookingStart || eventDate > bookingEnd) return false;
+
+			// Check time overlap on the same date
+			const eventStartMins =
+				parseInt(eventStartTime.split(':')[0]) * 60 +
+				parseInt(eventStartTime.split(':')[1]);
+			const eventEndMins =
+				parseInt(eventEndTime.split(':')[0]) * 60 +
+				parseInt(eventEndTime.split(':')[1]);
+			const bookingStartMins =
+				parseInt(booking.startTime.split(':')[0]) * 60 +
+				parseInt(booking.startTime.split(':')[1]);
+			const bookingEndMins =
+				parseInt(booking.endTime.split(':')[0]) * 60 +
+				parseInt(booking.endTime.split(':')[1]);
+
+			// Check if time ranges overlap
+			return eventStartMins < bookingEndMins && eventEndMins > bookingStartMins;
+		});
+	};
+
+	// Get booking info for a trailer
+	const getTrailerBookingInfo = (trailerId: string): TrailerBooking | undefined => {
+		const eventDate = formData.date || format(currentDate, 'yyyy-MM-dd');
+		const eventStartTime = formData.startTime || '08:00';
+		const eventEndTime = formData.endTime || '17:00';
+
+		return trailerBookings.find(booking => {
+			if (booking.trailerId !== trailerId || booking.status !== 'ACTIVE')
 				return false;
 			if (editingEvent && booking.eventId === editingEvent.id) return false;
 
@@ -1106,6 +1322,438 @@ export default function CalendarView() {
 		};
 	};
 
+	// Print Day View
+	const printDayView = () => {
+		const dayEvents = getEventsForDay(currentDate);
+		const sortedEvents = [...dayEvents].sort(
+			(a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime)
+		);
+
+		// Build events HTML
+		let eventsHtml = '';
+		if (sortedEvents.length === 0) {
+			eventsHtml = '<div class="no-events">No events scheduled for this day</div>';
+		} else {
+			eventsHtml =
+				'<table class="events-table"><thead><tr><th style="width: 80px;">Time</th><th>Event</th><th>Assignments</th></tr></thead><tbody>';
+
+			for (const event of sortedEvents) {
+				const typeConfig = EVENT_TYPE_CONFIG[event.eventType];
+				const linkedPersonnelIds = parseJsonArray(event.linkedPersonnelIds);
+				const linkedSquadIds = parseJsonArray(event.linkedSquadIds);
+				const linkedVehicleIds = parseJsonArray(event.linkedVehicleIds);
+				const linkedTrailerIds = parseJsonArray(event.linkedTrailerIds);
+				const linkedRouteIds = parseJsonArray(event.linkedRouteIds);
+				const linkedConvoyIds = parseJsonArray(event.linkedConvoyIds);
+				const linkedOrderIds = parseJsonArray(event.linkedOrderIds);
+
+				let assignmentsHtml = '<div class="assignments">';
+				if (linkedPersonnelIds.length > 0) {
+					assignmentsHtml +=
+						'<div>👥 ' +
+						linkedPersonnelIds.map(id => getPersonnelName(id)).join(', ') +
+						'</div>';
+				}
+				if (linkedSquadIds.length > 0) {
+					assignmentsHtml +=
+						'<div>🎖 ' +
+						linkedSquadIds.map(id => getSquadName(id)).join(', ') +
+						'</div>';
+				}
+				if (linkedVehicleIds.length > 0) {
+					assignmentsHtml +=
+						'<div>🚛 ' +
+						linkedVehicleIds.map(id => getVehicleName(id)).join(', ') +
+						'</div>';
+				}
+				if (linkedTrailerIds.length > 0) {
+					assignmentsHtml +=
+						'<div>🚚 ' +
+						linkedTrailerIds.map(id => getTrailerName(id)).join(', ') +
+						'</div>';
+				}
+				if (linkedRouteIds.length > 0) {
+					assignmentsHtml +=
+						'<div>🛣 ' +
+						linkedRouteIds.map(id => getRouteName(id)).join(', ') +
+						'</div>';
+				}
+				if (linkedConvoyIds.length > 0) {
+					assignmentsHtml +=
+						'<div>🚗 ' +
+						linkedConvoyIds.map(id => getConvoyName(id)).join(', ') +
+						'</div>';
+				}
+				if (linkedOrderIds.length > 0) {
+					assignmentsHtml +=
+						'<div>📋 ' +
+						linkedOrderIds.map(id => '#' + id.slice(-8).toUpperCase()).join(', ') +
+						'</div>';
+				}
+				assignmentsHtml += '</div>';
+
+				const notesHtml = event.notes
+					? '<div class="notes">📝 ' + event.notes.replace(/\n/g, '<br>') + '</div>'
+					: '';
+				const priorityHtml = event.isPriorityMission
+					? '<span class="priority-badge">⚠ PRIORITY</span>'
+					: '';
+
+				eventsHtml += '<tr>';
+				eventsHtml +=
+					'<td><strong>' +
+					event.startTime +
+					'</strong>' +
+					(event.endTime ? '<br>- ' + event.endTime : '') +
+					'</td>';
+				eventsHtml += '<td><div class="event-title">' + event.title + '</div>';
+				eventsHtml +=
+					'<span class="event-type" style="background: ' +
+					(typeConfig?.color || '#7f8c8d') +
+					'">' +
+					(typeConfig?.label || event.eventType) +
+					'</span>';
+				eventsHtml += priorityHtml + notesHtml + '</td>';
+				eventsHtml += '<td>' + assignmentsHtml + '</td>';
+				eventsHtml += '</tr>';
+			}
+
+			eventsHtml += '</tbody></table>';
+		}
+
+		const priorityCount = sortedEvents.filter(e => e.isPriorityMission).length;
+		const dateStr = format(currentDate, 'EEEE, dd MMMM yyyy');
+		const printedStr = format(new Date(), 'dd.MM.yyyy HH:mm');
+
+		const htmlContent =
+			'<!DOCTYPE html><html><head><title>Mission Calendar - ' +
+			format(currentDate, 'dd.MM.yyyy') +
+			'</title>' +
+			'<style>' +
+			'* { margin: 0; padding: 0; box-sizing: border-box; }' +
+			'@page { size: A4; margin: 15mm; }' +
+			'body { font-family: Arial, sans-serif; font-size: 11px; line-height: 1.4; color: #333; padding: 20px; }' +
+			'.header { text-align: center; border-bottom: 3px solid #4a5d23; padding-bottom: 15px; margin-bottom: 20px; }' +
+			'.header h1 { font-size: 18px; color: #4a5d23; margin-bottom: 4px; }' +
+			'.header h2 { font-size: 14px; color: #666; font-weight: normal; margin-bottom: 8px; }' +
+			'.header p { font-size: 12px; color: #333; }' +
+			'.summary { background: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; padding: 12px; margin-bottom: 20px; display: flex; gap: 30px; }' +
+			'.summary-item { font-size: 11px; }' +
+			'.summary-item strong { color: #4a5d23; }' +
+			'.events-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }' +
+			'.events-table th { background: #4a5d23; color: white; padding: 10px 8px; text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }' +
+			'.events-table td { padding: 10px 8px; border-bottom: 1px solid #ddd; font-size: 10px; vertical-align: top; }' +
+			'.events-table tr:nth-child(even) { background: #f9f9f9; }' +
+			'.event-title { font-weight: bold; margin-bottom: 3px; }' +
+			'.event-type { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 9px; color: white; margin-right: 5px; }' +
+			'.priority-badge { background: #e74c3c; color: white; padding: 2px 6px; border-radius: 3px; font-size: 9px; font-weight: bold; }' +
+			'.assignments { font-size: 9px; color: #666; margin-top: 4px; }' +
+			'.assignments div { margin-bottom: 2px; }' +
+			'.notes { font-style: italic; color: #666; font-size: 9px; margin-top: 4px; }' +
+			'.no-events { text-align: center; padding: 40px; color: #666; font-style: italic; }' +
+			'.footer { margin-top: 30px; border-top: 1px solid #ddd; padding-top: 15px; }' +
+			'.footer p { margin-bottom: 8px; font-size: 10px; }' +
+			'.signature-line { display: inline-block; width: 200px; border-bottom: 1px solid #333; margin-left: 10px; }' +
+			'@media print { body { padding: 0; } }' +
+			'</style></head><body>' +
+			'<div class="header">' +
+			'<h1>Swiss Army Logistics</h1>' +
+			'<h2>Mission Calendar - Daily Schedule</h2>' +
+			'<p><strong>' +
+			dateStr +
+			'</strong></p>' +
+			'</div>' +
+			'<div class="summary">' +
+			'<div class="summary-item"><strong>Total Events:</strong> ' +
+			sortedEvents.length +
+			'</div>' +
+			'<div class="summary-item"><strong>Priority Missions:</strong> ' +
+			priorityCount +
+			'</div>' +
+			'</div>' +
+			eventsHtml +
+			'<div class="footer">' +
+			'<p><strong>Printed:</strong> ' +
+			printedStr +
+			'</p>' +
+			'<p><strong>Platoon Leader:</strong> <span class="signature-line"></span></p>' +
+			'</div>' +
+			'</body></html>';
+
+		const printWindow = window.open(
+			'',
+			'_blank',
+			'width=900,height=700,scrollbars=yes,resizable=yes'
+		);
+		if (printWindow) {
+			printWindow.document.write(htmlContent);
+			printWindow.document.close();
+			setTimeout(() => {
+				printWindow.print();
+			}, 300);
+		}
+	};
+
+	// Print Week View
+	const printWeekView = () => {
+		const printWindow = window.open(
+			'',
+			'_blank',
+			'width=900,height=700,scrollbars=yes,resizable=yes'
+		);
+		if (printWindow) {
+			printWindow.document.write(`
+				<html>
+					<head>
+						<title>Mission Calendar - Week ${format(weekStart, 'dd.MM')} - ${format(
+				weekEnd,
+				'dd.MM.yyyy'
+			)}</title>
+						<style>
+							* { margin: 0; padding: 0; box-sizing: border-box; }
+							
+							@page { 
+								size: A4 landscape;
+								margin: 10mm; 
+							}
+							
+							body { 
+								font-family: Arial, sans-serif; 
+								font-size: 9px; 
+								line-height: 1.3; 
+								color: #333;
+								padding: 15px;
+							}
+							
+							.header { 
+								text-align: center; 
+								border-bottom: 3px solid #4a5d23; 
+								padding-bottom: 10px; 
+								margin-bottom: 15px; 
+							}
+							.header h1 { font-size: 16px; color: #4a5d23; margin-bottom: 4px; }
+							.header h2 { font-size: 12px; color: #666; font-weight: normal; }
+							
+							.week-grid {
+								display: grid;
+								grid-template-columns: repeat(7, 1fr);
+								gap: 4px;
+								margin-bottom: 15px;
+							}
+							
+							.day-column {
+								border: 1px solid #ddd;
+								border-radius: 4px;
+								min-height: 400px;
+							}
+							
+							.day-header {
+								background: #4a5d23;
+								color: white;
+								padding: 8px 6px;
+								text-align: center;
+								font-weight: bold;
+								font-size: 10px;
+							}
+							.day-header.today {
+								background: #2980b9;
+							}
+							.day-header .day-name { 
+								display: block;
+								font-size: 9px;
+								text-transform: uppercase;
+								letter-spacing: 0.5px;
+							}
+							.day-header .day-num { 
+								display: block;
+								font-size: 14px;
+								margin-top: 2px;
+							}
+							
+							.day-events {
+								padding: 4px;
+							}
+							
+							.event-item {
+								padding: 4px 6px;
+								margin-bottom: 4px;
+								border-radius: 3px;
+								color: white;
+								font-size: 8px;
+							}
+							.event-item.priority {
+								border: 2px solid #e74c3c;
+							}
+							.event-time {
+								font-weight: bold;
+								font-size: 8px;
+							}
+							.event-title {
+								font-weight: bold;
+								margin-top: 2px;
+								word-wrap: break-word;
+								overflow-wrap: break-word;
+							}
+							.event-assignments {
+								font-size: 7px;
+								opacity: 0.9;
+								margin-top: 2px;
+							}
+							
+							.no-events {
+								color: #999;
+								font-style: italic;
+								text-align: center;
+								padding: 10px 4px;
+								font-size: 8px;
+							}
+							
+							.legend {
+								display: flex;
+								flex-wrap: wrap;
+								gap: 10px;
+								margin-bottom: 15px;
+								padding: 8px;
+								background: #f5f5f5;
+								border-radius: 4px;
+							}
+							.legend-item {
+								display: flex;
+								align-items: center;
+								gap: 4px;
+								font-size: 8px;
+							}
+							.legend-color {
+								width: 12px;
+								height: 12px;
+								border-radius: 2px;
+							}
+							
+							.footer {
+								border-top: 1px solid #ddd; 
+								padding-top: 10px;
+								font-size: 9px;
+							}
+							
+							@media print { 
+								body { padding: 0; }
+							}
+						</style>
+					</head>
+					<body>
+						<div class="header">
+							<h1>🇨🇭 Swiss Army Logistics - Mission Calendar</h1>
+							<h2>Week: ${format(weekStart, 'dd MMMM')} - ${format(weekEnd, 'dd MMMM yyyy')}</h2>
+						</div>
+						
+						<div class="legend">
+							${Object.entries(EVENT_TYPE_CONFIG)
+								.map(
+									([, config]) => `
+								<div class="legend-item">
+									<div class="legend-color" style="background: ${config.color}"></div>
+									<span>${config.label}</span>
+								</div>
+							`
+								)
+								.join('')}
+							<div class="legend-item">
+								<div class="legend-color" style="background: #e74c3c"></div>
+								<span>Priority Mission</span>
+							</div>
+						</div>
+						
+						<div class="week-grid">
+							${weekDays
+								.map(day => {
+									const dayEvents = getEventsForDay(day);
+									const sortedEvents = [...dayEvents].sort(
+										(a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime)
+									);
+									const isToday = isSameDay(day, new Date());
+
+									return `
+									<div class="day-column">
+										<div class="day-header ${isToday ? 'today' : ''}">
+											<span class="day-name">${format(day, 'EEE')}</span>
+											<span class="day-num">${format(day, 'd')}</span>
+										</div>
+										<div class="day-events">
+											${
+												sortedEvents.length === 0
+													? `
+												<div class="no-events">No events</div>
+											`
+													: sortedEvents
+															.map(event => {
+																const typeConfig =
+																	EVENT_TYPE_CONFIG[event.eventType];
+																const bgColor = event.isPriorityMission
+																	? '#e74c3c'
+																	: typeConfig?.color || '#7f8c8d';
+																const linkedPersonnelIds = parseJsonArray(
+																	event.linkedPersonnelIds
+																);
+																const linkedSquadIds = parseJsonArray(
+																	event.linkedSquadIds
+																);
+
+																return `
+													<div class="event-item ${
+														event.isPriorityMission ? 'priority' : ''
+													}" style="background: ${bgColor}">
+														<div class="event-time">${event.startTime}${
+																	event.endTime ? ' - ' + event.endTime : ''
+																}</div>
+														<div class="event-title">${event.title}</div>
+														${
+															linkedPersonnelIds.length > 0 ||
+															linkedSquadIds.length > 0
+																? `
+															<div class="event-assignments">
+																${
+																	linkedSquadIds.length > 0
+																		? linkedSquadIds
+																				.map(id => getSquadName(id))
+																				.join(', ')
+																		: ''
+																}
+																${
+																	linkedPersonnelIds.length > 0
+																		? linkedPersonnelIds
+																				.map(id => getPersonnelName(id))
+																				.join(', ')
+																		: ''
+																}
+															</div>
+														`
+																: ''
+														}
+													</div>
+												`;
+															})
+															.join('')
+											}
+										</div>
+									</div>
+								`;
+								})
+								.join('')}
+						</div>
+						
+						<div class="footer">
+							<p><strong>Printed:</strong> ${format(new Date(), 'dd.MM.yyyy HH:mm')}</p>
+						</div>
+					</body>
+				</html>
+			`);
+			printWindow.document.close();
+			setTimeout(() => {
+				printWindow.print();
+			}, 300);
+		}
+	};
+
 	const openJournal = async (date: Date) => {
 		setJournalModalDate(date);
 		setJournalLoading(true);
@@ -1234,12 +1882,8 @@ export default function CalendarView() {
 						</span>
 					</div>
 					<div className="cal-day-header-actions no-print">
-						<button className="btn-secondary" onClick={() => window.print()}>
-							<Printer size={16} />
-							Print
-						</button>
 						<button
-							className="btn-secondary"
+							className="btn btn-secondary"
 							onClick={() => openJournal(currentDate)}
 						>
 							<BookOpen size={16} />
@@ -1447,7 +2091,7 @@ export default function CalendarView() {
 																		openOrderDetail(order.id);
 																	}}
 																>
-																	<ClipboardList size={10} /> {order.company}
+																	<ClipboardList size={10} /> #{order.id.slice(-8).toUpperCase()}
 																</button>
 															))}
 														</div>
@@ -1688,7 +2332,7 @@ export default function CalendarView() {
 																	className={`cal-link-btn order ${order.status.toLowerCase()}`}
 																	onClick={() => openOrderDetail(order.id)}
 																>
-																	{order.company} - {order.personInChargeName}
+																	#{order.id.slice(-8).toUpperCase()}
 																</button>
 															))}
 														</div>
@@ -1741,7 +2385,14 @@ export default function CalendarView() {
 							Week
 						</button>
 					</div>
-					<button className="btn-primary" onClick={() => openEventModal()}>
+					<button
+						className="btn btn-secondary"
+						onClick={viewMode === 'week' ? printWeekView : printDayView}
+					>
+						<Printer size={18} />
+						Print
+					</button>
+					<button className="btn btn-primary" onClick={() => openEventModal()}>
 						<Plus size={18} />
 						New Event
 					</button>
@@ -1810,10 +2461,29 @@ export default function CalendarView() {
 									<label>Start Time *</label>
 									<input
 										type="time"
+										step="60"
 										value={formData.startTime}
-										onChange={e =>
-											setFormData({ ...formData, startTime: e.target.value })
-										}
+										onChange={e => {
+											const newStartTime = e.target.value;
+											setFormData({ ...formData, startTime: newStartTime });
+											// Validate that end time is still valid after start time change
+											if (formData.endTime && newStartTime) {
+												const startMinutes =
+													parseInt(newStartTime.split(':')[0]) * 60 +
+													parseInt(newStartTime.split(':')[1]);
+												const endMinutes =
+													parseInt(formData.endTime.split(':')[0]) * 60 +
+													parseInt(formData.endTime.split(':')[1]);
+												if (endMinutes <= startMinutes) {
+													// Clear end time if it becomes invalid
+													setFormData({
+														...formData,
+														startTime: newStartTime,
+														endTime: '',
+													});
+												}
+											}
+										}}
 										required
 									/>
 								</div>
@@ -1821,10 +2491,28 @@ export default function CalendarView() {
 									<label>End Time</label>
 									<input
 										type="time"
+										step="60"
 										value={formData.endTime}
-										onChange={e =>
-											setFormData({ ...formData, endTime: e.target.value })
-										}
+										onChange={e => {
+											const newEndTime = e.target.value;
+											// Validate that end time is after start time
+											if (newEndTime && formData.startTime) {
+												const startMinutes =
+													parseInt(formData.startTime.split(':')[0]) * 60 +
+													parseInt(formData.startTime.split(':')[1]);
+												const endMinutes =
+													parseInt(newEndTime.split(':')[0]) * 60 +
+													parseInt(newEndTime.split(':')[1]);
+												if (endMinutes <= startMinutes) {
+													alert(
+														'End time must be after start time. Please select a later time.'
+													);
+													e.target.value = formData.endTime; // Reset to previous value
+													return;
+												}
+											}
+											setFormData({ ...formData, endTime: newEndTime });
+										}}
 									/>
 									<small>Leave empty for a time marker</small>
 								</div>
@@ -2170,65 +2858,126 @@ export default function CalendarView() {
 												);
 
 												return (
-													<label
-														key={v.id}
-														className={`cal-multi-option ${
-															isAlreadySelected ? 'selected' : ''
-														} ${isBooked ? 'disabled booked' : ''}`}
-														title={
-															isBooked
-																? `Booked: ${bookingInfo?.purpose || 'Reserved'}`
-																: ''
-														}
-													>
-														<input
-															type="checkbox"
-															checked={isAlreadySelected}
-															disabled={isBooked && !isAlreadySelected}
-															onChange={() => {
-																if (isBooked && !isAlreadySelected) return;
-																const current = formData.linkedVehicleIds;
-																if (current.includes(v.id)) {
-																	setFormData({
-																		...formData,
-																		linkedVehicleIds: current.filter(
-																			id => id !== v.id
-																		),
-																	});
-																} else {
-																	setFormData({
-																		...formData,
-																		linkedVehicleIds: [...current, v.id],
-																	});
-																}
-															}}
-														/>
-														<span
-															className="cal-vehicle-type"
+													<div key={v.id} style={{ width: '100%' }}>
+														<label
+															className={`cal-multi-option ${
+																isAlreadySelected ? 'selected' : ''
+															} ${isBooked ? 'disabled booked' : ''}`}
+															title={
+																isBooked
+																	? `Booked: ${bookingInfo?.purpose || 'Reserved'}`
+																	: ''
+															}
 															style={{
-																background: v.isLogisticPlatoon
-																	? 'var(--olive-dark)'
-																	: '#2c3e50',
-																color: 'white',
+																marginBottom: isAlreadySelected ? '8px' : '0',
 															}}
 														>
-															{v.vehicleType}
-														</span>
-														<span style={{ color: 'var(--text-dark)' }}>
-															{v.name}
-														</span>
-														<span className="cal-license-plate">
-															{v.licensePlate}
-														</span>
-														{isBooked && (
+															<input
+																type="checkbox"
+																checked={isAlreadySelected}
+																disabled={isBooked && !isAlreadySelected}
+																onChange={() => {
+																	if (isBooked && !isAlreadySelected) return;
+																	const current = formData.linkedVehicleIds;
+																	if (current.includes(v.id)) {
+																		// Remove vehicle and its driver assignment
+																		setFormData({
+																			...formData,
+																			linkedVehicleIds: current.filter(
+																				id => id !== v.id
+																			),
+																		});
+																		setVehicleDriverAssignments(prev => {
+																			const newAssignments = { ...prev };
+																			delete newAssignments[v.id];
+																			return newAssignments;
+																		});
+																	} else {
+																		setFormData({
+																			...formData,
+																			linkedVehicleIds: [...current, v.id],
+																		});
+																	}
+																}}
+															/>
 															<span
-																className="cal-booked-badge"
-																title={bookingInfo?.purpose || 'Reserved'}
+																className="cal-vehicle-type"
+																style={{
+																	background: v.isLogisticPlatoon
+																		? 'var(--olive-dark)'
+																		: '#2c3e50',
+																	color: 'white',
+																}}
 															>
-																<AlertCircle size={12} /> Booked
+																{v.vehicleType}
 															</span>
+															<span style={{ color: 'var(--text-dark)' }}>
+																{v.name}
+															</span>
+															<span className="cal-license-plate">
+																{v.licensePlate}
+															</span>
+															{isBooked && (
+																<span
+																	className="cal-booked-badge"
+																	title={bookingInfo?.purpose || 'Reserved'}
+																>
+																	<AlertCircle size={12} /> Booked
+																</span>
+															)}
+														</label>
+														{isAlreadySelected && (
+															<div
+																style={{
+																	marginLeft: '32px',
+																	marginBottom: '8px',
+																	display: 'flex',
+																	alignItems: 'center',
+																	gap: '8px',
+																}}
+															>
+																<label
+																	style={{
+																		fontSize: '12px',
+																		fontWeight: '500',
+																		minWidth: '80px',
+																	}}
+																>
+																	Assign Driver:
+																</label>
+																<select
+																	value={vehicleDriverAssignments[v.id] || ''}
+																	onChange={e => {
+																		setVehicleDriverAssignments(prev => ({
+																			...prev,
+																			[v.id]: e.target.value,
+																		}));
+																	}}
+																	style={{
+																		flex: 1,
+																		padding: '4px 8px',
+																		fontSize: '12px',
+																		border: '1px solid var(--border-color)',
+																		borderRadius: '4px',
+																		background: 'white',
+																	}}
+																>
+																	<option value="">LOG Platoon (default)</option>
+																	{personnel
+																		.filter(p =>
+																			formData.assignmentMode === 'PERSONNEL'
+																				? formData.linkedPersonnelIds.includes(p.id)
+																				: true
+																		)
+																		.map(p => (
+																			<option key={p.id} value={p.id}>
+																				{p.rank} {p.lastName} {p.firstName}
+																			</option>
+																		))}
+																</select>
+															</div>
 														)}
-													</label>
+													</div>
 												);
 											})
 										)}
@@ -2243,40 +2992,120 @@ export default function CalendarView() {
 										{trailers.length === 0 ? (
 											<p className="cal-no-items">No trailers available</p>
 										) : (
-											trailers.map(t => (
-												<label
-													key={t.id}
-													className={`cal-multi-option ${
-														formData.linkedTrailerIds.includes(t.id)
-															? 'selected'
-															: ''
-													}`}
-												>
-													<input
-														type="checkbox"
-														checked={formData.linkedTrailerIds.includes(t.id)}
-														onChange={() => {
-															const current = formData.linkedTrailerIds;
-															if (current.includes(t.id)) {
-																setFormData({
-																	...formData,
-																	linkedTrailerIds: current.filter(
-																		id => id !== t.id
-																	),
-																});
-															} else {
-																setFormData({
-																	...formData,
-																	linkedTrailerIds: [...current, t.id],
-																});
+											trailers.map(t => {
+												const isBooked = isTrailerBookedDuringEvent(t.id);
+												const bookingInfo = isBooked
+													? getTrailerBookingInfo(t.id)
+													: null;
+												const isAlreadySelected = formData.linkedTrailerIds.includes(
+													t.id
+												);
+
+												return (
+													<div key={t.id} style={{ width: '100%' }}>
+														<label
+															className={`cal-multi-option ${
+																isAlreadySelected ? 'selected' : ''
+															} ${isBooked ? 'disabled booked' : ''}`}
+															title={
+																isBooked
+																	? `Booked: ${bookingInfo?.purpose || 'Reserved'}`
+																	: ''
 															}
-														}}
-													/>
-													<span className="cal-trailer-type">{t.trailerType}</span>
-													<span>{t.name}</span>
-													<span className="cal-license-plate">{t.licensePlate}</span>
-												</label>
-											))
+															style={{
+																marginBottom: isAlreadySelected ? '8px' : '0',
+															}}
+														>
+															<input
+																type="checkbox"
+																checked={isAlreadySelected}
+																disabled={isBooked && !isAlreadySelected}
+																onChange={() => {
+																	if (isBooked && !isAlreadySelected) return;
+																	const current = formData.linkedTrailerIds;
+																	if (current.includes(t.id)) {
+																		// Remove trailer and its driver assignment
+																		setFormData({
+																			...formData,
+																			linkedTrailerIds: current.filter(
+																				id => id !== t.id
+																			),
+																		});
+																		setTrailerDriverAssignments(prev => {
+																			const newAssignments = { ...prev };
+																			delete newAssignments[t.id];
+																			return newAssignments;
+																		});
+																	} else {
+																		setFormData({
+																			...formData,
+																			linkedTrailerIds: [...current, t.id],
+																		});
+																	}
+																}}
+															/>
+															<span className="cal-trailer-type">
+																{t.trailerType}
+															</span>
+															<span>{t.name}</span>
+															<span className="cal-license-plate">
+																{t.licensePlate}
+															</span>
+														</label>
+														{isAlreadySelected && (
+															<div
+																style={{
+																	marginLeft: '32px',
+																	marginBottom: '8px',
+																	display: 'flex',
+																	alignItems: 'center',
+																	gap: '8px',
+																}}
+															>
+																<label
+																	style={{
+																		fontSize: '12px',
+																		fontWeight: '500',
+																		minWidth: '80px',
+																	}}
+																>
+																	Assign Driver:
+																</label>
+																<select
+																	value={trailerDriverAssignments[t.id] || ''}
+																	onChange={e => {
+																		setTrailerDriverAssignments(prev => ({
+																			...prev,
+																			[t.id]: e.target.value,
+																		}));
+																	}}
+																	style={{
+																		flex: 1,
+																		padding: '4px 8px',
+																		fontSize: '12px',
+																		border: '1px solid var(--border-color)',
+																		borderRadius: '4px',
+																		background: 'white',
+																	}}
+																>
+																	<option value="">LOG Platoon (default)</option>
+																	{personnel
+																		.filter(p =>
+																			formData.assignmentMode === 'PERSONNEL'
+																				? formData.linkedPersonnelIds.includes(p.id)
+																				: true
+																		)
+																		.map(p => (
+																			<option key={p.id} value={p.id}>
+																				{p.rank} {p.lastName} {p.firstName}
+																			</option>
+																		))}
+																</select>
+															</div>
+														)}
+													</div>
+												);
+											})
 										)}
 									</div>
 								</div>

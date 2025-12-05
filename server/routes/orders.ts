@@ -8,6 +8,7 @@ const prisma = new PrismaClient();
 interface OrderItem {
 	supplyId?: string;
 	trailerId?: string;
+	vehicleId?: string;
 	name: string;
 	natoClass: string;
 	quantity: number; // Original quantity ordered
@@ -106,6 +107,35 @@ router.post('/', async (req, res) => {
 
 					const linkedSupply = await prisma.supply.findFirst({
 						where: { linkedTrailerId: item.trailerId },
+					});
+					if (linkedSupply) {
+						await prisma.supply.update({
+							where: { id: linkedSupply.id },
+							data: { quantity: Math.max(0, linkedSupply.quantity - item.quantity) },
+						});
+					}
+				}
+			}
+
+			// Handle vehicle fuel tankers
+			if (item.vehicleId) {
+				const vehicle = await prisma.vehicle.findUnique({
+					where: { id: item.vehicleId },
+				});
+				if (vehicle && vehicle.isFuelTanker && vehicle.currentFuelSupply !== null) {
+					await prisma.vehicle.update({
+						where: { id: item.vehicleId },
+						data: {
+							currentFuelSupply: Math.max(
+								0,
+								(vehicle.currentFuelSupply || 0) - item.quantity
+							),
+						},
+					});
+
+					// Also update linked supply if exists
+					const linkedSupply = await prisma.supply.findFirst({
+						where: { linkedVehicleId: item.vehicleId },
 					});
 					if (linkedSupply) {
 						await prisma.supply.update({
@@ -231,6 +261,33 @@ router.post('/:id/return', async (req, res) => {
 					}
 				}
 			}
+
+			// Handle vehicle fuel tanker returns
+			if (item.vehicleId) {
+				const vehicle = await prisma.vehicle.findUnique({
+					where: { id: item.vehicleId },
+				});
+				if (vehicle && vehicle.isFuelTanker) {
+					const newFuel = Math.min(
+						vehicle.fuelSupplyCapacity || Infinity,
+						(vehicle.currentFuelSupply || 0) + actualReturn
+					);
+					await prisma.vehicle.update({
+						where: { id: item.vehicleId },
+						data: { currentFuelSupply: newFuel },
+					});
+
+					const linkedSupply = await prisma.supply.findFirst({
+						where: { linkedVehicleId: item.vehicleId },
+					});
+					if (linkedSupply) {
+						await prisma.supply.update({
+							where: { id: linkedSupply.id },
+							data: { quantity: linkedSupply.quantity + actualReturn },
+						});
+					}
+				}
+			}
 		}
 
 		// Update order with new items data
@@ -310,6 +367,33 @@ router.delete('/:id/restore', async (req, res) => {
 
 					const linkedSupply = await prisma.supply.findFirst({
 						where: { linkedTrailerId: item.trailerId },
+					});
+					if (linkedSupply) {
+						await prisma.supply.update({
+							where: { id: linkedSupply.id },
+							data: { quantity: linkedSupply.quantity + usedQuantity },
+						});
+					}
+				}
+			}
+
+			// Handle vehicle fuel tanker restore
+			if (item.vehicleId) {
+				const vehicle = await prisma.vehicle.findUnique({
+					where: { id: item.vehicleId },
+				});
+				if (vehicle && vehicle.isFuelTanker) {
+					const newFuel = Math.min(
+						vehicle.fuelSupplyCapacity || Infinity,
+						(vehicle.currentFuelSupply || 0) + usedQuantity
+					);
+					await prisma.vehicle.update({
+						where: { id: item.vehicleId },
+						data: { currentFuelSupply: newFuel },
+					});
+
+					const linkedSupply = await prisma.supply.findFirst({
+						where: { linkedVehicleId: item.vehicleId },
 					});
 					if (linkedSupply) {
 						await prisma.supply.update({

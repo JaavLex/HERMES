@@ -64,10 +64,118 @@ function timeToMinutes(time: string): number {
 	return hours * 60 + minutes;
 }
 
+// POST /api/bookings/release-expired - Release vehicles from expired bookings
+router.post('/release-expired', async (req, res) => {
+	try {
+		const now = new Date();
+		const today = now.toISOString().split('T')[0];
+		const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
+			now.getMinutes()
+		).padStart(2, '0')}`;
+
+		// Find all ACTIVE bookings that have ended
+		const expiredBookings = await prisma.vehicleBooking.findMany({
+			where: {
+				status: 'ACTIVE',
+				OR: [
+					// End date is before today
+					{
+						endDate: { lt: now },
+					},
+					// End date is today but end time has passed
+					{
+						endDate: { equals: new Date(today) },
+						endTime: { lt: currentTime },
+					},
+				],
+			},
+			include: { vehicle: true },
+		});
+
+		const releasedVehicles: Array<{
+			vehicleId: string;
+			vehicleName: string;
+			bookingId: string;
+		}> = [];
+
+		for (const booking of expiredBookings) {
+			// Check if vehicle is currently assigned (check VEHICLE, not booking)
+			const vehicle = booking.vehicle;
+			if (vehicle.assignedToId || vehicle.customDriverName) {
+				await prisma.vehicle.update({
+					where: { id: booking.vehicleId },
+					data: {
+						assignedToId: null,
+						customDriverName: null,
+						customDriverRank: null,
+						customDriverCompany: null,
+					},
+				});
+
+				// Log the automatic release - get driver name
+				let previousAssignee = vehicle.customDriverName || 'Unknown';
+				if (vehicle.assignedToId) {
+					const driver = await prisma.personnel.findUnique({
+						where: { id: vehicle.assignedToId },
+					});
+					if (driver) {
+						previousAssignee = `${driver.firstName} ${driver.lastName}`;
+					}
+				}
+
+				await logActivity({
+					module: 'TRANSPORT',
+					action: 'RELEASE',
+					entityType: 'Vehicle',
+					entityId: booking.vehicleId,
+					entityName: vehicle.name,
+					description: `Vehicle "${vehicle.name}" automatically released (booking expired) from ${previousAssignee}`,
+					details: {
+						previousAssignee,
+						bookingId: booking.id,
+						source: 'booking_expired',
+						endDate: booking.endDate,
+						endTime: booking.endTime,
+					},
+				});
+
+				releasedVehicles.push({
+					vehicleId: booking.vehicleId,
+					vehicleName: vehicle.name,
+					bookingId: booking.id,
+				});
+			}
+
+			// Mark booking as COMPLETED
+			await prisma.vehicleBooking.update({
+				where: { id: booking.id },
+				data: { status: 'COMPLETED' },
+			});
+		}
+
+		res.json({
+			message: `Released ${releasedVehicles.length} vehicles from expired bookings`,
+			releasedVehicles,
+			totalExpired: expiredBookings.length,
+		});
+	} catch (error) {
+		console.error('Error releasing expired bookings:', error);
+		res.status(500).json({ error: 'Failed to release expired bookings' });
+	}
+});
+
 // GET /api/bookings - Get all bookings (with optional filters)
 router.get('/', async (req, res) => {
 	try {
-		const { vehicleId, startDate, endDate, upcoming, status } = req.query;
+		const { vehicleId, startDate, endDate, upcoming, status, eventId } = req.query;
+		console.log('Fetching bookings with filters:', {
+			vehicleId,
+			startDate,
+			endDate,
+			upcoming,
+			status,
+			eventId,
+		});
 
 		const where: Record<string, unknown> = {};
 
@@ -77,6 +185,11 @@ router.get('/', async (req, res) => {
 
 		if (status) {
 			where.status = status as string;
+		}
+
+		if (eventId) {
+			where.eventId = eventId as string;
+			console.log('Filtering by eventId:', eventId);
 		}
 
 		if (startDate && endDate) {
@@ -191,6 +304,10 @@ router.post('/', async (req, res) => {
 			eventId,
 			status,
 			notes,
+			assignedDriverId,
+			customDriverName,
+			customDriverRank,
+			customDriverCompany,
 		} = req.body;
 
 		// Validate required fields
@@ -229,11 +346,78 @@ router.post('/', async (req, res) => {
 				eventId: eventId || null,
 				status: status || 'ACTIVE',
 				notes: notes || null,
+				assignedDriverId: assignedDriverId || null,
+				customDriverName: customDriverName || null,
+				customDriverRank: customDriverRank || null,
+				customDriverCompany: customDriverCompany || null,
 			},
 			include: {
 				vehicle: true,
 			},
 		});
+
+		// If booking is ACTIVE and has driver assignment, update the vehicle
+		if (booking.status === 'ACTIVE') {
+			if (booking.assignedDriverId) {
+				// Assign to personnel - get their name first
+				const driver = await prisma.personnel.findUnique({
+					where: { id: booking.assignedDriverId },
+				});
+				const driverName = driver
+					? `${driver.firstName} ${driver.lastName}`
+					: 'Unknown';
+
+				await prisma.vehicle.update({
+					where: { id: vehicleId },
+					data: { assignedToId: booking.assignedDriverId },
+				});
+
+				// Log the assignment
+				await logActivity({
+					module: 'TRANSPORT',
+					action: 'ASSIGN',
+					entityType: 'Vehicle',
+					entityId: vehicleId,
+					entityName: booking.vehicle.name,
+					description: `Vehicle "${booking.vehicle.name}" assigned via booking to ${driverName}`,
+					details: {
+						assignee: driverName,
+						assignedDriverId: booking.assignedDriverId,
+						bookingId: booking.id,
+						source: 'calendar_booking',
+					},
+				});
+			} else if (booking.customDriverName) {
+				// Assign with custom driver info
+				await prisma.vehicle.update({
+					where: { id: vehicleId },
+					data: {
+						assignedToId: null,
+						customDriverName: booking.customDriverName,
+						customDriverRank: booking.customDriverRank,
+						customDriverCompany: booking.customDriverCompany,
+					},
+				});
+
+				// Log the assignment
+				await logActivity({
+					module: 'TRANSPORT',
+					action: 'ASSIGN',
+					entityType: 'Vehicle',
+					entityId: vehicleId,
+					entityName: booking.vehicle.name,
+					description: `Vehicle "${booking.vehicle.name}" assigned via booking to ${booking.customDriverName}`,
+					details: {
+						assignee: booking.customDriverName,
+						customDriverName: booking.customDriverName,
+						customDriverRank: booking.customDriverRank,
+						customDriverCompany: booking.customDriverCompany,
+						bookingId: booking.id,
+						source: 'calendar_booking',
+					},
+				});
+			}
+		}
 
 		await logActivity({
 			module: 'TRANSPORT',
@@ -275,6 +459,11 @@ router.put('/:id', async (req, res) => {
 			endTime,
 			purpose,
 			notes,
+			assignedDriverId,
+			customDriverName,
+			customDriverRank,
+			customDriverCompany,
+			status,
 		} = req.body;
 
 		// Get existing booking
@@ -311,11 +500,84 @@ router.put('/:id', async (req, res) => {
 				endTime: endTime || undefined,
 				purpose: purpose !== undefined ? purpose || null : undefined,
 				notes: notes !== undefined ? notes || null : undefined,
+				assignedDriverId:
+					assignedDriverId !== undefined ? assignedDriverId || null : undefined,
+				customDriverName:
+					customDriverName !== undefined ? customDriverName || null : undefined,
+				customDriverRank:
+					customDriverRank !== undefined ? customDriverRank || null : undefined,
+				customDriverCompany:
+					customDriverCompany !== undefined
+						? customDriverCompany || null
+						: undefined,
+				status: status || undefined,
 			},
 			include: {
 				vehicle: true,
 			},
 		});
+
+		// If booking became ACTIVE and has driver assignment, update the vehicle
+		if (booking.status === 'ACTIVE' && status === 'ACTIVE') {
+			if (booking.assignedDriverId) {
+				// Get driver name
+				const driver = await prisma.personnel.findUnique({
+					where: { id: booking.assignedDriverId },
+				});
+				const driverName = driver
+					? `${driver.firstName} ${driver.lastName}`
+					: 'Unknown';
+
+				await prisma.vehicle.update({
+					where: { id: booking.vehicleId },
+					data: { assignedToId: booking.assignedDriverId },
+				});
+
+				// Log the assignment
+				await logActivity({
+					module: 'TRANSPORT',
+					action: 'ASSIGN',
+					entityType: 'Vehicle',
+					entityId: booking.vehicleId,
+					entityName: booking.vehicle.name,
+					description: `Vehicle "${booking.vehicle.name}" assigned via booking update to ${driverName}`,
+					details: {
+						assignee: driverName,
+						assignedDriverId: booking.assignedDriverId,
+						bookingId: booking.id,
+						source: 'calendar_booking_update',
+					},
+				});
+			} else if (booking.customDriverName) {
+				await prisma.vehicle.update({
+					where: { id: booking.vehicleId },
+					data: {
+						assignedToId: null,
+						customDriverName: booking.customDriverName,
+						customDriverRank: booking.customDriverRank,
+						customDriverCompany: booking.customDriverCompany,
+					},
+				});
+
+				// Log the assignment
+				await logActivity({
+					module: 'TRANSPORT',
+					action: 'ASSIGN',
+					entityType: 'Vehicle',
+					entityId: booking.vehicleId,
+					entityName: booking.vehicle.name,
+					description: `Vehicle "${booking.vehicle.name}" assigned via booking update to ${booking.customDriverName}`,
+					details: {
+						assignee: booking.customDriverName,
+						customDriverName: booking.customDriverName,
+						customDriverRank: booking.customDriverRank,
+						customDriverCompany: booking.customDriverCompany,
+						bookingId: booking.id,
+						source: 'calendar_booking_update',
+					},
+				});
+			}
+		}
 
 		await logActivity({
 			module: 'TRANSPORT',
@@ -347,11 +609,52 @@ router.delete('/:id', async (req, res) => {
 			return res.status(404).json({ error: 'Booking not found' });
 		}
 
+		// If booking was ACTIVE and had driver assignment, release the vehicle
+		if (booking.status === 'ACTIVE') {
+			if (booking.assignedDriverId || booking.customDriverName) {
+				// Get driver name before releasing
+				let previousAssignee = booking.customDriverName || 'Unknown';
+				if (booking.assignedDriverId) {
+					const driver = await prisma.personnel.findUnique({
+						where: { id: booking.assignedDriverId },
+					});
+					if (driver) {
+						previousAssignee = `${driver.firstName} ${driver.lastName}`;
+					}
+				}
+
+				await prisma.vehicle.update({
+					where: { id: booking.vehicleId },
+					data: {
+						assignedToId: null,
+						customDriverName: null,
+						customDriverRank: null,
+						customDriverCompany: null,
+					},
+				});
+
+				// Log the release
+				await logActivity({
+					module: 'TRANSPORT',
+					action: 'RELEASE',
+					entityType: 'Vehicle',
+					entityId: booking.vehicleId,
+					entityName: booking.vehicle.name,
+					description: `Vehicle "${booking.vehicle.name}" released (booking cancelled) from ${previousAssignee}`,
+					details: {
+						previousAssignee,
+						bookingId: booking.id,
+						source: 'booking_cancelled',
+					},
+				});
+			}
+		}
+
 		await prisma.vehicleBooking.delete({ where: { id } });
 
 		await logActivity({
 			module: 'TRANSPORT',
-			action: 'DELETE',
+			action: 'CANCEL_BOOKING',
 			entityType: 'VehicleBooking',
 			entityId: id,
 			entityName: booking.vehicle.name,
@@ -369,18 +672,66 @@ router.delete('/:id', async (req, res) => {
 router.delete('/event/:eventId', async (req, res) => {
 	try {
 		const { eventId } = req.params;
+		console.log(
+			'[DELETE /api/bookings/event/:eventId] Received request for eventId:',
+			eventId
+		);
 
 		const bookings = await prisma.vehicleBooking.findMany({
 			where: { eventId },
 			include: { vehicle: true },
 		});
 
+		// Release vehicles from active bookings
+		for (const booking of bookings) {
+			if (
+				booking.status === 'ACTIVE' &&
+				(booking.assignedDriverId || booking.customDriverName)
+			) {
+				// Get driver name before releasing
+				let previousAssignee = booking.customDriverName || 'Unknown';
+				if (booking.assignedDriverId) {
+					const driver = await prisma.personnel.findUnique({
+						where: { id: booking.assignedDriverId },
+					});
+					if (driver) {
+						previousAssignee = `${driver.firstName} ${driver.lastName}`;
+					}
+				}
+
+				await prisma.vehicle.update({
+					where: { id: booking.vehicleId },
+					data: {
+						assignedToId: null,
+						customDriverName: null,
+						customDriverRank: null,
+						customDriverCompany: null,
+					},
+				});
+
+				// Log the release
+				await logActivity({
+					module: 'TRANSPORT',
+					action: 'RELEASE',
+					entityType: 'Vehicle',
+					entityId: booking.vehicleId,
+					entityName: booking.vehicle.name,
+					description: `Vehicle "${booking.vehicle.name}" released (event booking cancelled) from ${previousAssignee}`,
+					details: {
+						previousAssignee,
+						bookingId: booking.id,
+						source: 'event_booking_cancelled',
+					},
+				});
+			}
+		}
+
 		await prisma.vehicleBooking.deleteMany({ where: { eventId } });
 
 		for (const booking of bookings) {
 			await logActivity({
 				module: 'TRANSPORT',
-				action: 'DELETE',
+				action: 'CANCEL_BOOKING',
 				entityType: 'VehicleBooking',
 				entityId: booking.id,
 				entityName: booking.vehicle.name,

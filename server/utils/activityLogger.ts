@@ -22,7 +22,9 @@ type LogAction =
 	| 'REPAIR_START'
 	| 'REPAIR_END'
 	| 'GENERATE'
-	| 'SAVE';
+	| 'SAVE'
+	| 'BOOK'
+	| 'CANCEL_BOOKING';
 
 interface LogParams {
 	module: LogModule;

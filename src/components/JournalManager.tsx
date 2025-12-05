@@ -181,7 +181,11 @@ export default function JournalManager() {
 		.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
 	const printEntry = (entry: JournalEntry) => {
-		const printWindow = window.open('', '_blank');
+		const printWindow = window.open(
+			'',
+			'_blank',
+			'width=900,height=700,scrollbars=yes,resizable=yes'
+		);
 		if (printWindow) {
 			printWindow.document.write(`
         <html>
@@ -191,90 +195,224 @@ export default function JournalManager() {
 							'dd.MM.yyyy'
 						)}</title>
             <style>
-              body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; }
-              .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
-              .section { margin-bottom: 20px; page-break-inside: avoid; }
-              .section h3 { background: #f0f0f0; padding: 8px; margin: 0 0 10px 0; font-size: 14px; text-transform: uppercase; }
-              .pilc { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-              .pilc-section { border: 1px solid #ddd; padding: 10px; }
-              .pilc-section h4 { margin: 0 0 10px 0; font-size: 12px; font-weight: bold; }
-              @media print { .no-print { display: none; } }
+              * { margin: 0; padding: 0; box-sizing: border-box; }
+              
+              @page { 
+                size: A4;
+                margin: 15mm; 
+              }
+              
+              body { 
+                font-family: Arial, sans-serif; 
+                font-size: 11px; 
+                line-height: 1.5; 
+                color: #333;
+                padding: 20px;
+              }
+              
+              .header { 
+                text-align: center; 
+                border-bottom: 3px solid #4a5d23; 
+                padding-bottom: 15px; 
+                margin-bottom: 20px; 
+              }
+              .header h1 { font-size: 18px; color: #4a5d23; margin-bottom: 4px; }
+              .header h2 { font-size: 14px; color: #666; font-weight: normal; margin-bottom: 8px; }
+              .header p { font-size: 12px; color: #333; }
+              
+              .section { 
+                margin-bottom: 20px; 
+              }
+              .section h3 { 
+                background: #4a5d23; 
+                color: white;
+                padding: 8px 12px; 
+                margin: 0 0 10px 0; 
+                font-size: 12px; 
+                text-transform: uppercase; 
+                letter-spacing: 1px;
+              }
+              .section-content {
+                padding: 0 10px;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+                white-space: pre-wrap;
+              }
+              
+              .pilc { 
+                display: grid; 
+                grid-template-columns: 1fr 1fr; 
+                gap: 15px; 
+              }
+              .pilc-section { 
+                border: 1px solid #ddd; 
+                border-radius: 4px;
+                overflow: hidden;
+              }
+              .pilc-section h4 { 
+                margin: 0; 
+                padding: 8px 10px;
+                font-size: 11px; 
+                font-weight: bold; 
+                background: #f5f5f5;
+                border-bottom: 1px solid #ddd;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                color: #4a5d23;
+              }
+              .pilc-section p { 
+                margin: 0;
+                padding: 10px;
+                font-size: 10px;
+                line-height: 1.5;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+                white-space: pre-wrap;
+                min-height: 40px;
+              }
+              
+              .notes-section {
+                background: #f9f9f9;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                padding: 12px;
+                margin-bottom: 20px;
+              }
+              .notes-section h3 {
+                background: none;
+                color: #4a5d23;
+                padding: 0;
+                margin-bottom: 8px;
+                font-size: 12px;
+              }
+              .notes-section p {
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+                white-space: pre-wrap;
+                line-height: 1.6;
+              }
+              
+              .footer {
+                margin-top: 30px; 
+                border-top: 1px solid #ddd; 
+                padding-top: 15px;
+              }
+              .footer p { margin-bottom: 8px; font-size: 10px; }
+              .signature-line {
+                display: inline-block;
+                width: 200px;
+                border-bottom: 1px solid #333;
+                margin-left: 10px;
+              }
+              
+              @media print { 
+                body { padding: 0; }
+                .no-print { display: none; } 
+                .pilc-section { page-break-inside: avoid; }
+                .section { page-break-inside: avoid; }
+              }
             </style>
           </head>
           <body>
             <div class="header">
-              <h1>🇨🇭 Swiss Army Supply Platoon</h1>
+              <h1>🇨🇭 Swiss Army Logistics</h1>
               <h2>Daily Company Report</h2>
-              <p>Date: ${format(new Date(entry.date), 'dd.MM.yyyy')}</p>
+              <p><strong>Date:</strong> ${format(
+								new Date(entry.date),
+								'EEEE, dd MMMM yyyy'
+							)}</p>
             </div>
             
             ${
 							entry.notes
 								? `
-            <div class="section">
-              <h3>Daily Notes</h3>
-              <p>${entry.notes}</p>
+            <div class="notes-section">
+              <h3>📋 Daily Notes</h3>
+              <p>${entry.notes.replace(/\n/g, '<br>')}</p>
             </div>
             `
 								: ''
 						}
             
             <div class="section">
-              <h3>Retrospective Analysis (PILC)</h3>
+              <h3>↩️ Retrospective Analysis (PILC)</h3>
               <div class="pilc">
                 <div class="pilc-section">
-                  <h4>Personnel</h4>
-                  <p>${entry.retrospectivePersonnel || 'No issues to report'}</p>
+                  <h4>👥 Personnel</h4>
+                  <p>${(
+										entry.retrospectivePersonnel || 'No issues to report'
+									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Instruction</h4>
-                  <p>${entry.retrospectiveInstruction || 'No issues to report'}</p>
+                  <h4>📚 Instruction</h4>
+                  <p>${(
+										entry.retrospectiveInstruction || 'No issues to report'
+									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Logistics</h4>
-                  <p>${entry.retrospectiveLogistics || 'No issues to report'}</p>
+                  <h4>📦 Logistics</h4>
+                  <p>${(
+										entry.retrospectiveLogistics || 'No issues to report'
+									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Conduct</h4>
-                  <p>${entry.retrospectiveConduct || 'No issues to report'}</p>
+                  <h4>⚙️ Conduct</h4>
+                  <p>${(entry.retrospectiveConduct || 'No issues to report').replace(
+										/\n/g,
+										'<br>'
+									)}</p>
                 </div>
               </div>
             </div>
             
             <div class="section">
-              <h3>Future Perspective (PILC)</h3>
+              <h3>➡️ Future Perspective (PILC)</h3>
               <div class="pilc">
                 <div class="pilc-section">
-                  <h4>Personnel</h4>
-                  <p>${entry.perspectivePersonnel || 'No actions planned'}</p>
+                  <h4>👥 Personnel</h4>
+                  <p>${(entry.perspectivePersonnel || 'No actions planned').replace(
+										/\n/g,
+										'<br>'
+									)}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Instruction</h4>
-                  <p>${entry.perspectiveInstruction || 'No actions planned'}</p>
+                  <h4>📚 Instruction</h4>
+                  <p>${(
+										entry.perspectiveInstruction || 'No actions planned'
+									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Logistics</h4>
-                  <p>${entry.perspectiveLogistics || 'No actions planned'}</p>
+                  <h4>📦 Logistics</h4>
+                  <p>${(entry.perspectiveLogistics || 'No actions planned').replace(
+										/\n/g,
+										'<br>'
+									)}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Conduct</h4>
-                  <p>${entry.perspectiveConduct || 'No actions planned'}</p>
+                  <h4>⚙️ Conduct</h4>
+                  <p>${(entry.perspectiveConduct || 'No actions planned').replace(
+										/\n/g,
+										'<br>'
+									)}</p>
                 </div>
               </div>
             </div>
             
-            <div style="margin-top: 40px; border-top: 1px solid #ddd; padding-top: 20px;">
+            <div class="footer">
               <p><strong>Report compiled:</strong> ${format(
 								new Date(entry.createdAt),
 								'dd.MM.yyyy HH:mm'
 							)}</p>
-              <p><strong>Platoon Leader Signature:</strong> ______________________</p>
+              <p><strong>Platoon Leader:</strong> <span class="signature-line"></span></p>
+              <p><strong>Date:</strong> <span class="signature-line"></span></p>
             </div>
           </body>
         </html>
       `);
 			printWindow.document.close();
-			printWindow.print();
+			setTimeout(() => {
+				printWindow.print();
+			}, 300);
 		}
 	};
 

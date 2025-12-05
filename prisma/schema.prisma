@@ -88,24 +88,29 @@ model Vehicle {
 }
 
 model VehicleBooking {
-  id         String        @id @default(cuid())
-  vehicleId  String
-  vehicle    Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  id                  String        @id @default(cuid())
+  vehicleId           String
+  vehicle             Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   // Who booked it (external only - internal personnel bookings are via calendar events)
-  customName String // External unit name (required)
-  customUnit String? // External company/unit details
+  customName          String // External unit name (required)
+  customUnit          String? // External company/unit details
+  // Driver assignment
+  assignedDriverId    String? // Personnel ID to assign as driver when booking becomes active
+  customDriverName    String? // Custom driver name if not from personnel
+  customDriverRank    String? // Custom driver rank
+  customDriverCompany String? // Custom driver company
   // Booking timeframe
-  startDate  DateTime // Date of booking start
-  endDate    DateTime // Date of booking end
-  startTime  String // "08:00" format
-  endTime    String // "17:00" format
+  startDate           DateTime // Date of booking start
+  endDate             DateTime // Date of booking end
+  startTime           String // "08:00" format
+  endTime             String // "17:00" format
   // Details
-  purpose    String? // Purpose of booking
-  eventId    String? // Linked calendar event ID if booking came from event
-  status     BookingStatus @default(ACTIVE)
-  notes      String?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  purpose             String? // Purpose of booking
+  eventId             String? // Linked calendar event ID if booking came from event
+  status              BookingStatus @default(ACTIVE)
+  notes               String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
   @@index([vehicleId])
   @@index([startDate, endDate])
@@ -139,24 +144,29 @@ model Trailer {
 }
 
 model TrailerBooking {
-  id         String        @id @default(cuid())
-  trailerId  String
-  trailer    Trailer       @relation(fields: [trailerId], references: [id], onDelete: Cascade)
+  id                  String        @id @default(cuid())
+  trailerId           String
+  trailer             Trailer       @relation(fields: [trailerId], references: [id], onDelete: Cascade)
   // Who booked it (external only - internal personnel bookings are via calendar events)
-  customName String // External unit name (required)
-  customUnit String? // External company/unit details
+  customName          String // External unit name (required)
+  customUnit          String? // External company/unit details
+  // Driver assignment
+  assignedDriverId    String? // Personnel ID to assign as driver when booking becomes active
+  customDriverName    String? // Custom driver name if not from personnel
+  customDriverRank    String? // Custom driver rank
+  customDriverCompany String? // Custom driver company
   // Booking timeframe
-  startDate  DateTime // Date of booking start
-  endDate    DateTime // Date of booking end
-  startTime  String // "08:00" format
-  endTime    String // "17:00" format
+  startDate           DateTime // Date of booking start
+  endDate             DateTime // Date of booking end
+  startTime           String // "08:00" format
+  endTime             String // "17:00" format
   // Details
-  purpose    String? // Purpose of booking
-  eventId    String? // Linked calendar event ID if booking came from event
-  status     BookingStatus @default(ACTIVE)
-  notes      String?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  purpose             String? // Purpose of booking
+  eventId             String? // Linked calendar event ID if booking came from event
+  status              BookingStatus @default(ACTIVE)
+  notes               String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
 
   @@index([trailerId])
   @@index([startDate, endDate])
