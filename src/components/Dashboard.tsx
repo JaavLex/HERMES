@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
 	Users,
 	Package,
@@ -121,7 +122,7 @@ async function getCityFromCoordinates(
 	try {
 		const response = await fetch(
 			`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&addressdetails=1`,
-			{ headers: { 'User-Agent': 'MILLOGManager/1.0' } }
+			{ headers: { 'User-Agent': 'HERMES/1.0' } }
 		);
 		if (!response.ok) return null;
 		const data = await response.json();
@@ -140,6 +141,7 @@ async function getCityFromCoordinates(
 
 export default function Dashboard() {
 	const navigate = useNavigate();
+	const { t } = useTranslation();
 	const [personnel, setPersonnel] = useState<Personnel[]>([]);
 	const [vehicles, setVehicles] = useState<Vehicle[]>([]);
 	const [trailers, setTrailers] = useState<Trailer[]>([]);
@@ -473,7 +475,7 @@ export default function Dashboard() {
 			{/* Header Bar */}
 			<div className="dash-header">
 				<div className="dash-header-left">
-					<h1>SWISSLOG Command Center</h1>
+					<h1>{t('dashboard.title')}</h1>
 					{earl && areaName && (
 						<div className="dash-location">
 							<MapPin size={14} />
@@ -503,10 +505,10 @@ export default function Dashboard() {
 							<div className="dash-metric-value">
 								{presentPersonnel}/{personnel.length}
 							</div>
-							<div className="dash-metric-label">Personnel Present</div>
+							<div className="dash-metric-label">{t('dashboard.personnel')} {t('dashboard.present')}</div>
 							<div className="dash-metric-sub">
-								<span className="available">{availablePersonnel} available</span>
-								<span className="busy">{busyPersonnel} busy</span>
+								<span className="available">{availablePersonnel} {t('common.available').toLowerCase()}</span>
+								<span className="busy">{busyPersonnel} {t('personnel.busy').replace(' Only', '').toLowerCase()}</span>
 							</div>
 						</div>
 					</div>
@@ -520,9 +522,9 @@ export default function Dashboard() {
 							<div className="dash-metric-value">
 								{operationalVehicles}/{vehicles.length}
 							</div>
-							<div className="dash-metric-label">Vehicles Operational</div>
+							<div className="dash-metric-label">{t('dashboard.vehicles')} {t('dashboard.operationalReady')}</div>
 							<div className="dash-metric-sub">
-								<span className="available">{availableVehicles} available</span>
+								<span className="available">{availableVehicles} {t('common.available').toLowerCase()}</span>
 								{logPlatoonVehicles.length > 0 && (
 									<span className="info" style={{ color: '#3498db' }}>
 										{logPlatoonAvailable}/{logPlatoonVehicles.length} LOG
@@ -541,9 +543,9 @@ export default function Dashboard() {
 							<div className="dash-metric-value">
 								{operationalTrailers}/{trailers.length}
 							</div>
-							<div className="dash-metric-label">Trailers Operational</div>
+							<div className="dash-metric-label">{t('transport.trailers')} {t('dashboard.operationalReady')}</div>
 							<div className="dash-metric-sub">
-								<span className="available">{availableTrailers} available</span>
+								<span className="available">{availableTrailers} {t('common.available').toLowerCase()}</span>
 							</div>
 						</div>
 					</div>
@@ -563,7 +565,7 @@ export default function Dashboard() {
 							>
 								{fleetFuelPct}%
 							</div>
-							<div className="dash-metric-label">Fleet Fuel</div>
+							<div className="dash-metric-label">{t('dashboard.fleetFuel')}</div>
 							<div className="dash-fuel-bar">
 								<div
 									style={{
@@ -590,7 +592,7 @@ export default function Dashboard() {
 							>
 								{tankerFuel.toLocaleString()}L
 							</div>
-							<div className="dash-metric-label">Fuel Supply ({tankerPct}%)</div>
+							<div className="dash-metric-label">{t('dashboard.fuelSupply')} ({tankerPct}%)</div>
 							<div className="dash-fuel-bar">
 								<div
 									style={{
@@ -614,7 +616,7 @@ export default function Dashboard() {
 							<Target size={20} />
 						</div>
 						<div className="dash-metric-content">
-							<div className="dash-metric-label">Ammunition (Class V)</div>
+							<div className="dash-metric-label">{t('dashboard.ammunition')} (Class V)</div>
 							<div className="dash-ammo-list">
 								{ammoSupplies.slice(0, 3).map(a => (
 									<div
@@ -631,11 +633,11 @@ export default function Dashboard() {
 								))}
 								{ammoSupplies.length > 3 && (
 									<div className="dash-ammo-more">
-										+{ammoSupplies.length - 3} more
+										+{ammoSupplies.length - 3} {t('dashboard.moreItems')}
 									</div>
 								)}
 								{ammoSupplies.length === 0 && (
-									<div className="dash-ammo-empty">No ammo tracked</div>
+									<div className="dash-ammo-empty">{t('dashboard.noAmmoTracked')}</div>
 								)}
 							</div>
 						</div>
@@ -651,29 +653,29 @@ export default function Dashboard() {
 					>
 						<div className="dash-card-header">
 							<Calendar size={16} />
-							<span>Today's Missions</span>
+							<span>{t('dashboard.todayMissions')}</span>
 							<span className="dash-badge">{missionEvents.length}</span>
 						</div>
 						<div className="dash-card-body">
 							<div className="dash-mission-summary">
 								{priorityEvents.length > 0 && (
 									<span className="mission-count priority">
-										<AlertTriangle size={12} /> {priorityEvents.length} Priority
+										<AlertTriangle size={12} /> {priorityEvents.length} {t('calendar.priority')}
 									</span>
 								)}
 								{supplyEvents.length > 0 && (
 									<span className="mission-count supply">
-										<Package size={12} /> {supplyEvents.length} Supply
+										<Package size={12} /> {supplyEvents.length} {t('nav.supplies')}
 									</span>
 								)}
 								{transportEvents.length > 0 && (
 									<span className="mission-count transport">
-										<Truck size={12} /> {transportEvents.length} Transport
+										<Truck size={12} /> {transportEvents.length} {t('nav.transport').split(' ')[0]}
 									</span>
 								)}
 								{activeEvents.length > 0 && (
 									<span className="mission-count active">
-										<Clock size={12} /> {activeEvents.length} Active
+										<Clock size={12} /> {activeEvents.length} {t('common.active')}
 									</span>
 								)}
 							</div>
@@ -688,10 +690,10 @@ export default function Dashboard() {
 									</div>
 								))}
 								{missionEvents.length > 5 && (
-									<div className="dash-more">+{missionEvents.length - 5} more</div>
+									<div className="dash-more">+{missionEvents.length - 5} {t('dashboard.moreItems')}</div>
 								)}
 								{missionEvents.length === 0 && (
-									<div className="dash-empty">No missions today</div>
+									<div className="dash-empty">{t('dashboard.noMissionsToday')}</div>
 								)}
 							</div>
 						</div>
@@ -701,22 +703,22 @@ export default function Dashboard() {
 					<div className="dash-card dash-orders" onClick={() => navigate('/orders')}>
 						<div className="dash-card-header">
 							<ClipboardList size={16} />
-							<span>Orders</span>
+							<span>{t('nav.orders')}</span>
 							<span className="dash-badge">{orders.length}</span>
 						</div>
 						<div className="dash-card-body">
 							<div className="dash-orders-grid">
 								<div className="dash-order-stat pending">
 									<div className="value">{pendingOrders}</div>
-									<div className="label">Pending</div>
+									<div className="label">{t('orders.status.pending')}</div>
 								</div>
 								<div className="dash-order-stat transit">
 									<div className="value">{inTransitOrders}</div>
-									<div className="label">In Transit</div>
+									<div className="label">{t('orders.status.inProgress')}</div>
 								</div>
 								<div className="dash-order-stat delivered">
 									<div className="value">{deliveredOrders}</div>
-									<div className="label">Delivered</div>
+									<div className="label">{t('orders.status.completed')}</div>
 								</div>
 							</div>
 						</div>
@@ -729,9 +731,9 @@ export default function Dashboard() {
 					>
 						<div className="dash-card-header">
 							<Package size={16} />
-							<span>Supplies Inventory</span>
+							<span>{t('supplies.inventory')}</span>
 							{lowStockCount > 0 && (
-								<span className="dash-badge warning">{lowStockCount} low</span>
+								<span className="dash-badge warning">{lowStockCount} {t('supplies.lowStock').toLowerCase()}</span>
 							)}
 						</div>
 						<div className="dash-card-body">
@@ -758,11 +760,11 @@ export default function Dashboard() {
 								{supplies.filter(s => s.natoClass !== 'CLASS_V').length > 6 && (
 									<div className="dash-more">
 										+{supplies.filter(s => s.natoClass !== 'CLASS_V').length - 6}{' '}
-										more items
+										{t('dashboard.moreItems')}
 									</div>
 								)}
 								{supplies.filter(s => s.natoClass !== 'CLASS_V').length === 0 && (
-									<div className="dash-empty">No supplies tracked</div>
+									<div className="dash-empty">{t('dashboard.noSuppliesTracked')}</div>
 								)}
 							</div>
 						</div>
@@ -775,11 +777,11 @@ export default function Dashboard() {
 					>
 						<div className="dash-card-header">
 							<Navigation size={16} />
-							<span>Transport Status</span>
+							<span>{t('dashboard.transportStatus')}</span>
 						</div>
 						<div className="dash-card-body">
 							<div className="dash-transport-row">
-								<span>Vehicles</span>
+								<span>{t('dashboard.vehicles')}</span>
 								<div className="dash-status-icons">
 									{vehicles.slice(0, 6).map(v => (
 										<div
@@ -794,9 +796,9 @@ export default function Dashboard() {
 											title={`${v.name}: ${
 												v.isFunctional
 													? isVehicleAvailable(v)
-														? 'Available'
-														: 'In Use'
-													: 'Not Operational'
+														? t('common.available')
+														: t('dashboard.inUse')
+													: t('transport.outOfService')
 											}`}
 										/>
 									))}
@@ -806,7 +808,7 @@ export default function Dashboard() {
 								</div>
 							</div>
 							<div className="dash-transport-row">
-								<span>Trailers</span>
+								<span>{t('transport.trailers')}</span>
 								<div className="dash-status-icons">
 									{trailers.slice(0, 6).map(t => (
 										<div
@@ -845,7 +847,7 @@ export default function Dashboard() {
 					>
 						{journalExists ? <CheckCircle size={16} /> : <XCircle size={16} />}
 						<FileText size={16} />
-						<span>Company Journal</span>
+						<span>{t('journal.companyJournal')}</span>
 					</div>
 					{/* Weather Status */}
 					{earl && weather ? (
@@ -869,20 +871,20 @@ export default function Dashboard() {
 						>
 							<XCircle size={16} />
 							<Cloud size={16} />
-							<span>{earl ? 'Weather unavailable' : 'Set EARL for weather'}</span>
+							<span>{earl ? t('dashboard.weatherUnavailable') : t('dashboard.setEarlForWeather')}</span>
 						</div>
 					)}
 					{lowStockCount > 0 && (
 						<div className="dash-status-item warning">
 							<AlertTriangle size={16} />
-							<span>{lowStockCount} Low Stock Items</span>
+							<span>{lowStockCount} {t('supplies.lowStock')}</span>
 						</div>
 					)}
 					{vehicles.filter(v => !v.isFunctional).length > 0 && (
 						<div className="dash-status-item error">
 							<XCircle size={16} />
 							<span>
-								{vehicles.filter(v => !v.isFunctional).length} Vehicle(s) Down
+								{vehicles.filter(v => !v.isFunctional).length} {t('dashboard.vehiclesDown')}
 							</span>
 						</div>
 					)}
@@ -890,7 +892,7 @@ export default function Dashboard() {
 						<div className="dash-status-item error">
 							<XCircle size={16} />
 							<span>
-								{trailers.filter(t => !t.isFunctional).length} Trailer(s) Down
+								{trailers.filter(t => !t.isFunctional).length} {t('dashboard.trailersDown')}
 							</span>
 						</div>
 					)}

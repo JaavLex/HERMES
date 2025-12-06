@@ -1,4 +1,4 @@
-// NATO Military Symbols for Swiss Army Logistics Points
+// NATO Military Symbols for HERMES Logistics Points
 import React from 'react';
 
 interface NATOSymbolProps {

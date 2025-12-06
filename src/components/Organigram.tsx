@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	Users,
 	Plus,
@@ -77,6 +78,7 @@ const LICENSES: Record<string, string> = {
 };
 
 export default function Organigram() {
+	const { t } = useTranslation();
 	const [organigram, setOrganigram] = useState<CommandSquad | null>(null);
 	const [availablePersonnel, setAvailablePersonnel] = useState<Personnel[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -269,8 +271,8 @@ export default function Organigram() {
 	// Generate person HTML for print
 	const getPersonHTML = (person: Personnel, role?: string) => {
 		const restrictions = [];
-		if (person.weaponRestriction) restrictions.push('⚠️ No Weapon');
-		if (person.medicalExemption) restrictions.push('🏥 Med');
+		if (person.weaponRestriction) restrictions.push('No Weapon');
+		if (person.medicalExemption) restrictions.push('Med');
 
 		return `
 			<div class="person-card">
@@ -571,17 +573,17 @@ export default function Organigram() {
 			</head>
 			<body>
 				<div class="header">
-					<h1>👥 Platoon Organigram</h1>
+					<h1>Platoon Organigram</h1>
 					<div class="meta">${format(
 						new Date(),
 						'dd MMM yyyy HH:mm'
-					)} • Swiss Army Logistics</div>
+					)} • HERMES</div>
 				</div>
 				
 				<div class="organigram">
 					<!-- Command Squad -->
 					<div class="command-squad">
-						<h2>👑 Command Squad</h2>
+						<h2>Command Squad</h2>
 						${
 							organigram.platoonLeader
 								? getPersonHTML(organigram.platoonLeader, 'Platoon Leader')
@@ -613,9 +615,9 @@ export default function Organigram() {
 							<div class="squad-branch">
 								<div class="squad-connector"></div>
 								<div class="squad-card">
-									<h3>🛡️ ${squad.name}</h3>
+									<h3>${squad.name}</h3>
 									<div class="squad-leader">
-										<div class="section-title">⭐ Squad Leader</div>
+										<div class="section-title">Squad Leader</div>
 										${
 											squad.squadLeader
 												? getPersonHTML(
@@ -849,7 +851,7 @@ export default function Organigram() {
 			</head>
 			<body>
 				<div class="header">
-					<h1>🛡️ ${squad.name}</h1>
+					<h1>${squad.name}</h1>
 					<div class="meta">${format(new Date(), 'dd MMM yyyy HH:mm')} • Part of ${
 			organigram.name
 		}</div>
@@ -871,7 +873,7 @@ export default function Organigram() {
 				</div>
 				
 				<div class="roster">
-					<div class="roster-header">👥 Squad Roster</div>
+					<div class="roster-header">Squad Roster</div>
 					<table>
 						<thead>
 							<tr>
@@ -910,8 +912,8 @@ export default function Organigram() {
 											.join('') || '-'
 									}</td>
 									<td>
-										${m.person.weaponRestriction ? '<span class="restriction">⚠️ No Weapon</span>' : ''}
-										${m.person.medicalExemption ? '<span class="restriction">🏥 Medical</span>' : ''}
+										${m.person.weaponRestriction ? '<span class="restriction">No Weapon</span>' : ''}
+										${m.person.medicalExemption ? '<span class="restriction">Medical</span>' : ''}
 										${!m.person.weaponRestriction && !m.person.medicalExemption ? '-' : ''}
 									</td>
 								</tr>
@@ -1127,7 +1129,7 @@ export default function Organigram() {
 				</div>
 				
 				<div class="roster">
-					<div class="roster-header">👥 Command Squad Roster</div>
+					<div class="roster-header">Command Squad Roster</div>
 					<table>
 						<thead>
 							<tr>
@@ -1153,10 +1155,10 @@ export default function Organigram() {
 									const restrictions =
 										[
 											m.person.weaponRestriction
-												? '<span class="restriction">⚠️ No Weapon</span>'
+												? '<span class="restriction">No Weapon</span>'
 												: '',
 											m.person.medicalExemption
-												? '<span class="restriction">🏥 Medical</span>'
+												? '<span class="restriction">Medical</span>'
 												: '',
 										]
 											.filter(Boolean)
@@ -1327,21 +1329,21 @@ export default function Organigram() {
 			<div className="page-header">
 				<div className="header-left">
 					<Users size={24} />
-					<h1>Organigram & Squads</h1>
+					<h1>{t('organigram.title')}</h1>
 				</div>
 				<div className="header-stats">
 					<button
 						className="btn btn-secondary"
 						onClick={handlePrintAll}
-						title="Print full organigram"
+						title={t('organigram.printOrganigram')}
 						style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
 					>
 						<Printer size={14} />
-						Print All
+						{t('common.print')} {t('common.all')}
 					</button>
 					<div className="stat-badge">
 						<Shield size={14} />
-						{organigram.squads.length} Squads
+						{organigram.squads.length} {t('organigram.squad')}s
 					</div>
 					<div className="stat-badge">
 						<Users size={14} />

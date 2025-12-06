@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { X, MapPin, Navigation, Clock, Route as RouteIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { X, MapPin, Navigation, Clock, Route as RouteIcon, Printer } from 'lucide-react';
 import L from 'leaflet';
 import { renderToString } from 'react-dom/server';
 import { wgs84ToSwiss, formatSwissCoordinates } from '../utils/swissCoordinates';
@@ -65,6 +66,7 @@ export default function RouteViewerModal({
 	onClose,
 	route,
 }: RouteViewerModalProps) {
+	const { t } = useTranslation();
 	const mapRef = useRef<HTMLDivElement>(null);
 	const mapInstance = useRef<L.Map | null>(null);
 
@@ -590,7 +592,7 @@ export default function RouteViewerModal({
 													fontSize: '14px',
 												}}
 											>
-												🚫 Avoid Areas ({route.avoidAreas.length}):
+												Avoid Areas ({route.avoidAreas.length}):
 											</div>
 											{route.avoidAreas.map((area, index) => (
 												<div
@@ -681,7 +683,7 @@ export default function RouteViewerModal({
 													fontSize: '12px',
 												}}
 											>
-												🚫 AVOID AREAS ({route.avoidAreas.length}):
+												AVOID AREAS ({route.avoidAreas.length}):
 											</div>
 											{route.avoidAreas.map((area, index) => (
 												<div
@@ -1277,13 +1279,13 @@ export default function RouteViewerModal({
 																route.mustGoPoints?.length)
 																? `
                             <div class="constraints-info" style="background: #fff3cd; border: 1px solid #fbbf24; padding: 6px; margin-bottom: 8px; font-size: 8px;">
-                              <div style="font-weight: bold; margin-bottom: 4px; font-size: 9px;">🚨 ROUTE CONSTRAINTS</div>
+                              <div style="font-weight: bold; margin-bottom: 4px; font-size: 9px;">ROUTE CONSTRAINTS</div>
                               
                               ${
 																route.avoidAreas && route.avoidAreas.length > 0
 																	? `
                               <div style="margin-bottom: 4px;">
-                                <div style="font-weight: bold; color: #dc2626;">🚫 AVOID AREAS (${
+                                <div style="font-weight: bold; color: #dc2626;">AVOID AREAS (${
 																	route.avoidAreas.length
 																}):</div>
                                 ${route.avoidAreas
@@ -1492,7 +1494,7 @@ export default function RouteViewerModal({
                                   fillColor: '#ef4444',
                                   fillOpacity: 0.3,
                                   weight: 2
-                                }).addTo(map).bindPopup('🚫 ${area.name}: ${
+                                }).addTo(map).bindPopup('${area.name}: ${
 																	area.reason
 																}');
                               `;
@@ -1547,7 +1549,7 @@ export default function RouteViewerModal({
 								}}
 								style={{ width: '100%' }}
 							>
-								🖨️ Print Route
+								<Printer size={14} /> Print Route
 							</button>
 						</div>
 					</div>

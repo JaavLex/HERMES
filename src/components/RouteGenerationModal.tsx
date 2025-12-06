@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Terminal, X, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 
 interface LogEntry {
@@ -18,6 +19,7 @@ function RouteGenerationModalContent({
 	onClose,
 	onConfirm,
 }: Omit<RouteGenerationModalProps, 'isOpen'>) {
+	const { t } = useTranslation();
 	const [logs, setLogs] = useState<LogEntry[]>([]);
 	const [isComplete, setIsComplete] = useState(false);
 	const [hasError, setHasError] = useState(false);

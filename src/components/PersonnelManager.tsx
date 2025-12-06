@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
 	Plus,
 	Edit2,
@@ -47,14 +48,6 @@ type SortColumn =
 	| 'restrictions';
 type SortDirection = 'asc' | 'desc';
 
-const RANKS = {
-	SOLDIER: 'Soldier',
-	CORPORAL: 'Corporal',
-	SERGEANT: 'Sergeant',
-	STAFF_SERGEANT: 'Staff Sergeant',
-	LIEUTENANT: 'Lieutenant',
-};
-
 // Rank order for sorting (higher = more senior)
 const RANK_ORDER: Record<string, number> = {
 	LIEUTENANT: 5,
@@ -64,19 +57,30 @@ const RANK_ORDER: Record<string, number> = {
 	SOLDIER: 1,
 };
 
-const FUNCTIONS = {
-	LOGISTICS_HANDLER: 'Logistics Handler',
-	HEAVY_VEHICLE_DRIVER: 'Heavy Vehicle Driver',
-};
-
-const LICENSES = {
-	CAR: 'Car',
-	DURO: 'Duro',
-	TRUCK: 'Truck',
-};
-
 export default function PersonnelManager() {
 	const navigate = useNavigate();
+	const { t } = useTranslation();
+
+	// Translated lookup objects
+	const RANKS: Record<string, string> = {
+		SOLDIER: t('personnel.ranks.soldier'),
+		CORPORAL: t('personnel.ranks.corporal'),
+		SERGEANT: t('personnel.ranks.sergeant'),
+		STAFF_SERGEANT: t('personnel.ranks.staffSergeant'),
+		LIEUTENANT: t('personnel.ranks.lieutenant'),
+	};
+
+	const FUNCTIONS: Record<string, string> = {
+		LOGISTICS_HANDLER: t('personnel.functions.logisticsHandler'),
+		HEAVY_VEHICLE_DRIVER: t('personnel.functions.heavyVehicleDriver'),
+	};
+
+	const LICENSES: Record<string, string> = {
+		CAR: t('personnel.licenseTypes.car'),
+		DURO: t('personnel.licenseTypes.duro'),
+		TRUCK: t('personnel.licenseTypes.truck'),
+	};
+
 	const [personnel, setPersonnel] = useState<Personnel[]>([]);
 	const [squadAssignments, setSquadAssignments] = useState<
 		Record<string, SquadAssignment>
@@ -539,9 +543,9 @@ export default function PersonnelManager() {
 			</head>
 			<body>
 				<div class="header">
-					<h1>👥 Personnel Roster</h1>
+					<h1>Personnel Roster</h1>
 					<div class="meta">
-						<div>Swiss Army Logistics</div>
+						<div>HERMES</div>
 						<div>${format(new Date(), 'dd MMM yyyy HH:mm')}</div>
 					</div>
 				</div>
@@ -689,8 +693,8 @@ export default function PersonnelManager() {
 	return (
 		<div>
 			<div className="page-header">
-				<h1>Personnel Management</h1>
-				<p>Manage soldier roster, readiness, and qualifications</p>
+				<h1>{t('personnel.title')}</h1>
+				<p>{t('personnel.subtitle')}</p>
 			</div>
 
 			<div className="flex flex-between items-center mb-3">
@@ -701,44 +705,44 @@ export default function PersonnelManager() {
 						className="form-select"
 						style={{ width: '180px' }}
 					>
-						<option value="all">All Personnel</option>
-						<option value="present">Present Only</option>
-						<option value="absent">Absent Only</option>
-						<option value="available">Available Only</option>
-						<option value="busy">Busy Only</option>
-						<option value="medical">Medical Exemption</option>
-						<option value="weapon_restriction">Weapon Restrictions</option>
+						<option value="all">{t('common.all')} {t('personnel.roster')}</option>
+						<option value="present">{t('personnel.present')}</option>
+						<option value="absent">{t('personnel.absent')}</option>
+						<option value="available">{t('common.available')}</option>
+						<option value="busy">{t('personnel.busy')}</option>
+						<option value="medical">{t('personnel.restrictions.medical')}</option>
+						<option value="weapon_restriction">{t('personnel.restrictions.noWeapon')}</option>
 					</select>
 					<span
 						style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}
 					>
-						Showing {filteredPersonnel.length} of {personnel.length} personnel
+						{t('common.showing')} {filteredPersonnel.length} {t('common.of')} {personnel.length}
 					</span>
 				</div>
 				<div className="flex items-center gap-2">
 					<button
 						className="btn btn-secondary"
 						onClick={handlePrint}
-						title="Print personnel roster"
+						title={t('personnel.printRoster')}
 					>
 						<Printer size={16} />
-						Print
+						{t('common.print')}
 					</button>
 					<button
 						className="btn btn-secondary"
 						onClick={updateAllReadiness}
 						disabled={updatingReadiness}
-						title="Sync readiness status based on current calendar events"
+						title={t('personnel.syncReadiness')}
 					>
 						<RefreshCw size={16} className={updatingReadiness ? 'spinning' : ''} />
-						Sync Readiness
+						{t('personnel.syncReadiness')}
 					</button>
 					<button
 						className="btn btn-primary"
 						onClick={() => setIsAddingPersonnel(true)}
 					>
 						<Plus size={16} />
-						Add Personnel
+						{t('personnel.addPerson')}
 					</button>
 				</div>
 			</div>
@@ -747,7 +751,7 @@ export default function PersonnelManager() {
 				<div className="card">
 					<div className="card-header">
 						<h2 className="card-title">
-							{editingPersonnel ? 'Edit Personnel' : 'Add New Personnel'}
+							{editingPersonnel ? t('personnel.editPerson') : t('personnel.addPerson')}
 						</h2>
 					</div>
 					<form onSubmit={handleSubmit}>
@@ -759,7 +763,7 @@ export default function PersonnelManager() {
 							}}
 						>
 							<div className="form-group">
-								<label className="form-label">First Name</label>
+								<label className="form-label">{t('personnel.firstName')}</label>
 								<input
 									type="text"
 									className="form-input"
@@ -771,7 +775,7 @@ export default function PersonnelManager() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Last Name</label>
+								<label className="form-label">{t('personnel.lastName')}</label>
 								<input
 									type="text"
 									className="form-input"
@@ -783,7 +787,7 @@ export default function PersonnelManager() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Rank</label>
+								<label className="form-label">{t('personnel.rank')}</label>
 								<select
 									className="form-select"
 									value={formData.rank || 'SOLDIER'}
@@ -802,7 +806,7 @@ export default function PersonnelManager() {
 								</select>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Function</label>
+								<label className="form-label">{t('personnel.function')}</label>
 								<select
 									className="form-select"
 									value={formData.function || 'LOGISTICS_HANDLER'}
@@ -823,7 +827,7 @@ export default function PersonnelManager() {
 						</div>
 
 						<div className="form-group">
-							<label className="form-label">Licenses</label>
+							<label className="form-label">{t('personnel.licenses')}</label>
 							<div style={{ display: 'flex', gap: '16px' }}>
 								{Object.entries(LICENSES).map(([key, label]) => (
 									<label
@@ -868,7 +872,7 @@ export default function PersonnelManager() {
 										}))
 									}
 								/>
-								Weapon Restriction
+								{t('personnel.restrictions.noWeapon')}
 							</label>
 							<label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
 								<input
@@ -879,7 +883,7 @@ export default function PersonnelManager() {
 										setFormData(prev => ({ ...prev, presence: e.target.checked }))
 									}
 								/>
-								Present
+								{t('dashboard.present')}
 							</label>
 							<label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
 								<input
@@ -893,19 +897,19 @@ export default function PersonnelManager() {
 										}))
 									}
 								/>
-								Medical Exemption
+								{t('personnel.restrictions.medical')}
 							</label>
 						</div>
 
 						<div className="form-group">
-							<label className="form-label">Notes</label>
+							<label className="form-label">{t('common.notes')}</label>
 							<textarea
 								className="form-textarea"
 								value={formData.notes || ''}
 								onChange={e =>
 									setFormData(prev => ({ ...prev, notes: e.target.value }))
 								}
-								placeholder="Additional notes or comments..."
+								placeholder={t('personnel.notesPlaceholder')}
 							/>
 						</div>
 
@@ -917,10 +921,10 @@ export default function PersonnelManager() {
 								className="btn btn-secondary"
 								onClick={resetForm}
 							>
-								Cancel
+								{t('common.cancel')}
 							</button>
 							<button type="submit" className="btn btn-primary">
-								{editingPersonnel ? 'Update' : 'Add'} Personnel
+								{editingPersonnel ? t('common.update') : t('common.add')}
 							</button>
 						</div>
 					</form>
@@ -929,7 +933,7 @@ export default function PersonnelManager() {
 
 			<div className="card">
 				<div className="card-header">
-					<h2 className="card-title">Personnel Roster</h2>
+					<h2 className="card-title">{t('personnel.roster')}</h2>
 				</div>
 				<table className="table">
 					<thead>
@@ -939,7 +943,7 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									Name <SortIcon column="name" />
+									{t('common.name')} <SortIcon column="name" />
 								</div>
 							</th>
 							<th
@@ -947,7 +951,7 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									Rank <SortIcon column="rank" />
+									{t('personnel.rank')} <SortIcon column="rank" />
 								</div>
 							</th>
 							<th
@@ -955,7 +959,7 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									Function <SortIcon column="function" />
+									{t('personnel.function')} <SortIcon column="function" />
 								</div>
 							</th>
 							<th
@@ -963,7 +967,7 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									Licenses <SortIcon column="licenses" />
+									{t('personnel.licenses')} <SortIcon column="licenses" />
 								</div>
 							</th>
 							<th
@@ -971,7 +975,7 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									Squad <SortIcon column="squad" />
+									{t('organigram.squad')} <SortIcon column="squad" />
 								</div>
 							</th>
 							<th
@@ -979,7 +983,7 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									Status <SortIcon column="status" />
+									{t('common.status')} <SortIcon column="status" />
 								</div>
 							</th>
 							<th
@@ -987,7 +991,7 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									Readiness <SortIcon column="readiness" />
+									{t('personnel.readiness')} <SortIcon column="readiness" />
 								</div>
 							</th>
 							<th
@@ -995,10 +999,10 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									Restrictions <SortIcon column="restrictions" />
+									{t('personnel.restrictions.title')} <SortIcon column="restrictions" />
 								</div>
 							</th>
-							<th>Actions</th>
+							<th>{t('common.actions')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -1048,7 +1052,7 @@ export default function PersonnelManager() {
 											<button
 												className="squad-link-btn"
 												onClick={() => navigate('/organigram')}
-												title="Go to Organigram"
+												title={t('organigram.goToOrganigram')}
 											>
 												<Users size={12} />
 												<span>{squadInfo.name}</span>
@@ -1062,7 +1066,7 @@ export default function PersonnelManager() {
 													opacity: 0.5,
 												}}
 											>
-												Unassigned
+												{t('personnel.unassigned')}
 											</span>
 										)}
 									</td>
@@ -1074,7 +1078,7 @@ export default function PersonnelManager() {
 											onClick={() => togglePresence(person.id, !person.presence)}
 											style={{ border: 'none', cursor: 'pointer' }}
 										>
-											{person.presence ? 'Present' : 'Absent'}
+											{person.presence ? t('common.present') : t('common.absent')}
 										</button>
 									</td>
 									<td>
@@ -1092,7 +1096,7 @@ export default function PersonnelManager() {
 											}
 											style={{ border: 'none', cursor: 'pointer' }}
 										>
-											{person.readiness === 'AVAILABLE' ? 'Available' : 'Busy'}
+											{person.readiness === 'AVAILABLE' ? t('personnel.available') : t('personnel.busy')}
 										</button>
 									</td>
 									<td>
@@ -1102,7 +1106,7 @@ export default function PersonnelManager() {
 													className="status status-repair"
 													style={{ fontSize: '10px' }}
 												>
-													Weapon
+													{t('personnel.restrictions.weapon')}
 												</span>
 											)}
 											{person.medicalExemption && (
@@ -1110,7 +1114,7 @@ export default function PersonnelManager() {
 													className="status status-repair"
 													style={{ fontSize: '10px' }}
 												>
-													Medical
+													{t('personnel.restrictions.medical')}
 												</span>
 											)}
 											{!person.weaponRestriction && !person.medicalExemption && (
@@ -1121,7 +1125,7 @@ export default function PersonnelManager() {
 														opacity: 0.5,
 													}}
 												>
-													None
+													{t('common.none')}
 												</span>
 											)}
 										</div>

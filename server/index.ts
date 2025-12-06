@@ -48,7 +48,7 @@ app.use('/api/trailer-bookings', trailerBookingsRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-	res.json({ status: 'OK', message: 'Swiss Army Logistics Server is running' });
+	res.json({ status: 'OK', message: 'HERMES Server is running' });
 });
 
 // Error handling middleware

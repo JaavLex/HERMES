@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	Plus,
 	Trash2,
@@ -139,6 +140,7 @@ const RANKS: Record<string, string> = {
 };
 
 export default function LogisticalOrders() {
+	const { t } = useTranslation();
 	const [orders, setOrders] = useState<LogisticalOrder[]>([]);
 	const [supplies, setSupplies] = useState<Supply[]>([]);
 	const [fuelSources, setFuelSources] = useState<FuelSource[]>([]);
@@ -637,9 +639,9 @@ export default function LogisticalOrders() {
 			<div class="page${isCopy ? ' page-break' : ''}">
 				${isCopy ? '<div class="watermark">COPY</div>' : ''}
 				<div class="header">
-					<div class="logo">🇨🇭</div>
+					<div class="logo">+</div>
 					<div class="title">
-						<h1>SWISS ARMY LOGISTICS</h1>
+						<h1>HERMES</h1>
 						<h2>Material Delivery Order</h2>
 					</div>
 					<div class="order-info">
@@ -958,8 +960,8 @@ export default function LogisticalOrders() {
 	return (
 		<div>
 			<div className="page-header">
-				<h1>Logistical Orders</h1>
-				<p>Create and manage supply requisitions for units</p>
+				<h1>{t('orders.title')}</h1>
+				<p>{t('orders.subtitle')}</p>
 			</div>
 
 			{/* Stats */}
@@ -1461,8 +1463,8 @@ export default function LogisticalOrders() {
 														: (source as Trailer).fuelCapacity || 0;
 												const sourceLabel =
 													source.sourceType === 'vehicle'
-														? '🚙 Vehicle'
-														: '🚛 Trailer';
+														? 'Vehicle'
+														: 'Trailer';
 												return (
 													<div
 														key={source.id}

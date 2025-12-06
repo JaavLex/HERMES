@@ -1,4 +1,4 @@
-// Swiss Army Logistics Management System Schema
+// HERMES - Logistics Management System Schema
 
 generator client {
   provider = "prisma-client-js"

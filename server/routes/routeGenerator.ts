@@ -1498,7 +1498,7 @@ router.get('/:id/export', async (req, res) => {
 			// Simple GPX export
 			const coordinates = geometry.coordinates;
 			let gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Swiss Army Logistics">
+<gpx version="1.1" creator="HERMES">
   <trk>
     <name>${route.name}</name>
     <trkseg>`;

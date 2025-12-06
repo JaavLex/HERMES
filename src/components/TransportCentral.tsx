@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	Plus,
 	Edit2,
@@ -156,6 +157,7 @@ const RANKS: Record<string, string> = {
 };
 
 export default function TransportCentral() {
+	const { t } = useTranslation();
 	const [activeTab, setActiveTab] = useState<
 		'overview' | 'vehicles' | 'trailers' | 'bookings' | 'activity'
 	>('overview');
@@ -1001,7 +1003,7 @@ export default function TransportCentral() {
 				const bookerName = `${booking.customName}${
 					booking.customUnit ? ` (${booking.customUnit})` : ''
 				}`;
-				const typeLabel = isVehicle ? '🚛 Vehicle' : '🚃 Trailer';
+				const typeLabel = isVehicle ? 'Vehicle' : 'Trailer';
 				return `
 				<tr>
 					<td>${typeLabel}</td>
@@ -1743,7 +1745,7 @@ export default function TransportCentral() {
 			</head>
 			<body>
 				<div class="header">
-					<h1>🚛 Transport Overview</h1>
+					<h1>Transport Overview</h1>
 					<div class="meta">
 						<div>Printed: ${new Date().toLocaleDateString(
 							'de-CH'
@@ -2167,7 +2169,7 @@ export default function TransportCentral() {
 			</head>
 			<body>
 				<div class="header">
-					<h1>📋 Assignment History</h1>
+					<h1>Assignment History</h1>
 					<div class="meta">Printed: ${new Date().toLocaleDateString(
 						'de-CH'
 					)} ${new Date().toLocaleTimeString('de-CH', {
@@ -2177,7 +2179,7 @@ export default function TransportCentral() {
 				</div>
 				
 				<div class="vehicle-info">
-					<div class="icon">${historyItem.type === 'vehicle' ? '🚛' : '🚛'}</div>
+					<div class="icon">[${historyItem.type === 'vehicle' ? 'V' : 'T'}]</div>
 					<div class="details">
 						<h2>${itemName}</h2>
 						<div class="plate">${historyItem.item.licensePlate}</div>
@@ -2247,8 +2249,8 @@ export default function TransportCentral() {
 	return (
 		<div>
 			<div className="page-header">
-				<h1>Transport Central</h1>
-				<p>Vehicle and trailer fleet management</p>
+				<h1>{t('transport.title')}</h1>
+				<p>{t('transport.subtitle')}</p>
 			</div>
 
 			{/* Stats Cards */}
@@ -2331,7 +2333,7 @@ export default function TransportCentral() {
 				</div>
 				{/* 4. Trailers Operational */}
 				<div className="stat-card compact">
-					<span style={{ fontSize: '20px' }}>🚛</span>
+					<Caravan size={20} color="var(--olive-dark)" />
 					<div className="stat-value">
 						{functionalTrailers}/{trailers.length}
 					</div>
@@ -2416,7 +2418,7 @@ export default function TransportCentral() {
 							marginBottom: '-2px',
 						}}
 					>
-						<span style={{ marginRight: '8px' }}>🚛</span>
+						<Caravan size={16} style={{ marginRight: '8px' }} />
 						Trailers ({trailers.length})
 					</button>
 					<button
@@ -3220,7 +3222,7 @@ export default function TransportCentral() {
 															gap: '4px',
 														}}
 													>
-														<span style={{ opacity: 0.7 }}>⛽</span>
+														<Fuel size={12} style={{ opacity: 0.7 }} />
 														<span>{getFuelPercentage(vehicle)}%</span>
 													</div>
 													{vehicle.notes && (
@@ -3275,7 +3277,7 @@ export default function TransportCentral() {
 										color: 'var(--olive-dark)',
 									}}
 								>
-									<span style={{ fontSize: '14px' }}>🚛</span>
+									<Caravan size={14} />
 									Trailers (
 									{
 										trailers.filter(
@@ -3357,7 +3359,7 @@ export default function TransportCentral() {
 																	gap: '4px',
 																}}
 															>
-																<span style={{ opacity: 0.7 }}>⛽</span>
+																<Fuel size={12} style={{ opacity: 0.7 }} />
 																<span>{getTankerFuelPercentage(trailer)}% full</span>
 															</div>
 														)}
@@ -3568,7 +3570,7 @@ export default function TransportCentral() {
 										color: 'var(--olive-dark)',
 									}}
 								>
-									<span style={{ fontSize: '14px' }}>🚛</span>
+									<Caravan size={14} />
 									Trailers (
 									{
 										trailers.filter(
@@ -3805,7 +3807,7 @@ export default function TransportCentral() {
 											color: 'var(--warning)',
 										}}
 									>
-										<span style={{ fontSize: '14px' }}>🚛</span>
+										<Caravan size={14} />
 										Trailers ({trailers.filter(t => !t.isFunctional).length})
 									</div>
 									<div
@@ -3873,21 +3875,21 @@ export default function TransportCentral() {
 			{activeTab === 'vehicles' && (
 				<div className="card">
 					<div className="card-header">
-						<h2 className="card-title">Vehicle Fleet</h2>
+						<h2 className="card-title">{t('transport.vehicleFleet')}</h2>
 					</div>
 					<table className="table">
 						<thead>
 							<tr>
-								<th>License Plate</th>
-								<th>Name</th>
-								<th>Type</th>
+								<th>{t('transport.licensePlate')}</th>
+								<th>{t('common.name')}</th>
+								<th>{t('transport.type')}</th>
 								<th>LOG</th>
-								<th>Status</th>
-								<th>Fuel Level</th>
-								<th>Quick Fuel</th>
-								<th>Fuel Supply</th>
-								<th>Notes</th>
-								<th>Actions</th>
+								<th>{t('common.status')}</th>
+								<th>{t('transport.fuelLevel')}</th>
+								<th>{t('transport.quickFuel')}</th>
+								<th>{t('dashboard.fuelSupply')}</th>
+								<th>{t('common.notes')}</th>
+								<th>{t('common.actions')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -4088,20 +4090,20 @@ export default function TransportCentral() {
 			{activeTab === 'trailers' && (
 				<div className="card">
 					<div className="card-header">
-						<h2 className="card-title">Trailer Fleet</h2>
+						<h2 className="card-title">{t('transport.trailerFleet')}</h2>
 					</div>
 					<table className="table">
 						<thead>
 							<tr>
-								<th>License Plate</th>
-								<th>Name</th>
-								<th>Type</th>
+								<th>{t('transport.licensePlate')}</th>
+								<th>{t('common.name')}</th>
+								<th>{t('transport.type')}</th>
 								<th>LOG</th>
-								<th>Status</th>
-								<th>Fuel Level</th>
-								<th>Quick Update</th>
-								<th>Notes</th>
-								<th>Actions</th>
+								<th>{t('common.status')}</th>
+								<th>{t('transport.fuelLevel')}</th>
+								<th>{t('transport.quickUpdate')}</th>
+								<th>{t('common.notes')}</th>
+								<th>{t('common.actions')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -4556,11 +4558,11 @@ export default function TransportCentral() {
 																			overflow: 'hidden',
 																			textOverflow: 'ellipsis',
 																		}}
-																		title={`🚛 ${vehicle?.name || 'Unknown'}: ${
+																		title={`${vehicle?.name || 'Unknown'}: ${
 																			booking.startTime
 																		}-${booking.endTime}`}
 																	>
-																		🚛 {vehicle?.licensePlate || 'Unknown'}{' '}
+																		{vehicle?.licensePlate || 'Unknown'}{' '}
 																		{booking.startTime}
 																	</div>
 																);
@@ -5894,7 +5896,7 @@ export default function TransportCentral() {
 							{historyItem.type === 'vehicle' ? (
 								<Truck size={20} color="var(--olive-dark)" />
 							) : (
-								<span style={{ fontSize: '20px' }}>🚛</span>
+								<Caravan size={20} color="var(--olive-dark)" />
 							)}
 							<div>
 								<div style={{ fontWeight: 'bold' }}>

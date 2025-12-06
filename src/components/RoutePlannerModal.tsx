@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	X,
 	AlertTriangle,
@@ -57,6 +58,7 @@ export default function RoutePlannerModal({
 	iltId,
 	onGenerateRoutes,
 }: RoutePlannerModalProps) {
+	const { t } = useTranslation();
 	const mapRef = useRef<HTMLDivElement>(null);
 	const mapInstance = useRef<L.Map | null>(null);
 	const drawingModeRef = useRef<DrawingMode>('none');
@@ -589,7 +591,7 @@ export default function RoutePlannerModal({
           fillOpacity: 0.3,
           weight: 2,
           className: 'avoid-area'
-        }).addTo(mapInstance.current).bindTooltip(`🚫 ${area.name}: ${area.reason}`);
+        }).addTo(mapInstance.current).bindTooltip(`${area.name}: ${area.reason}`);
       }
     });
 
@@ -656,7 +658,7 @@ export default function RoutePlannerModal({
 
 			rect
 				.addTo(mapInstance.current)
-				.bindTooltip(`🚫 ${newArea.name}: ${newArea.reason}`);
+				.bindTooltip(`${newArea.name}: ${newArea.reason}`);
 
 			console.log('Permanent avoid area added to map with customType: avoid-area');
 		}
@@ -876,7 +878,7 @@ export default function RoutePlannerModal({
 
 					rect
 						.addTo(mapInstance.current)
-						.bindTooltip(`🚫 ${area.name}: ${area.reason}`);
+						.bindTooltip(`${area.name}: ${area.reason}`);
 					console.log('Re-added avoid area:', area.name);
 				}
 			});
@@ -1362,7 +1364,7 @@ export default function RoutePlannerModal({
 													fontWeight: 'bold',
 												}}
 											>
-												🚫 Draw Avoid Area
+												Draw Avoid Area
 											</p>
 											<p
 												style={{
@@ -1516,7 +1518,7 @@ export default function RoutePlannerModal({
 														alignItems: 'center',
 													}}
 												>
-													<strong>🚫 {area.name}</strong>
+													<strong>{area.name}</strong>
 													<button
 														onClick={() => removeAvoidArea(area.id)}
 														style={{

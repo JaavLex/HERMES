@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, Edit2, Trash2, Calendar, FileText } from 'lucide-react';
 import { format, startOfDay } from 'date-fns';
 
@@ -19,6 +20,7 @@ interface JournalEntry {
 }
 
 export default function JournalManager() {
+	const { t } = useTranslation();
 	const [entries, setEntries] = useState<JournalEntry[]>([]);
 	const [isAddingEntry, setIsAddingEntry] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
@@ -315,7 +317,7 @@ export default function JournalManager() {
           </head>
           <body>
             <div class="header">
-              <h1>🇨🇭 Swiss Army Logistics</h1>
+              <h1>HERMES</h1>
               <h2>Daily Company Report</h2>
               <p><strong>Date:</strong> ${format(
 								new Date(entry.date),
@@ -327,7 +329,7 @@ export default function JournalManager() {
 							entry.notes
 								? `
             <div class="notes-section">
-              <h3>📋 Daily Notes</h3>
+              <h3>Daily Notes</h3>
               <p>${entry.notes.replace(/\n/g, '<br>')}</p>
             </div>
             `
@@ -335,28 +337,28 @@ export default function JournalManager() {
 						}
             
             <div class="section">
-              <h3>↩️ Retrospective Analysis (PILC)</h3>
+              <h3>Retrospective Analysis (PILC)</h3>
               <div class="pilc">
                 <div class="pilc-section">
-                  <h4>👥 Personnel</h4>
+                  <h4>Personnel</h4>
                   <p>${(
 										entry.retrospectivePersonnel || 'No issues to report'
 									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>📚 Instruction</h4>
+                  <h4>Instruction</h4>
                   <p>${(
 										entry.retrospectiveInstruction || 'No issues to report'
 									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>📦 Logistics</h4>
+                  <h4>Logistics</h4>
                   <p>${(
 										entry.retrospectiveLogistics || 'No issues to report'
 									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>⚙️ Conduct</h4>
+                  <h4>Conduct</h4>
                   <p>${(entry.retrospectiveConduct || 'No issues to report').replace(
 										/\n/g,
 										'<br>'
@@ -366,30 +368,30 @@ export default function JournalManager() {
             </div>
             
             <div class="section">
-              <h3>➡️ Future Perspective (PILC)</h3>
+              <h3>Future Perspective (PILC)</h3>
               <div class="pilc">
                 <div class="pilc-section">
-                  <h4>👥 Personnel</h4>
+                  <h4>Personnel</h4>
                   <p>${(entry.perspectivePersonnel || 'No actions planned').replace(
 										/\n/g,
 										'<br>'
 									)}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>📚 Instruction</h4>
+                  <h4>Instruction</h4>
                   <p>${(
 										entry.perspectiveInstruction || 'No actions planned'
 									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>📦 Logistics</h4>
+                  <h4>Logistics</h4>
                   <p>${(entry.perspectiveLogistics || 'No actions planned').replace(
 										/\n/g,
 										'<br>'
 									)}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>⚙️ Conduct</h4>
+                  <h4>Conduct</h4>
                   <p>${(entry.perspectiveConduct || 'No actions planned').replace(
 										/\n/g,
 										'<br>'
@@ -419,8 +421,8 @@ export default function JournalManager() {
 	return (
 		<div>
 			<div className="page-header">
-				<h1>Company Report Journal</h1>
-				<p>Daily reporting tool with structured PILC methodology</p>
+				<h1>{t('journal.title')}</h1>
+				<p>{t('journal.subtitle')}</p>
 			</div>
 
 			<div className="flex flex-between items-center mb-3">

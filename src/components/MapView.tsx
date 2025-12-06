@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	Plus,
 	Route,
@@ -99,6 +100,7 @@ interface ConvoyItinerary {
 }
 
 export default function MapView() {
+	const { t } = useTranslation();
 	const [points, setPoints] = useState<MapPoint[]>([]);
 	const [routes, setRoutes] = useState<Route[]>([]);
 	const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
@@ -545,13 +547,13 @@ export default function MapView() {
 	return (
 		<div>
 			<div className="page-header">
-				<h1>Swiss Logistics Overview Map</h1>
+				<h1>{t('map.title')}</h1>
 				<p>Operational points and route management across Switzerland</p>
 				<p style={{ color: 'blue', fontSize: '12px' }}>
 					Debug: Points loaded: {points.length}, Routes loaded: {routes.length}
 				</p>
 				<p style={{ color: 'green', fontSize: '12px', fontStyle: 'italic' }}>
-					💡 Routes now use real road data via OSRM for realistic convoy navigation
+					Routes now use real road data via OSRM for realistic convoy navigation
 				</p>
 			</div>
 
@@ -829,7 +831,7 @@ export default function MapView() {
 						flexWrap: 'wrap',
 					}}
 				>
-					<strong style={{ marginRight: '8px' }}>🛣️ Generate Routes:</strong>
+					<strong style={{ marginRight: '8px' }}>Generate Routes:</strong>
 					<select
 						value={selectedLogPoint}
 						onChange={e => setSelectedLogPoint(e.target.value)}
@@ -956,9 +958,9 @@ export default function MapView() {
 									string,
 									{ bg: string; text: string; label: string }
 								> = {
-									PRIMARY: { bg: '#22c55e', text: 'white', label: '🛡️ PRIMARY' },
-									DECOY: { bg: '#ef4444', text: 'white', label: '🎭 DECOY' },
-									WAITING_LOOP: { bg: '#3b82f6', text: 'white', label: '🔄 LOOP' },
+									PRIMARY: { bg: '#22c55e', text: 'white', label: 'PRIMARY' },
+									DECOY: { bg: '#ef4444', text: 'white', label: 'DECOY' },
+									WAITING_LOOP: { bg: '#3b82f6', text: 'white', label: 'LOOP' },
 								};
 								const typeStyle = typeColors[group.routeType] || {
 									bg: '#6b7280',
@@ -1166,7 +1168,7 @@ export default function MapView() {
 								>
 									<div>
 										<h3 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold' }}>
-											🚛 {convoy.name || 'Unnamed Convoy'}
+											{convoy.name || 'Unnamed Convoy'}
 										</h3>
 										<p
 											style={{
@@ -1203,18 +1205,18 @@ export default function MapView() {
 								<div style={{ display: 'flex', gap: '24px', fontSize: '13px' }}>
 									<div>
 										<span style={{ color: '#16a34a', fontWeight: 'bold' }}>
-											🚩 PEN:
+											PEN:
 										</span>{' '}
 										{convoy.pen.lat.toFixed(4)}, {convoy.pen.lng.toFixed(4)}
 									</div>
 									<div>
 										<span style={{ color: '#dc2626', fontWeight: 'bold' }}>
-											🏁 PEC:
+											PEC:
 										</span>{' '}
 										{convoy.pec.lat.toFixed(4)}, {convoy.pec.lng.toFixed(4)}
 									</div>
 									<div>
-										<span style={{ fontWeight: 'bold' }}>📏 Distance:</span>{' '}
+										<span style={{ fontWeight: 'bold' }}>Distance:</span>{' '}
 										{convoy.totalDistance.toFixed(1)} km
 									</div>
 								</div>

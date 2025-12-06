@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	X,
 	Route,
@@ -141,6 +142,7 @@ export default function ConvoyPlannerModal({
 	existingPoints = [],
 	onItineraryCreated,
 }: Props) {
+	const { t } = useTranslation();
 	const mapRef = useRef<HTMLDivElement>(null);
 	const mapInstance = useRef<L.Map | null>(null);
 
@@ -465,7 +467,7 @@ export default function ConvoyPlannerModal({
 				isAvoidArea: true,
 			} as any)
 				.addTo(map)
-				.bindPopup(`🚫 ${area.name}<br/>${area.reason}`);
+				.bindPopup(`${area.name}<br/>${area.reason}`);
 		});
 
 		// Show drawing preview
@@ -577,10 +579,10 @@ export default function ConvoyPlannerModal({
 		setPlanningStep('generate');
 
 		try {
-			addLog('🚀 Starting convoy itinerary generation...');
-			addLog(`📍 PEN: ${penPoint.lat.toFixed(4)}, ${penPoint.lng.toFixed(4)}`);
-			addLog(`📍 PEC: ${pecPoint.lat.toFixed(4)}, ${pecPoint.lng.toFixed(4)}`);
-			addLog(`🚫 Avoid areas: ${avoidAreas.length}`);
+			addLog('Starting convoy itinerary generation...');
+			addLog(`PEN: ${penPoint.lat.toFixed(4)}, ${penPoint.lng.toFixed(4)}`);
+			addLog(`PEC: ${pecPoint.lat.toFixed(4)}, ${pecPoint.lng.toFixed(4)}`);
+			addLog(`Avoid areas: ${avoidAreas.length}`);
 
 			// Generate three separate paths that avoid each other
 			const paths = await generateConvoyPaths(
@@ -590,10 +592,10 @@ export default function ConvoyPlannerModal({
 				addLog
 			);
 
-			addLog('📏 Calculating phase lines...');
+			addLog('Calculating phase lines...');
 			const phaseLines = calculatePhaseLines(paths);
 
-			addLog('🅿️ Finding rally points near all paths...');
+			addLog('Finding rally points near all paths...');
 			const rallyPoints = await findRallyPoints(paths, addLog);
 
 			const totalDistance = calculateRouteDistance(paths[0].coordinates);
@@ -612,14 +614,14 @@ export default function ConvoyPlannerModal({
 			};
 
 			setGeneratedItinerary(itinerary);
-			addLog(`✅ Itinerary generated successfully!`);
-			addLog(`📊 Total distance: ${totalDistance.toFixed(1)} km`);
-			addLog(`📊 Phase lines: ${phaseLines.length}`);
-			addLog(`📊 Rally points: ${rallyPoints.length}`);
+			addLog(`Itinerary generated successfully!`);
+			addLog(`Total distance: ${totalDistance.toFixed(1)} km`);
+			addLog(`Phase lines: ${phaseLines.length}`);
+			addLog(`Rally points: ${rallyPoints.length}`);
 
 			setPlanningStep('review');
 		} catch (error) {
-			addLog(`❌ Error: ${(error as Error).message}`);
+			addLog(`Error: ${(error as Error).message}`);
 		} finally {
 			setIsGenerating(false);
 		}
@@ -896,7 +898,7 @@ export default function ConvoyPlannerModal({
 												fontWeight: 'bold',
 											}}
 										>
-											🚩 PEN (Point d'Encolonnement - Start)
+											PEN (Point d'Encolonnement - Start)
 										</label>
 										<button
 											className={`btn ${
@@ -936,7 +938,7 @@ export default function ConvoyPlannerModal({
 												fontWeight: 'bold',
 											}}
 										>
-											🏁 PEC (Point d'Éclatement - End)
+											PEC (Point d'Éclatement - End)
 										</label>
 										<button
 											className={`btn ${
@@ -1051,7 +1053,7 @@ export default function ConvoyPlannerModal({
 													}}
 												>
 													<div>
-														<div style={{ fontWeight: 'bold' }}>🚫 {area.name}</div>
+														<div style={{ fontWeight: 'bold' }}>{area.name}</div>
 														<div style={{ color: '#666' }}>{area.reason}</div>
 													</div>
 													<button
@@ -1138,15 +1140,15 @@ export default function ConvoyPlannerModal({
 										</div>
 										<div style={{ fontSize: '12px', color: '#666' }}>
 											<div>
-												📏 Total Distance:{' '}
+												Total Distance:{' '}
 												{generatedItinerary.totalDistance.toFixed(1)} km
 											</div>
-											<div>🛣️ Paths: 3 (ALPHA, BRAVO, CHARLIE)</div>
+											<div>Paths: 3 (ALPHA, BRAVO, CHARLIE)</div>
 											<div>
-												📍 Phase Lines: {generatedItinerary.phaseLines.length}
+												Phase Lines: {generatedItinerary.phaseLines.length}
 											</div>
 											<div>
-												🅿️ Rally Points: {generatedItinerary.rallyPoints.length}
+												Rally Points: {generatedItinerary.rallyPoints.length}
 											</div>
 										</div>
 									</div>
@@ -1206,7 +1208,7 @@ export default function ConvoyPlannerModal({
 									{/* Rally points */}
 									<div style={{ marginBottom: '16px' }}>
 										<h4 style={{ fontSize: '14px', marginBottom: '8px' }}>
-											🅿️ Rally Points
+											Rally Points
 										</h4>
 										<div style={{ maxHeight: '120px', overflow: 'auto' }}>
 											{generatedItinerary.rallyPoints.map(rp => (
@@ -1288,10 +1290,10 @@ export default function ConvoyPlannerModal({
 								}}
 							>
 								{selectingPoint === 'pen' &&
-									'🚩 Click on map to set PEN (Start Point)'}
+									'Click on map to set PEN (Start Point)'}
 								{selectingPoint === 'pec' &&
-									'🏁 Click on map to set PEC (End Point)'}
-								{isDrawingAvoidArea && '⚠️ Drag on map to draw avoid area'}
+									'Click on map to set PEC (End Point)'}
+								{isDrawingAvoidArea && 'Drag on map to draw avoid area'}
 							</div>
 						)}
 
@@ -1419,13 +1421,13 @@ async function generateConvoyPaths(
 	const waypointOffset = Math.max(0.05, Math.min(0.15, totalDist / 100)); // Adaptive offset
 
 	log(
-		`📏 Total distance: ${totalDist.toFixed(1)} km, using offset: ${(
+		`Total distance: ${totalDist.toFixed(1)} km, using offset: ${(
 			waypointOffset * 111
 		).toFixed(1)} km`
 	);
 
 	// Generate ALPHA - direct main route (no offset)
-	log(`🛣️ Generating Path ALPHA (Primary - Direct Route)...`);
+	log(`Generating Path ALPHA (Primary - Direct Route)...`);
 	try {
 		const alphaCoords = await fetchRouteWithAvoidance(pen, pec, avoidAreas, log);
 		paths.push({
@@ -1434,9 +1436,9 @@ async function generateConvoyPaths(
 			coordinates: alphaCoords,
 			description: 'Primary route - Main convoy path',
 		});
-		log(`✅ Path ALPHA generated: ${alphaCoords.length} points`);
+		log(`Path ALPHA generated: ${alphaCoords.length} points`);
 	} catch {
-		log(`⚠️ Path ALPHA fallback to direct route`);
+		log(`Path ALPHA fallback to direct route`);
 		paths.push({
 			name: 'ALPHA',
 			color: '#2563eb',
@@ -1449,7 +1451,7 @@ async function generateConvoyPaths(
 	}
 
 	// Generate BRAVO - route through waypoint to the LEFT (positive perpendicular offset)
-	log(`🛣️ Generating Path BRAVO (Secondary - Left Detour)...`);
+	log(`Generating Path BRAVO (Secondary - Left Detour)...`);
 	try {
 		// Create waypoint at 1/3 and 2/3 of the route, offset to the left
 		const midLat1 = pen.lat + (pec.lat - pen.lat) * 0.33;
@@ -1479,9 +1481,9 @@ async function generateConvoyPaths(
 			coordinates: bravoCoords,
 			description: 'Secondary route - Left flank alternate',
 		});
-		log(`✅ Path BRAVO generated: ${bravoCoords.length} points`);
+		log(`Path BRAVO generated: ${bravoCoords.length} points`);
 	} catch {
-		log(`⚠️ Path BRAVO fallback`);
+		log(`Path BRAVO fallback`);
 		const fallbackWp = {
 			lat: (pen.lat + pec.lat) / 2 + Math.sin(perpendicular) * waypointOffset,
 			lng: (pen.lng + pec.lng) / 2 + Math.cos(perpendicular) * waypointOffset,
@@ -1499,7 +1501,7 @@ async function generateConvoyPaths(
 	}
 
 	// Generate CHARLIE - route through waypoint to the RIGHT (negative perpendicular offset)
-	log(`🛣️ Generating Path CHARLIE (Tertiary - Right Detour)...`);
+	log(`Generating Path CHARLIE (Tertiary - Right Detour)...`);
 	try {
 		// Create waypoint at 1/3 and 2/3 of the route, offset to the right
 		const midLat1 = pen.lat + (pec.lat - pen.lat) * 0.33;
@@ -1529,9 +1531,9 @@ async function generateConvoyPaths(
 			coordinates: charlieCoords,
 			description: 'Tertiary route - Right flank fallback',
 		});
-		log(`✅ Path CHARLIE generated: ${charlieCoords.length} points`);
+		log(`Path CHARLIE generated: ${charlieCoords.length} points`);
 	} catch {
-		log(`⚠️ Path CHARLIE fallback`);
+		log(`Path CHARLIE fallback`);
 		const fallbackWp = {
 			lat: (pen.lat + pec.lat) / 2 - Math.sin(perpendicular) * waypointOffset,
 			lng: (pen.lng + pec.lng) / 2 - Math.cos(perpendicular) * waypointOffset,
@@ -1549,7 +1551,7 @@ async function generateConvoyPaths(
 	}
 
 	// Verify paths don't overlap too much
-	log(`🔍 Verifying path separation...`);
+	log(`Verifying path separation...`);
 	const alphaPath = paths.find(p => p.name === 'ALPHA');
 	const bravoPath = paths.find(p => p.name === 'BRAVO');
 	const charliePath = paths.find(p => p.name === 'CHARLIE');
@@ -1569,7 +1571,7 @@ async function generateConvoyPaths(
 		);
 
 		log(
-			`📊 Path overlap: ALPHA-BRAVO: ${(abOverlap * 100).toFixed(
+			`Path overlap: ALPHA-BRAVO: ${(abOverlap * 100).toFixed(
 				0
 			)}%, ALPHA-CHARLIE: ${(acOverlap * 100).toFixed(0)}%, BRAVO-CHARLIE: ${(
 				bcOverlap * 100
@@ -1577,9 +1579,9 @@ async function generateConvoyPaths(
 		);
 
 		if (abOverlap > 0.5 || acOverlap > 0.5 || bcOverlap > 0.5) {
-			log(`⚠️ High overlap detected! Paths may share roads.`);
+			log(`Warning: High overlap detected! Paths may share roads.`);
 		} else {
-			log(`✅ Paths are well separated.`);
+			log(`Paths are well separated.`);
 		}
 	}
 
@@ -1618,7 +1620,7 @@ async function fetchRouteViaWaypoints(
 			);
 
 			if (hasConflict) {
-				log(`   ⚠️ Route passes through avoid area, adjusting...`);
+				log(`   Route passes through avoid area, adjusting...`);
 				// Add buffer waypoints around avoid areas
 				return await fetchRouteAroundAvoidAreas(
 					from,
@@ -1632,7 +1634,7 @@ async function fetchRouteViaWaypoints(
 			return coords;
 		}
 	} catch (error) {
-		log(`   ⚠️ OSRM error: ${error}`);
+		log(`   OSRM error: ${error}`);
 	}
 
 	throw new Error('Failed to generate route');
@@ -1728,7 +1730,7 @@ async function fetchRouteWithAvoidance(
 			}
 
 			if (hasConflict && avoidAreas.length > 0) {
-				log(`⚠️ Route conflicts with avoid area, trying detour...`);
+				log(`Route conflicts with avoid area, trying detour...`);
 				// Try to route around by adding waypoints
 				return await fetchRouteWithWaypoints(from, to, avoidAreas);
 			}
@@ -2055,7 +2057,7 @@ async function findRallyPoints(
 				});
 
 				log(
-					`✅ Rally point ${RALLY_POINT_NAMES[rallyIndex]} found: ${
+					`Rally point ${RALLY_POINT_NAMES[rallyIndex]} found: ${
 						nearbyParking.description
 					} at ${accumulatedDistance.toFixed(1)} km`
 				);
@@ -2063,14 +2065,14 @@ async function findRallyPoints(
 				nextRallyDistance = accumulatedDistance + rallyInterval;
 			} else {
 				// No large parking found, skip to next interval
-				log(`⏭️ No large parking found between paths, skipping to next interval...`);
+				log(`No large parking found between paths, skipping to next interval...`);
 				nextRallyDistance = accumulatedDistance + rallyInterval / 2; // Try again in half interval
 			}
 		}
 	}
 
 	if (rallyPoints.length === 0) {
-		log(`⚠️ No suitable large parkings found between routes`);
+		log(`No suitable large parkings found between routes`);
 	}
 
 	return rallyPoints;
@@ -2125,7 +2127,7 @@ async function findLargeParkingBetweenPaths(
 		});
 
 		if (!response.ok) {
-			log(`⚠️ Overpass API error: ${response.status}`);
+			log(`Overpass API error: ${response.status}`);
 			return null;
 		}
 
@@ -2225,7 +2227,7 @@ async function findLargeParkingBetweenPaths(
 
 		return null;
 	} catch (error) {
-		log(`⚠️ Error searching for parking: ${error}`);
+		log(`Error searching for parking: ${error}`);
 		return null;
 	}
 }

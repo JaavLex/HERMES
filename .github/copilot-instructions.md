@@ -1,9 +1,9 @@
 <!-- Use this file to provide workspace-specific custom instructions to Copilot. For more details, visit https://code.visualstudio.com/docs/copilot/copilot-customization#_use-a-githubcopilotinstructionsmd-file -->
 
-# Swiss Army Logistics Web Application - Copilot Instructions
+# HERMES - Logistics Web Application - Copilot Instructions
 
 ## Project Overview
-This is a military logistics management system for a Swiss Army supply platoon managing ~20 soldiers and 3-4 NCOs during annual logistics missions. The application digitizes paper-based processes with a clean, military-style interface.
+This is a military logistics management system (HERMES - "Readiness isn't paperwork") for a supply platoon managing ~20 soldiers and 3-4 NCOs during annual logistics missions. The application digitizes paper-based processes with a clean, military-style interface.
 
 ## Tech Stack
 - **Frontend**: React 18 + TypeScript + Vite

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	X,
 	Printer,
@@ -65,6 +66,7 @@ interface Props {
 }
 
 export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
+	const { t } = useTranslation();
 	const mapRef = useRef<HTMLDivElement>(null);
 	const mapInstance = useRef<L.Map | null>(null);
 
@@ -185,7 +187,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 				weight: 2,
 			})
 				.addTo(map)
-				.bindPopup(`🚫 ${area.name}<br/>${area.reason}`);
+				.bindPopup(`${area.name}<br/>${area.reason}`);
 		});
 
 		// Fit bounds
@@ -422,11 +424,11 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
       <body>
         <div class="page">
           <div class="header">
-            <h1>🚛 ${convoy.name}</h1>
+            <h1>${convoy.name}</h1>
             <div class="meta">
-              <div>Convoy Itinerary Document</div>
+              <div>${t('convoy.document')}</div>
               <div>${format(new Date(), 'dd MMM yyyy HH:mm')}</div>
-              <div><strong>Total Distance:</strong> ${convoy.totalDistance.toFixed(
+              <div><strong>${t('map.totalDistance')}:</strong> ${convoy.totalDistance.toFixed(
 								1
 							)} km</div>
             </div>
@@ -465,10 +467,10 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
             
             <div class="info-section">
               <div class="info-box">
-                <h3>📍 Start & End Points</h3>
+                <h3>Start & End Points</h3>
                 <div class="points-grid">
                   <div class="point-box pen">
-                    <div class="point-label">🚩 PEN (Start)</div>
+                    <div class="point-label">PEN (Start)</div>
                     <div class="coords">
                       Swiss: ${formatSwissCoordinates(
 												penSwiss.east,
@@ -480,7 +482,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
                     </div>
                   </div>
                   <div class="point-box pec">
-                    <div class="point-label">🏁 PEC (End)</div>
+                    <div class="point-label">PEC (End)</div>
                     <div class="coords">
                       Swiss: ${formatSwissCoordinates(
 												pecSwiss.east,
@@ -495,7 +497,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
               </div>
               
               <div class="info-box">
-                <h3>🅿️ Rally Points (${convoy.rallyPoints.length})</h3>
+                <h3>Rally Points (${convoy.rallyPoints.length})</h3>
                 <div class="rally-list">
                   ${
 										convoy.rallyPoints.length > 0
@@ -525,7 +527,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 								convoy.avoidAreas.length > 0
 									? `
               <div class="info-box avoid-box">
-                <h3>🚫 Avoid Areas (${convoy.avoidAreas.length})</h3>
+                <h3>Avoid Areas (${convoy.avoidAreas.length})</h3>
                 ${convoy.avoidAreas
 									.map(area => {
 										const sw = wgs84ToSwiss(area.bounds[0][0], area.bounds[0][1]);
@@ -547,7 +549,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 							}
               
               <div class="info-box" style="flex: 1;">
-                <h3>📻 Phase Lines (${convoy.phaseLines.length})</h3>
+                <h3>Phase Lines (${convoy.phaseLines.length})</h3>
                 <div style="font-size: 8px;">
                   ${convoy.phaseLines
 										.map(
@@ -877,7 +879,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 							>
 								<div style={{ marginBottom: '8px' }}>
 									<span style={{ color: '#16a34a', fontWeight: 'bold' }}>
-										🚩 PEN:
+										PEN:
 									</span>
 									<br />
 									<span style={{ fontSize: '12px', color: '#666' }}>
@@ -886,7 +888,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 								</div>
 								<div>
 									<span style={{ color: '#dc2626', fontWeight: 'bold' }}>
-										🏁 PEC:
+										PEC:
 									</span>
 									<br />
 									<span style={{ fontSize: '12px', color: '#666' }}>
@@ -1001,7 +1003,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 											{pl.distanceFromStart.toFixed(1)} km
 										</span>
 										<span style={{ color: '#8b5cf6', marginLeft: '8px' }}>
-											📻 {pl.checkpoints.length} checkpoints
+											{pl.checkpoints.length} checkpoints
 										</span>
 									</div>
 								))}
@@ -1054,7 +1056,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 												fontWeight: 'bold',
 											}}
 										>
-											🅿️ {rp.name}
+											{rp.name}
 										</span>
 										<span style={{ color: '#666' }}>
 											{rp.distanceFromStart.toFixed(1)} km
@@ -1080,7 +1082,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 										color: '#dc2626',
 									}}
 								>
-									🚫 Avoid Areas ({convoy.avoidAreas.length})
+									Avoid Areas ({convoy.avoidAreas.length})
 								</h3>
 								<div
 									style={{
@@ -1203,7 +1205,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 										color: 'white',
 									}}
 								>
-									🅿️
+									P
 								</div>
 								<span>Rally Points</span>
 							</div>

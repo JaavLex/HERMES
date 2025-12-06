@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
 	Calendar as CalendarIcon,
 	ChevronLeft,
@@ -296,6 +297,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00 (full d
 
 export default function CalendarView() {
 	const navigate = useNavigate();
+	const { t } = useTranslation();
 	const [events, setEvents] = useState<CalendarEvent[]>([]);
 	const [personnel, setPersonnel] = useState<Personnel[]>([]);
 	const [orders, setOrders] = useState<LogisticalOrder[]>([]);
@@ -1350,53 +1352,53 @@ export default function CalendarView() {
 				let assignmentsHtml = '<div class="assignments">';
 				if (linkedPersonnelIds.length > 0) {
 					assignmentsHtml +=
-						'<div>👥 ' +
+						'<div><strong>Personnel:</strong> ' +
 						linkedPersonnelIds.map(id => getPersonnelName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedSquadIds.length > 0) {
 					assignmentsHtml +=
-						'<div>🎖 ' +
+						'<div><strong>Groups:</strong> ' +
 						linkedSquadIds.map(id => getSquadName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedVehicleIds.length > 0) {
 					assignmentsHtml +=
-						'<div>🚛 ' +
+						'<div><strong>Vehicles:</strong> ' +
 						linkedVehicleIds.map(id => getVehicleName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedTrailerIds.length > 0) {
 					assignmentsHtml +=
-						'<div>🚚 ' +
+						'<div><strong>Trailers:</strong> ' +
 						linkedTrailerIds.map(id => getTrailerName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedRouteIds.length > 0) {
 					assignmentsHtml +=
-						'<div>🛣 ' +
+						'<div><strong>Routes:</strong> ' +
 						linkedRouteIds.map(id => getRouteName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedConvoyIds.length > 0) {
 					assignmentsHtml +=
-						'<div>🚗 ' +
+						'<div><strong>Convoys:</strong> ' +
 						linkedConvoyIds.map(id => getConvoyName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedOrderIds.length > 0) {
 					assignmentsHtml +=
-						'<div>📋 ' +
+						'<div><strong>Orders:</strong> ' +
 						linkedOrderIds.map(id => '#' + id.slice(-8).toUpperCase()).join(', ') +
 						'</div>';
 				}
 				assignmentsHtml += '</div>';
 
 				const notesHtml = event.notes
-					? '<div class="notes">📝 ' + event.notes.replace(/\n/g, '<br>') + '</div>'
+					? '<div class="notes"><strong>Notes:</strong> ' + event.notes.replace(/\n/g, '<br>') + '</div>'
 					: '';
 				const priorityHtml = event.isPriorityMission
-					? '<span class="priority-badge">⚠ PRIORITY</span>'
+					? '<span class="priority-badge">! PRIORITY</span>'
 					: '';
 
 				eventsHtml += '<tr>';
@@ -1457,7 +1459,7 @@ export default function CalendarView() {
 			'@media print { body { padding: 0; } }' +
 			'</style></head><body>' +
 			'<div class="header">' +
-			'<h1>Swiss Army Logistics</h1>' +
+			'<h1>HERMES</h1>' +
 			'<h2>Mission Calendar - Daily Schedule</h2>' +
 			'<p><strong>' +
 			dateStr +
@@ -1642,7 +1644,7 @@ export default function CalendarView() {
 					</head>
 					<body>
 						<div class="header">
-							<h1>🇨🇭 Swiss Army Logistics - Mission Calendar</h1>
+							<h1>HERMES - Mission Calendar</h1>
 							<h2>Week: ${format(weekStart, 'dd MMMM')} - ${format(weekEnd, 'dd MMMM yyyy')}</h2>
 						</div>
 						
@@ -2368,7 +2370,7 @@ export default function CalendarView() {
 			<div className="cal-header no-print">
 				<div className="cal-header-left">
 					<CalendarIcon size={28} />
-					<h1>Mission Calendar</h1>
+					<h1>{t('calendar.title')}</h1>
 				</div>
 				<div className="cal-header-right">
 					<div className="cal-view-toggle">
@@ -2376,13 +2378,13 @@ export default function CalendarView() {
 							className={viewMode === 'day' ? 'active' : ''}
 							onClick={() => setViewMode('day')}
 						>
-							Day
+							{t('calendar.day')}
 						</button>
 						<button
 							className={viewMode === 'week' ? 'active' : ''}
 							onClick={() => setViewMode('week')}
 						>
-							Week
+							{t('calendar.week')}
 						</button>
 					</div>
 					<button

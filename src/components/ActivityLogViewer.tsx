@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	History,
 	Filter,
@@ -79,6 +80,7 @@ export default function ActivityLogViewer({
 	title = 'Activity Log',
 	compact = false,
 }: ActivityLogViewerProps) {
+	const { t } = useTranslation();
 	const [logs, setLogs] = useState<ActivityLog[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [selectedModule, setSelectedModule] = useState<string>(moduleFilter || '');

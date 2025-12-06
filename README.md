@@ -1,10 +1,10 @@
-# Swiss Army Logistics Management System (MILLOGManager)
+# HERMES - Logistics Management System
 
-🇨🇭 **SwissLog** - A comprehensive web application for Swiss Army supply platoon leaders managing logistics operations, personnel, and daily reporting.
+**HERMES** - *Readiness isn't paperwork* - A comprehensive web application for military supply platoon leaders managing logistics operations, personnel, and daily reporting.
 
 ## Overview
 
-This application digitizes manual paperwork and logistics processes for Swiss Army supply platoon leaders managing ~20 soldiers and 3-4 NCOs during annual logistics missions. It provides a clean, military-style interface with role-based functionality for efficient operational management.
+This application digitizes manual paperwork and logistics processes for military supply platoon leaders managing ~20 soldiers and 3-4 NCOs during annual logistics missions. It provides a clean, military-style interface with role-based functionality for efficient operational management.
 
 ## Features
 
@@ -176,7 +176,7 @@ The application includes comprehensive error handling and mock data for developm
 
 ## Contributing
 
-This application is designed specifically for Swiss Army logistics operations. Contributions should maintain the military operational focus and professional interface standards.
+This application is designed specifically for military logistics operations. Contributions should maintain the military operational focus and professional interface standards.
 
 ## License
 
@@ -184,7 +184,7 @@ Military/Government Use - Contact for licensing information.
 
 ---
 
-**SwissLog** - Streamlining Swiss Army logistics operations through digital innovation.
+**HERMES** - *Readiness isn't paperwork* - Streamlining military logistics operations through digital innovation.
 
 ## React Compiler
 
