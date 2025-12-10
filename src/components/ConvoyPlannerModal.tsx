@@ -634,7 +634,7 @@ export default function ConvoyPlannerModal({
 		if (!generatedItinerary) return;
 
 		try {
-			const response = await fetch('/api/convoy-itineraries', {
+			const response = await fetch('/api/convoys', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify(generatedItinerary),

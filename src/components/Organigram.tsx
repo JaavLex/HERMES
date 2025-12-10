@@ -99,6 +99,24 @@ const getRestrictionBadge = (
 
 export default function Organigram() {
 	const { t } = useTranslation();
+
+	// Mobile detection
+	const useMediaQuery = (query: string) => {
+		const [matches, setMatches] = useState(false);
+		useEffect(() => {
+			const media = window.matchMedia(query);
+			if (media.matches !== matches) {
+				setMatches(media.matches);
+			}
+			const listener = () => setMatches(media.matches);
+			media.addEventListener('change', listener);
+			return () => media.removeEventListener('change', listener);
+		}, [matches, query]);
+		return matches;
+	};
+
+	const isMobile = useMediaQuery('(max-width: 768px)');
+
 	const [organigram, setOrganigram] = useState<CommandSquad | null>(null);
 	const [availablePersonnel, setAvailablePersonnel] = useState<Personnel[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -1364,27 +1382,45 @@ export default function Organigram() {
 
 	return (
 		<div className="organigram-container">
-			<div className="page-header">
+			<div
+				className="page-header"
+				style={isMobile ? { flexDirection: 'column', alignItems: 'flex-start' } : {}}
+			>
 				<div className="header-left">
-					<Users size={24} />
-					<h1>{t('organigram.title')}</h1>
+					<Users size={isMobile ? 20 : 24} />
+					<h1 style={isMobile ? { fontSize: '1.25rem' } : {}}>
+						{t('organigram.title')}
+					</h1>
 				</div>
-				<div className="header-stats">
-					<button
-						className="btn btn-secondary"
-						onClick={handlePrintAll}
-						title={t('organigram.printOrganigram')}
-						style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+				<div
+					className="header-stats"
+					style={
+						isMobile ? { width: '100%', flexWrap: 'wrap', fontSize: '0.8rem' } : {}
+					}
+				>
+					{!isMobile && (
+						<button
+							className="btn btn-secondary"
+							onClick={handlePrintAll}
+							title={t('organigram.printOrganigram')}
+							style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+						>
+							<Printer size={14} />
+							{t('organigram.printAll')}
+						</button>
+					)}
+					<div
+						className="stat-badge"
+						style={isMobile ? { padding: '6px 10px', fontSize: '0.75rem' } : {}}
 					>
-						<Printer size={14} />
-						{t('organigram.printAll')}
-					</button>
-					<div className="stat-badge">
-						<Shield size={14} />
+						<Shield size={isMobile ? 12 : 14} />
 						{organigram.squads.length} {t('organigram.groups')}
 					</div>
-					<div className="stat-badge">
-						<Users size={14} />
+					<div
+						className="stat-badge"
+						style={isMobile ? { padding: '6px 10px', fontSize: '0.75rem' } : {}}
+					>
+						<Users size={isMobile ? 12 : 14} />
 						{organigram.squads.reduce(
 							(acc, s) => acc + s.members.length + (s.squadLeader ? 1 : 0),
 							0
@@ -1393,29 +1429,42 @@ export default function Organigram() {
 							organigram.helpers.length}{' '}
 						{t('organigram.assigned')}
 					</div>
-					<div className="stat-badge available">
-						<User size={14} />
+					<div
+						className="stat-badge available"
+						style={isMobile ? { padding: '6px 10px', fontSize: '0.75rem' } : {}}
+					>
+						<User size={isMobile ? 12 : 14} />
 						{availablePersonnel.length} {t('organigram.available')}
 					</div>
 				</div>
 			</div>
 
 			{/* Command Squad */}
-			<div className="command-squad-card">
+			<div
+				className="command-squad-card"
+				style={isMobile ? { padding: '16px' } : {}}
+			>
 				<div className="command-squad-header">
 					<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-						<Crown size={20} />
-						<h2>{t('organigram.commandSquad')}</h2>
+						<Crown size={isMobile ? 16 : 20} />
+						<h2 style={isMobile ? { fontSize: '1rem' } : {}}>
+							{t('organigram.commandSquad')}
+						</h2>
 					</div>
-					<button
-						className="btn-icon-small"
-						onClick={handlePrintCommandSquad}
-						title={t('organigram.printOrganigram')}
-					>
-						<Printer size={14} />
-					</button>
+					{!isMobile && (
+						<button
+							className="btn-icon-small"
+							onClick={handlePrintCommandSquad}
+							title={t('organigram.printOrganigram')}
+						>
+							<Printer size={14} />
+						</button>
+					)}
 				</div>
-				<div className="command-squad-content">
+				<div
+					className="command-squad-content"
+					style={isMobile ? { gridTemplateColumns: '1fr', gap: '12px' } : {}}
+				>
 					{/* Platoon Leader */}
 					<div className="command-role">
 						<div className="role-header">
@@ -1479,15 +1528,31 @@ export default function Organigram() {
 
 			{/* Squads */}
 			<div className="squads-section">
-				<div className="squads-header">
-					<h2>{t('organigram.squads')}</h2>
+				<div
+					className="squads-header"
+					style={
+						isMobile
+							? { flexDirection: 'column', alignItems: 'stretch', gap: '12px' }
+							: {}
+					}
+				>
+					<h2 style={isMobile ? { fontSize: '1.1rem' } : {}}>
+						{t('organigram.squads')}
+					</h2>
 					{!showAddSquad ? (
-						<button className="btn-primary" onClick={() => setShowAddSquad(true)}>
+						<button
+							className="btn-primary"
+							onClick={() => setShowAddSquad(true)}
+							style={isMobile ? { width: '100%', justifyContent: 'center' } : {}}
+						>
 							<Plus size={16} />
 							{t('organigram.addSquad')}
 						</button>
 					) : (
-						<div className="add-squad-form">
+						<div
+							className="add-squad-form"
+							style={isMobile ? { width: '100%' } : {}}
+						>
 							<input
 								type="text"
 								placeholder={t('organigram.squadNamePlaceholder')}
@@ -1495,6 +1560,7 @@ export default function Organigram() {
 								onChange={e => setNewSquadName(e.target.value)}
 								onKeyDown={e => e.key === 'Enter' && createSquad()}
 								autoFocus
+								style={isMobile ? { flex: 1 } : {}}
 							/>
 							<button className="btn-icon success" onClick={createSquad}>
 								<Check size={16} />

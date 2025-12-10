@@ -95,6 +95,24 @@ const UNITS = [
 
 export default function SuppliesManager() {
 	const { t } = useTranslation();
+
+	// Mobile detection
+	const useMediaQuery = (query: string) => {
+		const [matches, setMatches] = useState(false);
+		useEffect(() => {
+			const media = window.matchMedia(query);
+			if (media.matches !== matches) {
+				setMatches(media.matches);
+			}
+			const listener = () => setMatches(media.matches);
+			media.addEventListener('change', listener);
+			return () => media.removeEventListener('change', listener);
+		}, [matches, query]);
+		return matches;
+	};
+
+	const isMobile = useMediaQuery('(max-width: 768px)');
+
 	const [supplies, setSupplies] = useState<Supply[]>([]);
 	const [trailers, setTrailers] = useState<Trailer[]>([]);
 	const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -590,81 +608,122 @@ export default function SuppliesManager() {
 
 	return (
 		<div>
-			<div className="page-header">
-				<h1>{t('supplies.title')}</h1>
-				<p>{t('supplies.subtitle')}</p>
+			<div className="page-header" style={isMobile ? { padding: '16px' } : {}}>
+				<h1 style={isMobile ? { fontSize: '1.25rem' } : {}}>
+					{t('supplies.title')}
+				</h1>
+				{!isMobile && <p>{t('supplies.subtitle')}</p>}
 			</div>
 
 			{/* Stats Cards */}
-			<div className="dashboard-grid" style={{ marginBottom: '24px' }}>
+			<div
+				className="dashboard-grid"
+				style={{
+					marginBottom: '24px',
+					...(isMobile && {
+						gridTemplateColumns: '1fr 1fr',
+						gap: '12px',
+						padding: '0 16px',
+					}),
+				}}
+			>
 				<div className="stat-card">
 					<Package
-						size={32}
+						size={isMobile ? 24 : 32}
 						color="var(--olive-dark)"
-						style={{ marginBottom: '16px' }}
+						style={{ marginBottom: isMobile ? '8px' : '16px' }}
 					/>
-					<div className="stat-value">{totalItems}</div>
-					<div className="stat-label">{t('supplies.totalItems')}</div>
+					<div className="stat-value" style={isMobile ? { fontSize: '1.5rem' } : {}}>
+						{totalItems}
+					</div>
+					<div className="stat-label" style={isMobile ? { fontSize: '0.7rem' } : {}}>
+						{t('supplies.totalItems')}
+					</div>
 				</div>
 				<div className="stat-card">
 					<BarChart3
-						size={32}
+						size={isMobile ? 24 : 32}
 						color="var(--olive-dark)"
-						style={{ marginBottom: '16px' }}
+						style={{ marginBottom: isMobile ? '8px' : '16px' }}
 					/>
-					<div className="stat-value">{classesWithItems}/10</div>
-					<div className="stat-label">{t('supplies.activeClasses')}</div>
+					<div className="stat-value" style={isMobile ? { fontSize: '1.5rem' } : {}}>
+						{classesWithItems}/10
+					</div>
+					<div className="stat-label" style={isMobile ? { fontSize: '0.7rem' } : {}}>
+						{t('supplies.activeClasses')}
+					</div>
 				</div>
 				<div
 					className="stat-card"
 					style={{ borderColor: lowStockItems > 0 ? 'var(--warning)' : undefined }}
 				>
 					<AlertTriangle
-						size={32}
+						size={isMobile ? 24 : 32}
 						color={lowStockItems > 0 ? 'var(--warning)' : 'var(--olive-dark)'}
-						style={{ marginBottom: '16px' }}
+						style={{ marginBottom: isMobile ? '8px' : '16px' }}
 					/>
 					<div
 						className="stat-value"
-						style={{ color: lowStockItems > 0 ? 'var(--warning)' : undefined }}
+						style={{
+							color: lowStockItems > 0 ? 'var(--warning)' : undefined,
+							...(isMobile && { fontSize: '1.5rem' }),
+						}}
 					>
 						{lowStockItems}
 					</div>
-					<div className="stat-label">{t('supplies.lowStockAlerts')}</div>
+					<div className="stat-label" style={isMobile ? { fontSize: '0.7rem' } : {}}>
+						{t('supplies.lowStockAlerts')}
+					</div>
 				</div>
 				<div className="stat-card">
 					<Target
-						size={32}
+						size={isMobile ? 24 : 32}
 						color="var(--olive-dark)"
-						style={{ marginBottom: '16px' }}
+						style={{ marginBottom: isMobile ? '8px' : '16px' }}
 					/>
-					<div className="stat-value">
+					<div className="stat-value" style={isMobile ? { fontSize: '1.5rem' } : {}}>
 						{totalItems > 0
 							? Math.round(((totalItems - lowStockItems) / totalItems) * 100)
 							: 100}
 						%
 					</div>
-					<div className="stat-label">{t('supplies.stockLevelOK')}</div>
+					<div className="stat-label" style={isMobile ? { fontSize: '0.7rem' } : {}}>
+						{t('supplies.stockLevelOK')}
+					</div>
 				</div>
 			</div>
 
 			{/* Controls */}
 			<div
-				style={{
-					display: 'flex',
-					gap: '16px',
-					marginBottom: '20px',
-					alignItems: 'center',
-				}}
+				style={
+					isMobile
+						? {
+								display: 'flex',
+								flexDirection: 'column',
+								gap: '12px',
+								marginBottom: '20px',
+								padding: '0 16px',
+						  }
+						: {
+								display: 'flex',
+								gap: '16px',
+								marginBottom: '20px',
+								alignItems: 'center',
+						  }
+				}
 			>
-				<button className="btn btn-primary" onClick={() => setShowForm(true)}>
+				<button
+					className="btn btn-primary"
+					onClick={() => setShowForm(true)}
+					style={isMobile ? { width: '100%', justifyContent: 'center' } : {}}
+				>
 					<Plus size={16} /> {t('supplies.addSupplyItem')}
 				</button>
 				<select
 					className="form-select"
 					value={filterClass}
 					onChange={e => setFilterClass(e.target.value as NATOSupplyClass | 'ALL')}
-					style={{ width: '250px' }}
+					style={isMobile ? { width: '100%', fontSize: '16px' } : { width: '250px' }}
 				>
 					<option value="ALL">{t('supplies.allClasses')}</option>
 					{NATO_CLASSES.map(cls => (
@@ -673,25 +732,37 @@ export default function SuppliesManager() {
 						</option>
 					))}
 				</select>
-				<button
-					className="btn btn-secondary"
-					onClick={() => setExpandedClasses(new Set(NATO_CLASSES))}
+				<div
+					style={
+						isMobile
+							? { display: 'flex', gap: '8px', width: '100%' }
+							: { display: 'flex', gap: '16px', flex: 1 }
+					}
 				>
-					{t('common.expandAll')}
-				</button>
-				<button
-					className="btn btn-secondary"
-					onClick={() => setExpandedClasses(new Set())}
-				>
-					{t('common.collapseAll')}
-				</button>
-				<button
-					className="btn btn-secondary"
-					onClick={printInventory}
-					style={{ marginLeft: 'auto' }}
-				>
-					<Printer size={16} /> {t('supplies.printInventory')}
-				</button>
+					<button
+						className="btn btn-secondary"
+						onClick={() => setExpandedClasses(new Set(NATO_CLASSES))}
+						style={isMobile ? { flex: 1, fontSize: '0.85rem', padding: '8px' } : {}}
+					>
+						{t('common.expandAll')}
+					</button>
+					<button
+						className="btn btn-secondary"
+						onClick={() => setExpandedClasses(new Set())}
+						style={isMobile ? { flex: 1, fontSize: '0.85rem', padding: '8px' } : {}}
+					>
+						{t('common.collapseAll')}
+					</button>
+				</div>
+				{!isMobile && (
+					<button
+						className="btn btn-secondary"
+						onClick={printInventory}
+						style={{ marginLeft: 'auto' }}
+					>
+						<Printer size={16} /> {t('supplies.printInventory')}
+					</button>
+				)}
 			</div>
 
 			{/* Add/Edit Form */}
@@ -704,11 +775,19 @@ export default function SuppliesManager() {
 					</div>
 					<form onSubmit={handleSubmit}>
 						<div
-							style={{
-								display: 'grid',
-								gridTemplateColumns: '1fr 1fr 1fr',
-								gap: '16px',
-							}}
+							style={
+								isMobile
+									? {
+											display: 'flex',
+											flexDirection: 'column',
+											gap: '12px',
+									  }
+									: {
+											display: 'grid',
+											gridTemplateColumns: '1fr 1fr 1fr',
+											gap: '16px',
+									  }
+							}
 						>
 							<div className="form-group">
 								<label className="form-label">{t('supplies.natoClass')} *</label>
@@ -758,11 +837,19 @@ export default function SuppliesManager() {
 						</div>
 
 						<div
-							style={{
-								display: 'grid',
-								gridTemplateColumns: '1fr 1fr 1fr',
-								gap: '16px',
-							}}
+							style={
+								isMobile
+									? {
+											display: 'flex',
+											flexDirection: 'column',
+											gap: '12px',
+									  }
+									: {
+											display: 'grid',
+											gridTemplateColumns: '1fr 1fr 1fr',
+											gap: '16px',
+									  }
+							}
 						>
 							<div className="form-group">
 								<label className="form-label">{t('supplies.quantity')} *</label>
@@ -849,6 +936,7 @@ export default function SuppliesManager() {
 						style={{
 							marginBottom: '12px',
 							borderLeft: hasLowStock ? '4px solid var(--warning)' : undefined,
+							...(isMobile && { margin: '0 16px 12px 16px' }),
 						}}
 					>
 						<div
@@ -897,20 +985,11 @@ export default function SuppliesManager() {
 						{isExpanded && (
 							<div>
 								{classSupplies.length > 0 ? (
-									<table className="table" style={{ marginBottom: 0 }}>
-										<thead>
-											<tr>
-												<th>{t('supplies.itemName')}</th>
-												<th>{t('supplies.quantity')}</th>
-												<th>{t('supplies.minLevel')}</th>
-												<th>{t('common.description')}</th>
-												<th>{t('supplies.quickUpdate')}</th>
-												<th>{t('common.actions')}</th>
-											</tr>
-										</thead>
-										<tbody>
+									isMobile ? (
+										// Mobile card layout
+										<div style={{ padding: '12px' }}>
 											{classSupplies.map(supply => (
-												<tr
+												<div
 													key={supply.id}
 													style={{
 														backgroundColor: isBelowMin(supply)
@@ -919,94 +998,129 @@ export default function SuppliesManager() {
 															? isLinkedSourceInRepair(supply)
 																? 'rgba(255, 0, 0, 0.05)'
 																: 'rgba(76, 175, 80, 0.05)'
-															: undefined,
+															: 'white',
 														opacity: isLinkedSourceInRepair(supply) ? 0.6 : 1,
+														border: '1px solid var(--border-color)',
+														borderRadius: '8px',
+														padding: '12px',
+														marginBottom: '12px',
 													}}
 												>
-													<td>
-														<div
+													{/* Item name with badges */}
+													<div
+														style={{
+															marginBottom: '8px',
+															display: 'flex',
+															alignItems: 'flex-start',
+															gap: '8px',
+															flexWrap: 'wrap',
+														}}
+													>
+														{isBelowMin(supply) && (
+															<AlertTriangle
+																size={16}
+																color="var(--warning)"
+																style={{ flexShrink: 0, marginTop: '2px' }}
+															/>
+														)}
+														<strong
 															style={{
-																display: 'flex',
-																alignItems: 'center',
-																gap: '8px',
+																fontSize: '14px',
+																flex: 1,
+																minWidth: '150px',
 															}}
 														>
-															{isBelowMin(supply) && (
-																<AlertTriangle size={14} color="var(--warning)" />
-															)}
-															{isLinkedToFuelSource(supply) && (
-																<Link
-																	size={14}
-																	color={
-																		isLinkedSourceInRepair(supply)
-																			? 'var(--danger)'
-																			: 'var(--success)'
-																	}
-																/>
-															)}
-															<strong>{supply.name}</strong>
-															{isLinkedToFuelSource(supply) && (
-																<span
-																	style={{
-																		fontSize: '10px',
-																		background: isLinkedSourceInRepair(supply)
-																			? 'var(--danger)'
-																			: 'var(--success)',
-																		color: 'white',
-																		padding: '2px 6px',
-																		borderRadius: '4px',
-																		display: 'flex',
-																		alignItems: 'center',
-																		gap: '4px',
-																	}}
-																>
-																	{isLinkedSourceInRepair(supply) && (
-																		<Wrench size={10} />
-																	)}
-																	{isLinkedSourceInRepair(supply)
-																		? 'Tanker In Repair'
-																		: supply.linkedVehicleId
-																		? 'Vehicle Tanker'
-																		: 'Trailer Tanker'}
-																</span>
-															)}
-														</div>
-													</td>
-													<td>
+															{supply.name}
+														</strong>
+														{isLinkedToFuelSource(supply) && (
+															<span
+																style={{
+																	fontSize: '10px',
+																	background: isLinkedSourceInRepair(supply)
+																		? 'var(--danger)'
+																		: 'var(--success)',
+																	color: 'white',
+																	padding: '2px 6px',
+																	borderRadius: '4px',
+																	display: 'flex',
+																	alignItems: 'center',
+																	gap: '4px',
+																}}
+															>
+																{isLinkedSourceInRepair(supply) && (
+																	<Wrench size={10} />
+																)}
+																{isLinkedSourceInRepair(supply)
+																	? 'In Repair'
+																	: supply.linkedVehicleId
+																	? 'Vehicle'
+																	: 'Trailer'}
+															</span>
+														)}
+													</div>
+
+													{/* Quantity */}
+													<div style={{ marginBottom: '8px' }}>
+														<span
+															style={{
+																fontSize: '12px',
+																color: 'var(--text-secondary)',
+																marginRight: '8px',
+															}}
+														>
+															{t('supplies.quantity')}:
+														</span>
 														<span
 															style={{
 																fontWeight: 'bold',
+																fontSize: '14px',
 																color: isBelowMin(supply)
 																	? 'var(--warning)'
-																	: undefined,
+																	: 'inherit',
 															}}
 														>
 															{supply.quantity} {supply.unit}
 														</span>
-													</td>
-													<td>
-														{supply.minLevel ? (
-															<span style={{ opacity: 0.7 }}>
-																{supply.minLevel} {supply.unit}
-															</span>
-														) : (
-															<span style={{ opacity: 0.4 }}>-</span>
-														)}
-													</td>
-													<td>
-														{supply.description ? (
-															<span style={{ fontSize: '12px' }}>
-																{supply.description}
-															</span>
-														) : (
-															<span style={{ opacity: 0.4 }}>-</span>
-														)}
-													</td>
-													<td>
-														{isLinkedToFuelSource(supply) ? (
+														{supply.minLevel && (
 															<span
 																style={{
 																	fontSize: '12px',
+																	opacity: 0.7,
+																	marginLeft: '8px',
+																}}
+															>
+																(min: {supply.minLevel} {supply.unit})
+															</span>
+														)}
+													</div>
+
+													{/* Description */}
+													{supply.description && (
+														<div
+															style={{
+																marginBottom: '8px',
+																fontSize: '12px',
+																opacity: 0.8,
+															}}
+														>
+															{supply.description}
+														</div>
+													)}
+
+													{/* Actions */}
+													<div
+														style={{
+															display: 'flex',
+															gap: '8px',
+															marginTop: '12px',
+															paddingTop: '12px',
+															borderTop: '1px solid var(--border-color)',
+														}}
+													>
+														{isLinkedToFuelSource(supply) ? (
+															<span
+																style={{
+																	fontSize: '11px',
 																	opacity: 0.6,
 																	fontStyle: 'italic',
 																}}
@@ -1014,23 +1128,17 @@ export default function SuppliesManager() {
 																Update via Transport Central
 															</span>
 														) : (
-															<div
-																style={{
-																	display: 'flex',
-																	gap: '4px',
-																	alignItems: 'center',
-																}}
-															>
+															<>
 																<input
 																	type="number"
 																	style={{
-																		width: '80px',
-																		padding: '4px 8px',
-																		fontSize: '12px',
+																		flex: 1,
+																		padding: '8px',
+																		fontSize: '14px',
 																		border: '1px solid var(--border-color)',
 																		borderRadius: '4px',
 																	}}
-																	placeholder="New qty"
+																	placeholder="New quantity"
 																	min="0"
 																	onBlur={e => {
 																		const value = parseFloat(e.target.value);
@@ -1045,37 +1153,207 @@ export default function SuppliesManager() {
 																		}
 																	}}
 																/>
-															</div>
-														)}
-													</td>
-													<td>
-														{isLinkedToFuelSource(supply) ? (
-															<span style={{ fontSize: '11px', opacity: 0.5 }}>
-																Linked to{' '}
-																{supply.linkedVehicleId ? 'vehicle' : 'trailer'}{' '}
-																tanker
-															</span>
-														) : (
-															<div style={{ display: 'flex', gap: '8px' }}>
 																<button
 																	className="btn btn-small btn-secondary"
 																	onClick={() => handleEdit(supply)}
+																	style={{ padding: '8px 12px' }}
 																>
-																	<Edit2 size={12} />
+																	<Edit2 size={14} />
 																</button>
 																<button
 																	className="btn btn-small btn-danger"
 																	onClick={() => handleDelete(supply.id)}
+																	style={{ padding: '8px 12px' }}
 																>
-																	<Trash2 size={12} />
+																	<Trash2 size={14} />
 																</button>
-															</div>
+															</>
 														)}
-													</td>
-												</tr>
+													</div>
+												</div>
 											))}
-										</tbody>
-									</table>
+										</div>
+									) : (
+										<table className="table" style={{ marginBottom: 0 }}>
+											<thead>
+												<tr>
+													<th>{t('supplies.itemName')}</th>
+													<th>{t('supplies.quantity')}</th>
+													<th>{t('supplies.minLevel')}</th>
+													<th>{t('common.description')}</th>
+													<th>{t('supplies.quickUpdate')}</th>
+													<th>{t('common.actions')}</th>
+												</tr>
+											</thead>
+											<tbody>
+												{classSupplies.map(supply => (
+													<tr
+														key={supply.id}
+														style={{
+															backgroundColor: isBelowMin(supply)
+																? 'rgba(255, 152, 0, 0.1)'
+																: isLinkedToFuelSource(supply)
+																? isLinkedSourceInRepair(supply)
+																	? 'rgba(255, 0, 0, 0.05)'
+																	: 'rgba(76, 175, 80, 0.05)'
+																: undefined,
+															opacity: isLinkedSourceInRepair(supply) ? 0.6 : 1,
+														}}
+													>
+														<td>
+															<div
+																style={{
+																	display: 'flex',
+																	alignItems: 'center',
+																	gap: '8px',
+																}}
+															>
+																{isBelowMin(supply) && (
+																	<AlertTriangle size={14} color="var(--warning)" />
+																)}
+																{isLinkedToFuelSource(supply) && (
+																	<Link
+																		size={14}
+																		color={
+																			isLinkedSourceInRepair(supply)
+																				? 'var(--danger)'
+																				: 'var(--success)'
+																		}
+																	/>
+																)}
+																<strong>{supply.name}</strong>
+																{isLinkedToFuelSource(supply) && (
+																	<span
+																		style={{
+																			fontSize: '10px',
+																			background: isLinkedSourceInRepair(supply)
+																				? 'var(--danger)'
+																				: 'var(--success)',
+																			color: 'white',
+																			padding: '2px 6px',
+																			borderRadius: '4px',
+																			display: 'flex',
+																			alignItems: 'center',
+																			gap: '4px',
+																		}}
+																	>
+																		{isLinkedSourceInRepair(supply) && (
+																			<Wrench size={10} />
+																		)}
+																		{isLinkedSourceInRepair(supply)
+																			? 'Tanker In Repair'
+																			: supply.linkedVehicleId
+																			? 'Vehicle Tanker'
+																			: 'Trailer Tanker'}
+																	</span>
+																)}
+															</div>
+														</td>
+														<td>
+															<span
+																style={{
+																	fontWeight: 'bold',
+																	color: isBelowMin(supply)
+																		? 'var(--warning)'
+																		: undefined,
+																}}
+															>
+																{supply.quantity} {supply.unit}
+															</span>
+														</td>
+														<td>
+															{supply.minLevel ? (
+																<span style={{ opacity: 0.7 }}>
+																	{supply.minLevel} {supply.unit}
+																</span>
+															) : (
+																<span style={{ opacity: 0.4 }}>-</span>
+															)}
+														</td>
+														<td>
+															{supply.description ? (
+																<span style={{ fontSize: '12px' }}>
+																	{supply.description}
+																</span>
+															) : (
+																<span style={{ opacity: 0.4 }}>-</span>
+															)}
+														</td>
+														<td>
+															{isLinkedToFuelSource(supply) ? (
+																<span
+																	style={{
+																		fontSize: '12px',
+																		opacity: 0.6,
+																		fontStyle: 'italic',
+																	}}
+																>
+																	Update via Transport Central
+																</span>
+															) : (
+																<div
+																	style={{
+																		display: 'flex',
+																		gap: '4px',
+																		alignItems: 'center',
+																	}}
+																>
+																	<input
+																		type="number"
+																		style={{
+																			width: '80px',
+																			padding: '4px 8px',
+																			fontSize: '12px',
+																			border: '1px solid var(--border-color)',
+																			borderRadius: '4px',
+																		}}
+																		placeholder="New qty"
+																		min="0"
+																		onBlur={e => {
+																			const value = parseFloat(e.target.value);
+																			if (value >= 0) {
+																				updateQuantity(supply.id, value);
+																				e.target.value = '';
+																			}
+																		}}
+																		onKeyPress={e => {
+																			if (e.key === 'Enter') {
+																				e.currentTarget.blur();
+																			}
+																		}}
+																	/>
+																</div>
+															)}
+														</td>
+														<td>
+															{isLinkedToFuelSource(supply) ? (
+																<span style={{ fontSize: '11px', opacity: 0.5 }}>
+																	Linked to{' '}
+																	{supply.linkedVehicleId ? 'vehicle' : 'trailer'}{' '}
+																	tanker
+																</span>
+															) : (
+																<div style={{ display: 'flex', gap: '8px' }}>
+																	<button
+																		className="btn btn-small btn-secondary"
+																		onClick={() => handleEdit(supply)}
+																	>
+																		<Edit2 size={12} />
+																	</button>
+																	<button
+																		className="btn btn-small btn-danger"
+																		onClick={() => handleDelete(supply.id)}
+																	>
+																		<Trash2 size={12} />
+																	</button>
+																</div>
+															)}
+														</td>
+													</tr>
+												))}
+											</tbody>
+										</table>
+									)
 								) : (
 									<div
 										style={{ padding: '24px', textAlign: 'center', opacity: 0.6 }}

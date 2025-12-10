@@ -22,6 +22,24 @@ interface JournalEntry {
 
 export default function JournalManager() {
 	const { t } = useTranslation();
+
+	// Mobile detection
+	const useMediaQuery = (query: string) => {
+		const [matches, setMatches] = useState(false);
+		useEffect(() => {
+			const media = window.matchMedia(query);
+			if (media.matches !== matches) {
+				setMatches(media.matches);
+			}
+			const listener = () => setMatches(media.matches);
+			media.addEventListener('change', listener);
+			return () => media.removeEventListener('change', listener);
+		}, [matches, query]);
+		return matches;
+	};
+
+	const isMobile = useMediaQuery('(max-width: 768px)');
+
 	const [entries, setEntries] = useState<JournalEntry[]>([]);
 	const [isAddingEntry, setIsAddingEntry] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
@@ -421,42 +439,73 @@ export default function JournalManager() {
 
 	return (
 		<div>
-			<div className="page-header">
-				<h1>{t('journal.title')}</h1>
-				<p>{t('journal.subtitle')}</p>
+			<div className="page-header" style={isMobile ? { padding: '16px' } : {}}>
+				<h1 style={isMobile ? { fontSize: '1.25rem' } : {}}>{t('journal.title')}</h1>
+				{!isMobile && <p>{t('journal.subtitle')}</p>}
 			</div>
 
-			<div className="flex flex-between items-center mb-3">
-				<div className="flex items-center gap-3">
+			<div
+				className="flex flex-between items-center mb-3"
+				style={
+					isMobile
+						? {
+								flexDirection: 'column',
+								alignItems: 'stretch',
+								gap: '12px',
+								padding: '0 16px',
+						  }
+						: {}
+				}
+			>
+				<div
+					className="flex items-center gap-3"
+					style={
+						isMobile
+							? { flexDirection: 'column', alignItems: 'stretch', width: '100%' }
+							: {}
+					}
+				>
 					<input
 						type="date"
 						value={selectedDate}
 						onChange={e => setSelectedDate(e.target.value)}
 						className="form-input"
-						style={{ width: '160px' }}
+						style={
+							isMobile ? { width: '100%', fontSize: '16px' } : { width: '160px' }
+						}
 					/>
 					{selectedDate && (
 						<button
 							className="btn btn-secondary"
 							onClick={() => setSelectedDate('')}
-							style={{ padding: '6px 12px' }}
+							style={
+								isMobile
+									? { width: '100%', justifyContent: 'center' }
+									: { padding: '6px 12px' }
+							}
 						>
 							{t('journal.showAll')}
 						</button>
 					)}
-					<span
-						style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}
-					>
-						{filteredEntries.length}{' '}
-						{filteredEntries.length === 1
-							? t('journal.entry')
-							: t('journal.entries')}{' '}
-						{selectedDate
-							? t('journal.forSelectedDate')
-							: t('common.total').toLowerCase()}
-					</span>
+					{!isMobile && (
+						<span
+							style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}
+						>
+							{filteredEntries.length}{' '}
+							{filteredEntries.length === 1
+								? t('journal.entry')
+								: t('journal.entries')}{' '}
+							{selectedDate
+								? t('journal.forSelectedDate')
+								: t('common.total').toLowerCase()}
+						</span>
+					)}
 				</div>
-				<button className="btn btn-primary" onClick={() => setIsAddingEntry(true)}>
+				<button
+					className="btn btn-primary"
+					onClick={() => setIsAddingEntry(true)}
+					style={isMobile ? { width: '100%', justifyContent: 'center' } : {}}
+				>
 					<Plus size={16} />
 					{t('journal.newEntry')}
 				</button>

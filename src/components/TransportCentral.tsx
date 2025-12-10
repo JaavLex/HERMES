@@ -28,6 +28,21 @@ import {
 } from 'lucide-react';
 import ActivityLogViewer from './ActivityLogViewer';
 
+// Hook for responsive design
+function useMediaQuery(query: string): boolean {
+	const [matches, setMatches] = useState(false);
+	useEffect(() => {
+		const media = window.matchMedia(query);
+		if (media.matches !== matches) {
+			setMatches(media.matches);
+		}
+		const listener = () => setMatches(media.matches);
+		media.addEventListener('change', listener);
+		return () => media.removeEventListener('change', listener);
+	}, [matches, query]);
+	return matches;
+}
+
 // Types
 interface Personnel {
 	id: string;
@@ -159,6 +174,7 @@ const getRankAbbr = (rank: string, t: (key: string) => string): string => {
 
 export default function TransportCentral() {
 	const { t } = useTranslation();
+	const isMobile = useMediaQuery('(max-width: 768px)');
 	const [activeTab, setActiveTab] = useState<
 		'overview' | 'vehicles' | 'trailers' | 'bookings' | 'activity'
 	>('overview');
@@ -2286,8 +2302,8 @@ export default function TransportCentral() {
 			<div
 				style={{
 					display: 'grid',
-					gridTemplateColumns: 'repeat(7, 1fr)',
-					gap: '12px',
+					gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(7, 1fr)',
+					gap: isMobile ? '8px' : '12px',
 					marginBottom: '20px',
 				}}
 			>
@@ -2394,8 +2410,10 @@ export default function TransportCentral() {
 				<div
 					style={{
 						display: 'flex',
-						gap: '0',
-						borderBottom: '2px solid var(--border-color)',
+						flexWrap: isMobile ? 'wrap' : 'nowrap',
+						gap: isMobile ? '4px' : '0',
+						borderBottom: isMobile ? 'none' : '2px solid var(--border-color)',
+						padding: isMobile ? '8px' : '0',
 					}}
 				>
 					<button
@@ -2407,14 +2425,22 @@ export default function TransportCentral() {
 							resetForm();
 						}}
 						style={{
-							borderRadius: '8px 8px 0 0',
+							borderRadius: isMobile ? '6px' : '8px 8px 0 0',
 							borderBottom:
-								activeTab === 'overview' ? '2px solid var(--olive-dark)' : 'none',
-							marginBottom: '-2px',
+								!isMobile && activeTab === 'overview'
+									? '2px solid var(--olive-dark)'
+									: 'none',
+							marginBottom: isMobile ? '0' : '-2px',
+							flex: isMobile ? '1 1 auto' : 'none',
+							fontSize: isMobile ? '12px' : '14px',
+							padding: isMobile ? '8px 12px' : undefined,
 						}}
 					>
-						<Eye size={16} style={{ marginRight: '8px' }} />
-						{t('transport.overview')}
+						<Eye
+							size={isMobile ? 14 : 16}
+							style={{ marginRight: isMobile ? '4px' : '8px' }}
+						/>
+						{isMobile ? '' : t('transport.overview')}
 					</button>
 					<button
 						className={`btn ${
@@ -2425,14 +2451,24 @@ export default function TransportCentral() {
 							resetForm();
 						}}
 						style={{
-							borderRadius: '8px 8px 0 0',
+							borderRadius: isMobile ? '6px' : '8px 8px 0 0',
 							borderBottom:
-								activeTab === 'vehicles' ? '2px solid var(--olive-dark)' : 'none',
-							marginBottom: '-2px',
+								!isMobile && activeTab === 'vehicles'
+									? '2px solid var(--olive-dark)'
+									: 'none',
+							marginBottom: isMobile ? '0' : '-2px',
+							flex: isMobile ? '1 1 auto' : 'none',
+							fontSize: isMobile ? '12px' : '14px',
+							padding: isMobile ? '8px 12px' : undefined,
 						}}
 					>
-						<Truck size={16} style={{ marginRight: '8px' }} />
-						{t('nav.vehicles')} ({vehicles.length})
+						<Truck
+							size={isMobile ? 14 : 16}
+							style={{ marginRight: isMobile ? '4px' : '8px' }}
+						/>
+						{isMobile
+							? vehicles.length
+							: `${t('nav.vehicles')} (${vehicles.length})`}
 					</button>
 					<button
 						className={`btn ${
@@ -2443,14 +2479,24 @@ export default function TransportCentral() {
 							resetForm();
 						}}
 						style={{
-							borderRadius: '8px 8px 0 0',
+							borderRadius: isMobile ? '6px' : '8px 8px 0 0',
 							borderBottom:
-								activeTab === 'trailers' ? '2px solid var(--olive-dark)' : 'none',
-							marginBottom: '-2px',
+								!isMobile && activeTab === 'trailers'
+									? '2px solid var(--olive-dark)'
+									: 'none',
+							marginBottom: isMobile ? '0' : '-2px',
+							flex: isMobile ? '1 1 auto' : 'none',
+							fontSize: isMobile ? '12px' : '14px',
+							padding: isMobile ? '8px 12px' : undefined,
 						}}
 					>
-						<Caravan size={16} style={{ marginRight: '8px' }} />
-						{t('nav.trailers')} ({trailers.length})
+						<Caravan
+							size={isMobile ? 14 : 16}
+							style={{ marginRight: isMobile ? '4px' : '8px' }}
+						/>
+						{isMobile
+							? trailers.length
+							: `${t('nav.trailers')} (${trailers.length})`}
 					</button>
 					<button
 						className={`btn ${
@@ -2461,14 +2507,24 @@ export default function TransportCentral() {
 							resetForm();
 						}}
 						style={{
-							borderRadius: '8px 8px 0 0',
+							borderRadius: isMobile ? '6px' : '8px 8px 0 0',
 							borderBottom:
-								activeTab === 'bookings' ? '2px solid var(--olive-dark)' : 'none',
-							marginBottom: '-2px',
+								!isMobile && activeTab === 'bookings'
+									? '2px solid var(--olive-dark)'
+									: 'none',
+							marginBottom: isMobile ? '0' : '-2px',
+							flex: isMobile ? '1 1 auto' : 'none',
+							fontSize: isMobile ? '12px' : '14px',
+							padding: isMobile ? '8px 12px' : undefined,
 						}}
 					>
-						<CalendarCheck size={16} style={{ marginRight: '8px' }} />
-						{t('transport.bookings')} ({allBookings.length})
+						<CalendarCheck
+							size={isMobile ? 14 : 16}
+							style={{ marginRight: isMobile ? '4px' : '8px' }}
+						/>
+						{isMobile
+							? allBookings.length
+							: `${t('transport.bookings')} (${allBookings.length})`}
 					</button>
 					<button
 						className={`btn ${
@@ -2479,14 +2535,22 @@ export default function TransportCentral() {
 							resetForm();
 						}}
 						style={{
-							borderRadius: '8px 8px 0 0',
+							borderRadius: isMobile ? '6px' : '8px 8px 0 0',
 							borderBottom:
-								activeTab === 'activity' ? '2px solid var(--olive-dark)' : 'none',
-							marginBottom: '-2px',
+								!isMobile && activeTab === 'activity'
+									? '2px solid var(--olive-dark)'
+									: 'none',
+							marginBottom: isMobile ? '0' : '-2px',
+							flex: isMobile ? '1 1 auto' : 'none',
+							fontSize: isMobile ? '12px' : '14px',
+							padding: isMobile ? '8px 12px' : undefined,
 						}}
 					>
-						<History size={16} style={{ marginRight: '8px' }} />
-						{t('common.activity')}
+						<History
+							size={isMobile ? 14 : 16}
+							style={{ marginRight: isMobile ? '4px' : '8px' }}
+						/>
+						{isMobile ? '' : t('common.activity')}
 					</button>
 				</div>
 			</div>
@@ -2519,7 +2583,7 @@ export default function TransportCentral() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: '1fr 1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
 								gap: '16px',
 							}}
 						>
@@ -2573,7 +2637,7 @@ export default function TransportCentral() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: '1fr 1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
 								gap: '16px',
 							}}
 						>
@@ -2634,7 +2698,7 @@ export default function TransportCentral() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: '1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 								gap: '16px',
 								marginTop: '16px',
 								padding: '16px',
@@ -2738,7 +2802,7 @@ export default function TransportCentral() {
 								<div
 									style={{
 										display: 'grid',
-										gridTemplateColumns: '1fr 1fr',
+										gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 										gap: '16px',
 									}}
 								>
@@ -2826,7 +2890,7 @@ export default function TransportCentral() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: '1fr 1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
 								gap: '16px',
 							}}
 						>
@@ -2922,7 +2986,7 @@ export default function TransportCentral() {
 							<div
 								style={{
 									display: 'grid',
-									gridTemplateColumns: '1fr 1fr 1fr',
+									gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
 									gap: '16px',
 									marginTop: '16px',
 									padding: '16px',
@@ -3042,7 +3106,7 @@ export default function TransportCentral() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: '1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 								gap: '16px',
 								marginTop: '16px',
 							}}
@@ -3932,52 +3996,72 @@ export default function TransportCentral() {
 					<div className="card-header">
 						<h2 className="card-title">{t('transport.vehicleFleet')}</h2>
 					</div>
-					<table className="table">
-						<thead>
-							<tr>
-								<th>{t('transport.licensePlate')}</th>
-								<th>{t('common.name')}</th>
-								<th>{t('transport.type')}</th>
-								<th>{t('transport.logPlt')}</th>
-								<th>{t('common.status')}</th>
-								<th>{t('transport.fuelLevel')}</th>
-								<th>{t('transport.quickFuel')}</th>
-								<th>{t('dashboard.fuelSupply')}</th>
-								<th>{t('common.notes')}</th>
-								<th>{t('common.actions')}</th>
-							</tr>
-						</thead>
-						<tbody>
+
+					{/* Mobile card view */}
+					{isMobile ? (
+						<div
+							style={{
+								display: 'flex',
+								flexDirection: 'column',
+								gap: '12px',
+								padding: '12px',
+							}}
+						>
 							{vehicles.map(vehicle => (
-								<tr
+								<div
 									key={vehicle.id}
-									style={{ opacity: vehicle.isFunctional ? 1 : 0.7 }}
+									style={{
+										background: 'var(--cream)',
+										border: '1px solid var(--drab-light)',
+										borderRadius: '8px',
+										padding: '12px',
+										opacity: vehicle.isFunctional ? 1 : 0.7,
+									}}
 								>
-									<td>
-										<strong style={{ fontFamily: 'monospace', fontSize: '14px' }}>
-											{vehicle.licensePlate}
-										</strong>
-									</td>
-									<td>{vehicle.name}</td>
-									<td>{vehicle.vehicleType}</td>
-									<td>
-										{vehicle.isLogisticPlatoon && (
-											<span
-												style={{
-													fontSize: '11px',
-													padding: '3px 8px',
-													background: 'var(--olive-dark)',
-													color: 'white',
-													borderRadius: '4px',
-													fontWeight: 'bold',
-													display: 'inline-block',
-												}}
+									{/* Header row */}
+									<div
+										style={{
+											display: 'flex',
+											justifyContent: 'space-between',
+											alignItems: 'flex-start',
+											marginBottom: '8px',
+										}}
+									>
+										<div>
+											<strong style={{ fontFamily: 'monospace', fontSize: '14px' }}>
+												{vehicle.licensePlate}
+											</strong>
+											<div style={{ fontSize: '13px', color: 'var(--drab-medium)' }}>
+												{vehicle.name} • {vehicle.vehicleType}
+											</div>
+										</div>
+										<div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+											<button
+												className="btn btn-small btn-secondary"
+												onClick={() => editVehicle(vehicle)}
+												style={{ padding: '6px 8px' }}
 											>
-												LOG PLT
-											</span>
-										)}
-									</td>
-									<td>
+												<Edit2 size={14} />
+											</button>
+											<button
+												className="btn btn-small btn-danger"
+												onClick={() => deleteVehicle(vehicle.id)}
+												style={{ padding: '6px 8px' }}
+											>
+												<Trash2 size={14} />
+											</button>
+										</div>
+									</div>
+
+									{/* Status row */}
+									<div
+										style={{
+											display: 'flex',
+											gap: '8px',
+											marginBottom: '8px',
+											flexWrap: 'wrap',
+										}}
+									>
 										<button
 											className={`status ${
 												vehicle.isFunctional ? 'status-operational' : 'status-repair'
@@ -4002,76 +4086,256 @@ export default function TransportCentral() {
 												? t('transport.operational')
 												: t('transport.inRepair')}
 										</button>
-									</td>
-									<td>
-										<div>
-											<div style={{ fontSize: '12px', marginBottom: '4px' }}>
+										{vehicle.isLogisticPlatoon && (
+											<span
+												style={{
+													fontSize: '11px',
+													padding: '3px 8px',
+													background: 'var(--olive-dark)',
+													color: 'white',
+													borderRadius: '4px',
+													fontWeight: 'bold',
+												}}
+											>
+												LOG PLT
+											</span>
+										)}
+									</div>
+
+									{/* Fuel info */}
+									<div style={{ marginBottom: '8px' }}>
+										<div
+											style={{
+												fontSize: '12px',
+												marginBottom: '4px',
+												display: 'flex',
+												justifyContent: 'space-between',
+												alignItems: 'center',
+											}}
+										>
+											<span>
+												<Fuel size={12} style={{ marginRight: '4px' }} />
+												{t('transport.fuelLevel')}
+											</span>
+											<span>
 												{vehicle.currentFuel}L / {vehicle.fuelCapacity}L (
 												{getFuelPercentage(vehicle)}%)
+											</span>
+										</div>
+										<div
+											style={{
+												width: '100%',
+												height: '8px',
+												background: 'var(--border-color)',
+												borderRadius: '4px',
+												overflow: 'hidden',
+											}}
+										>
+											<div
+												style={{
+													width: `${getFuelPercentage(vehicle)}%`,
+													height: '100%',
+													background:
+														getFuelPercentage(vehicle) > 75
+															? 'var(--success)'
+															: getFuelPercentage(vehicle) > 25
+															? 'var(--warning)'
+															: 'var(--error)',
+													transition: 'width 0.3s ease',
+												}}
+											/>
+										</div>
+									</div>
+
+									{/* Quick fuel input */}
+									<div
+										style={{
+											display: 'flex',
+											alignItems: 'center',
+											gap: '8px',
+											marginBottom: '8px',
+										}}
+									>
+										<span style={{ fontSize: '12px' }}>
+											{t('transport.quickFuel')}:
+										</span>
+										<input
+											type="number"
+											style={{
+												width: '80px',
+												padding: '4px 8px',
+												fontSize: '12px',
+												border: '1px solid var(--border-color)',
+												borderRadius: '4px',
+											}}
+											placeholder="L"
+											max={vehicle.fuelCapacity}
+											onBlur={e => {
+												const value = parseFloat(e.target.value);
+												if (value >= 0 && value <= vehicle.fuelCapacity) {
+													updateFuelLevel(vehicle.id, value);
+													e.target.value = '';
+												}
+											}}
+											onKeyPress={e => {
+												if (e.key === 'Enter') e.currentTarget.blur();
+											}}
+										/>
+									</div>
+
+									{/* Fuel supply for tankers */}
+									{vehicle.isFuelTanker && (
+										<div
+											style={{
+												fontSize: '12px',
+												padding: '8px',
+												background: 'rgba(76, 175, 80, 0.1)',
+												borderRadius: '4px',
+											}}
+										>
+											<div
+												style={{
+													display: 'flex',
+													justifyContent: 'space-between',
+													marginBottom: '4px',
+												}}
+											>
+												<span>
+													<Droplets size={12} style={{ marginRight: '4px' }} />
+													{t('dashboard.fuelSupply')}
+												</span>
+												<span>
+													{vehicle.currentFuelSupply || 0}L /{' '}
+													{vehicle.fuelSupplyCapacity || 0}L (
+													{getFuelSupplyPercentage(vehicle)}%)
+												</span>
 											</div>
 											<div
 												style={{
-													width: '100px',
-													height: '8px',
+													width: '100%',
+													height: '6px',
 													background: 'var(--border-color)',
-													borderRadius: '4px',
+													borderRadius: '3px',
 													overflow: 'hidden',
 												}}
 											>
 												<div
 													style={{
-														width: `${getFuelPercentage(vehicle)}%`,
+														width: `${getFuelSupplyPercentage(vehicle)}%`,
 														height: '100%',
 														background:
-															getFuelPercentage(vehicle) > 75
+															getFuelSupplyPercentage(vehicle) > 75
 																? 'var(--success)'
-																: getFuelPercentage(vehicle) > 25
+																: getFuelSupplyPercentage(vehicle) > 25
 																? 'var(--warning)'
 																: 'var(--error)',
-														transition: 'width 0.3s ease',
 													}}
 												/>
 											</div>
 										</div>
-									</td>
-									<td>
+									)}
+
+									{/* Notes */}
+									{vehicle.notes && (
 										<div
-											style={{ display: 'flex', gap: '4px', alignItems: 'center' }}
+											style={{
+												fontSize: '12px',
+												color: 'var(--drab-medium)',
+												marginTop: '8px',
+												fontStyle: 'italic',
+											}}
 										>
-											<Fuel size={12} />
-											<input
-												type="number"
-												style={{
-													width: '60px',
-													padding: '2px 4px',
-													fontSize: '12px',
-													border: '1px solid var(--border-color)',
-													borderRadius: '4px',
-												}}
-												placeholder={t('transport.level')}
-												max={vehicle.fuelCapacity}
-												onBlur={e => {
-													const value = parseFloat(e.target.value);
-													if (value >= 0 && value <= vehicle.fuelCapacity) {
-														updateFuelLevel(vehicle.id, value);
-														e.target.value = '';
-													}
-												}}
-												onKeyPress={e => {
-													if (e.key === 'Enter') {
-														e.currentTarget.blur();
-													}
-												}}
-											/>
+											{vehicle.notes}
 										</div>
-									</td>
-									<td>
-										{vehicle.isFuelTanker ? (
+									)}
+								</div>
+							))}
+							{vehicles.length === 0 && (
+								<div style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
+									{t('transport.noVehiclesRegistered')}
+								</div>
+							)}
+						</div>
+					) : (
+						/* Desktop table view */
+						<table className="table">
+							<thead>
+								<tr>
+									<th>{t('transport.licensePlate')}</th>
+									<th>{t('common.name')}</th>
+									<th>{t('transport.type')}</th>
+									<th>{t('transport.logPlt')}</th>
+									<th>{t('common.status')}</th>
+									<th>{t('transport.fuelLevel')}</th>
+									<th>{t('transport.quickFuel')}</th>
+									<th>{t('dashboard.fuelSupply')}</th>
+									<th>{t('common.notes')}</th>
+									<th>{t('common.actions')}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{vehicles.map(vehicle => (
+									<tr
+										key={vehicle.id}
+										style={{ opacity: vehicle.isFunctional ? 1 : 0.7 }}
+									>
+										<td>
+											<strong style={{ fontFamily: 'monospace', fontSize: '14px' }}>
+												{vehicle.licensePlate}
+											</strong>
+										</td>
+										<td>{vehicle.name}</td>
+										<td>{vehicle.vehicleType}</td>
+										<td>
+											{vehicle.isLogisticPlatoon && (
+												<span
+													style={{
+														fontSize: '11px',
+														padding: '3px 8px',
+														background: 'var(--olive-dark)',
+														color: 'white',
+														borderRadius: '4px',
+														fontWeight: 'bold',
+														display: 'inline-block',
+													}}
+												>
+													LOG PLT
+												</span>
+											)}
+										</td>
+										<td>
+											<button
+												className={`status ${
+													vehicle.isFunctional
+														? 'status-operational'
+														: 'status-repair'
+												}`}
+												onClick={() =>
+													toggleVehicleFunctional(vehicle.id, !vehicle.isFunctional)
+												}
+												style={{
+													border: 'none',
+													cursor: 'pointer',
+													display: 'flex',
+													alignItems: 'center',
+													gap: '4px',
+												}}
+											>
+												{vehicle.isFunctional ? (
+													<CheckCircle size={12} />
+												) : (
+													<Wrench size={12} />
+												)}
+												{vehicle.isFunctional
+													? t('transport.operational')
+													: t('transport.inRepair')}
+											</button>
+										</td>
+										<td>
 											<div>
 												<div style={{ fontSize: '12px', marginBottom: '4px' }}>
-													{vehicle.currentFuelSupply || 0}L /{' '}
-													{vehicle.fuelSupplyCapacity || 0}L (
-													{getFuelSupplyPercentage(vehicle)}%)
+													{vehicle.currentFuel}L / {vehicle.fuelCapacity}L (
+													{getFuelPercentage(vehicle)}%)
 												</div>
 												<div
 													style={{
@@ -4084,12 +4348,12 @@ export default function TransportCentral() {
 												>
 													<div
 														style={{
-															width: `${getFuelSupplyPercentage(vehicle)}%`,
+															width: `${getFuelPercentage(vehicle)}%`,
 															height: '100%',
 															background:
-																getFuelSupplyPercentage(vehicle) > 75
+																getFuelPercentage(vehicle) > 75
 																	? 'var(--success)'
-																	: getFuelSupplyPercentage(vehicle) > 25
+																	: getFuelPercentage(vehicle) > 25
 																	? 'var(--warning)'
 																	: 'var(--error)',
 															transition: 'width 0.3s ease',
@@ -4097,49 +4361,114 @@ export default function TransportCentral() {
 													/>
 												</div>
 											</div>
-										) : (
-											<span style={{ opacity: 0.5 }}>-</span>
-										)}
-									</td>
-									<td>
-										{vehicle.notes ? (
-											<div style={{ fontSize: '12px', maxWidth: '150px' }}>
-												{vehicle.notes}
+										</td>
+										<td>
+											<div
+												style={{ display: 'flex', gap: '4px', alignItems: 'center' }}
+											>
+												<Fuel size={12} />
+												<input
+													type="number"
+													style={{
+														width: '60px',
+														padding: '2px 4px',
+														fontSize: '12px',
+														border: '1px solid var(--border-color)',
+														borderRadius: '4px',
+													}}
+													placeholder={t('transport.level')}
+													max={vehicle.fuelCapacity}
+													onBlur={e => {
+														const value = parseFloat(e.target.value);
+														if (value >= 0 && value <= vehicle.fuelCapacity) {
+															updateFuelLevel(vehicle.id, value);
+															e.target.value = '';
+														}
+													}}
+													onKeyPress={e => {
+														if (e.key === 'Enter') {
+															e.currentTarget.blur();
+														}
+													}}
+												/>
 											</div>
-										) : (
-											<span style={{ opacity: 0.5 }}>-</span>
-										)}
-									</td>
-									<td>
-										<div style={{ display: 'flex', gap: '8px' }}>
-											<button
-												className="btn btn-small btn-secondary"
-												onClick={() => editVehicle(vehicle)}
-											>
-												<Edit2 size={12} />
-											</button>
-											<button
-												className="btn btn-small btn-danger"
-												onClick={() => deleteVehicle(vehicle.id)}
-											>
-												<Trash2 size={12} />
-											</button>
-										</div>
-									</td>
-								</tr>
-							))}
-							{vehicles.length === 0 && (
-								<tr>
-									<td
-										colSpan={10}
-										style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}
-									>
-										{t('transport.noVehiclesRegistered')}
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
+										</td>
+										<td>
+											{vehicle.isFuelTanker ? (
+												<div>
+													<div style={{ fontSize: '12px', marginBottom: '4px' }}>
+														{vehicle.currentFuelSupply || 0}L /{' '}
+														{vehicle.fuelSupplyCapacity || 0}L (
+														{getFuelSupplyPercentage(vehicle)}%)
+													</div>
+													<div
+														style={{
+															width: '100px',
+															height: '8px',
+															background: 'var(--border-color)',
+															borderRadius: '4px',
+															overflow: 'hidden',
+														}}
+													>
+														<div
+															style={{
+																width: `${getFuelSupplyPercentage(vehicle)}%`,
+																height: '100%',
+																background:
+																	getFuelSupplyPercentage(vehicle) > 75
+																		? 'var(--success)'
+																		: getFuelSupplyPercentage(vehicle) > 25
+																		? 'var(--warning)'
+																		: 'var(--error)',
+																transition: 'width 0.3s ease',
+															}}
+														/>
+													</div>
+												</div>
+											) : (
+												<span style={{ opacity: 0.5 }}>-</span>
+											)}
+										</td>
+										<td>
+											{vehicle.notes ? (
+												<div style={{ fontSize: '12px', maxWidth: '150px' }}>
+													{vehicle.notes}
+												</div>
+											) : (
+												<span style={{ opacity: 0.5 }}>-</span>
+											)}
+										</td>
+										<td>
+											<div style={{ display: 'flex', gap: '8px' }}>
+												<button
+													className="btn btn-small btn-secondary"
+													onClick={() => editVehicle(vehicle)}
+												>
+													<Edit2 size={12} />
+												</button>
+												<button
+													className="btn btn-small btn-danger"
+													onClick={() => deleteVehicle(vehicle.id)}
+												>
+													<Trash2 size={12} />
+												</button>
+											</div>
+										</td>
+									</tr>
+								))}
+								{vehicles.length === 0 && (
+									<tr>
+										<td
+											colSpan={10}
+											style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}
+										>
+											{t('transport.noVehiclesRegistered')}
+										</td>
+									</tr>
+								)}
+							</tbody>
+						</table>
+					)}
 				</div>
 			)}
 
@@ -4149,60 +4478,89 @@ export default function TransportCentral() {
 					<div className="card-header">
 						<h2 className="card-title">{t('transport.trailerFleet')}</h2>
 					</div>
-					<table className="table">
-						<thead>
-							<tr>
-								<th>{t('transport.licensePlate')}</th>
-								<th>{t('common.name')}</th>
-								<th>{t('transport.type')}</th>
-								<th>{t('transport.logPlt')}</th>
-								<th>{t('common.status')}</th>
-								<th>{t('transport.fuelLevel')}</th>
-								<th>{t('transport.quickUpdate')}</th>
-								<th>{t('common.notes')}</th>
-								<th>{t('common.actions')}</th>
-							</tr>
-						</thead>
-						<tbody>
+
+					{/* Mobile card view */}
+					{isMobile ? (
+						<div
+							style={{
+								display: 'flex',
+								flexDirection: 'column',
+								gap: '12px',
+								padding: '12px',
+							}}
+						>
 							{trailers.map(trailer => (
-								<tr
+								<div
 									key={trailer.id}
-									style={{ opacity: trailer.isFunctional ? 1 : 0.7 }}
+									style={{
+										background: 'var(--cream)',
+										border: '1px solid var(--drab-light)',
+										borderRadius: '8px',
+										padding: '12px',
+										opacity: trailer.isFunctional ? 1 : 0.7,
+									}}
 								>
-									<td>
-										<strong style={{ fontFamily: 'monospace', fontSize: '14px' }}>
-											{trailer.licensePlate}
-										</strong>
-									</td>
-									<td>
-										<div
-											style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-										>
-											{trailer.trailerType === 'FUEL_TANKER' && (
-												<Droplets size={14} color="var(--success)" />
-											)}
-											{trailer.name}
-										</div>
-									</td>
-									<td>{getTrailerTypeDisplay(trailer)}</td>
-									<td>
-										{trailer.isLogisticPlatoon && (
-											<span
-												style={{
-													fontSize: '11px',
-													padding: '3px 8px',
-													background: 'var(--olive-dark)',
-													color: 'white',
-													borderRadius: '4px',
-													fontWeight: 'bold',
-													display: 'inline-block',
-												}}
+									{/* Header row */}
+									<div
+										style={{
+											display: 'flex',
+											justifyContent: 'space-between',
+											alignItems: 'flex-start',
+											marginBottom: '8px',
+										}}
+									>
+										<div>
+											<div
+												style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
 											>
-												LOG PLT
-											</span>
-										)}
-									</td>
-									<td>
+												{trailer.trailerType === 'FUEL_TANKER' && (
+													<Droplets size={14} color="var(--success)" />
+												)}
+												<strong
+													style={{ fontFamily: 'monospace', fontSize: '14px' }}
+												>
+													{trailer.licensePlate}
+												</strong>
+											</div>
+											<div style={{ fontSize: '13px', color: 'var(--drab-medium)' }}>
+												{trailer.name} • {getTrailerTypeDisplay(trailer)}
+											</div>
+										</div>
+										<div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+											<button
+												className="btn btn-small btn-secondary"
+												onClick={() => openAvailabilityCheck(trailer)}
+												title={t('transport.checkAvailability')}
+												style={{ padding: '6px 8px' }}
+											>
+												<Search size={14} />
+											</button>
+											<button
+												className="btn btn-small btn-secondary"
+												onClick={() => editTrailer(trailer)}
+												style={{ padding: '6px 8px' }}
+											>
+												<Edit2 size={14} />
+											</button>
+											<button
+												className="btn btn-small btn-danger"
+												onClick={() => deleteTrailer(trailer.id)}
+												style={{ padding: '6px 8px' }}
+											>
+												<Trash2 size={14} />
+											</button>
+										</div>
+									</div>
+
+									{/* Status row */}
+									<div
+										style={{
+											display: 'flex',
+											gap: '8px',
+											marginBottom: '8px',
+											flexWrap: 'wrap',
+										}}
+									>
 										<button
 											className={`status ${
 												trailer.isFunctional ? 'status-operational' : 'status-repair'
@@ -4227,127 +4585,328 @@ export default function TransportCentral() {
 												? t('transport.operational')
 												: t('transport.inRepair')}
 										</button>
-									</td>
-									<td>
-										{trailer.trailerType === 'FUEL_TANKER' &&
-										trailer.fuelCapacity ? (
-											<div>
-												<div style={{ fontSize: '12px', marginBottom: '4px' }}>
+										{trailer.isLogisticPlatoon && (
+											<span
+												style={{
+													fontSize: '11px',
+													padding: '3px 8px',
+													background: 'var(--olive-dark)',
+													color: 'white',
+													borderRadius: '4px',
+													fontWeight: 'bold',
+												}}
+											>
+												LOG PLT
+											</span>
+										)}
+									</div>
+
+									{/* Fuel info for tankers */}
+									{trailer.trailerType === 'FUEL_TANKER' && trailer.fuelCapacity && (
+										<div style={{ marginBottom: '8px' }}>
+											<div
+												style={{
+													fontSize: '12px',
+													marginBottom: '4px',
+													display: 'flex',
+													justifyContent: 'space-between',
+													alignItems: 'center',
+												}}
+											>
+												<span>
+													<Droplets size={12} style={{ marginRight: '4px' }} />
+													{t('transport.fuelLevel')}
+												</span>
+												<span>
 													{trailer.currentFuel || 0}L / {trailer.fuelCapacity}L (
 													{getTankerFuelPercentage(trailer)}%)
-												</div>
+												</span>
+											</div>
+											<div
+												style={{
+													width: '100%',
+													height: '8px',
+													background: 'var(--border-color)',
+													borderRadius: '4px',
+													overflow: 'hidden',
+												}}
+											>
 												<div
 													style={{
-														width: '100px',
-														height: '8px',
-														background: 'var(--border-color)',
+														width: `${getTankerFuelPercentage(trailer)}%`,
+														height: '100%',
+														background:
+															getTankerFuelPercentage(trailer) > 75
+																? 'var(--success)'
+																: getTankerFuelPercentage(trailer) > 25
+																? 'var(--warning)'
+																: 'var(--error)',
+														transition: 'width 0.3s ease',
+													}}
+												/>
+											</div>
+											<div
+												style={{
+													display: 'flex',
+													alignItems: 'center',
+													gap: '8px',
+													marginTop: '8px',
+												}}
+											>
+												<span style={{ fontSize: '12px' }}>
+													{t('transport.quickUpdate')}:
+												</span>
+												<input
+													type="number"
+													style={{
+														width: '80px',
+														padding: '4px 8px',
+														fontSize: '12px',
+														border: '1px solid var(--border-color)',
 														borderRadius: '4px',
-														overflow: 'hidden',
 													}}
-												>
-													<div
-														style={{
-															width: `${getTankerFuelPercentage(trailer)}%`,
-															height: '100%',
-															background:
-																getTankerFuelPercentage(trailer) > 75
-																	? 'var(--success)'
-																	: getTankerFuelPercentage(trailer) > 25
-																	? 'var(--warning)'
-																	: 'var(--error)',
-															transition: 'width 0.3s ease',
-														}}
-													/>
-												</div>
-											</div>
-										) : (
-											<span style={{ opacity: 0.5 }}>N/A</span>
-										)}
-									</td>
-									<td>
-										{trailer.trailerType === 'FUEL_TANKER' &&
-											trailer.fuelCapacity && (
-												<div
-													style={{
-														display: 'flex',
-														gap: '4px',
-														alignItems: 'center',
+													placeholder="L"
+													max={trailer.fuelCapacity}
+													onBlur={e => {
+														const value = parseFloat(e.target.value);
+														if (value >= 0 && value <= trailer.fuelCapacity!) {
+															updateTankerFuelLevel(trailer.id, value);
+															e.target.value = '';
+														}
 													}}
-												>
-													<Droplets size={12} color="var(--success)" />
-													<input
-														type="number"
-														style={{
-															width: '70px',
-															padding: '2px 4px',
-															fontSize: '12px',
-															border: '1px solid var(--border-color)',
-															borderRadius: '4px',
-														}}
-														placeholder={t('common.liters')}
-														max={trailer.fuelCapacity}
-														onBlur={e => {
-															const value = parseFloat(e.target.value);
-															if (value >= 0 && value <= trailer.fuelCapacity!) {
-																updateTankerFuelLevel(trailer.id, value);
-																e.target.value = '';
-															}
-														}}
-														onKeyPress={e => {
-															if (e.key === 'Enter') {
-																e.currentTarget.blur();
-															}
-														}}
-													/>
-												</div>
-											)}
-									</td>
-									<td>
-										{trailer.notes ? (
-											<div style={{ fontSize: '12px', maxWidth: '200px' }}>
-												{trailer.notes}
+													onKeyPress={e => {
+														if (e.key === 'Enter') e.currentTarget.blur();
+													}}
+												/>
 											</div>
-										) : (
-											<span style={{ opacity: 0.5 }}>-</span>
-										)}
-									</td>
-									<td>
-										<div style={{ display: 'flex', gap: '8px' }}>
-											<button
-												className="btn btn-small btn-secondary"
-												onClick={() => openAvailabilityCheck(trailer)}
-												title={t('transport.checkAvailability')}
-											>
-												<Search size={12} />
-											</button>
-											<button
-												className="btn btn-small btn-secondary"
-												onClick={() => editTrailer(trailer)}
-											>
-												<Edit2 size={12} />
-											</button>
-											<button
-												className="btn btn-small btn-danger"
-												onClick={() => deleteTrailer(trailer.id)}
-											>
-												<Trash2 size={12} />
-											</button>
 										</div>
-									</td>
-								</tr>
+									)}
+
+									{/* Notes */}
+									{trailer.notes && (
+										<div
+											style={{
+												fontSize: '12px',
+												color: 'var(--drab-medium)',
+												marginTop: '8px',
+												fontStyle: 'italic',
+											}}
+										>
+											{trailer.notes}
+										</div>
+									)}
+								</div>
 							))}
 							{trailers.length === 0 && (
-								<tr>
-									<td
-										colSpan={9}
-										style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}
-									>
-										{t('transport.noTrailersRegistered')}
-									</td>
-								</tr>
+								<div style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
+									{t('transport.noTrailersRegistered')}
+								</div>
 							)}
-						</tbody>
-					</table>
+						</div>
+					) : (
+						/* Desktop table view */
+						<table className="table">
+							<thead>
+								<tr>
+									<th>{t('transport.licensePlate')}</th>
+									<th>{t('common.name')}</th>
+									<th>{t('transport.type')}</th>
+									<th>{t('transport.logPlt')}</th>
+									<th>{t('common.status')}</th>
+									<th>{t('transport.fuelLevel')}</th>
+									<th>{t('transport.quickUpdate')}</th>
+									<th>{t('common.notes')}</th>
+									<th>{t('common.actions')}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{trailers.map(trailer => (
+									<tr
+										key={trailer.id}
+										style={{ opacity: trailer.isFunctional ? 1 : 0.7 }}
+									>
+										<td>
+											<strong style={{ fontFamily: 'monospace', fontSize: '14px' }}>
+												{trailer.licensePlate}
+											</strong>
+										</td>
+										<td>
+											<div
+												style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+											>
+												{trailer.trailerType === 'FUEL_TANKER' && (
+													<Droplets size={14} color="var(--success)" />
+												)}
+												{trailer.name}
+											</div>
+										</td>
+										<td>{getTrailerTypeDisplay(trailer)}</td>
+										<td>
+											{trailer.isLogisticPlatoon && (
+												<span
+													style={{
+														fontSize: '11px',
+														padding: '3px 8px',
+														background: 'var(--olive-dark)',
+														color: 'white',
+														borderRadius: '4px',
+														fontWeight: 'bold',
+														display: 'inline-block',
+													}}
+												>
+													LOG PLT
+												</span>
+											)}
+										</td>
+										<td>
+											<button
+												className={`status ${
+													trailer.isFunctional
+														? 'status-operational'
+														: 'status-repair'
+												}`}
+												onClick={() =>
+													toggleTrailerFunctional(trailer.id, !trailer.isFunctional)
+												}
+												style={{
+													border: 'none',
+													cursor: 'pointer',
+													display: 'flex',
+													alignItems: 'center',
+													gap: '4px',
+												}}
+											>
+												{trailer.isFunctional ? (
+													<CheckCircle size={12} />
+												) : (
+													<Wrench size={12} />
+												)}
+												{trailer.isFunctional
+													? t('transport.operational')
+													: t('transport.inRepair')}
+											</button>
+										</td>
+										<td>
+											{trailer.trailerType === 'FUEL_TANKER' &&
+											trailer.fuelCapacity ? (
+												<div>
+													<div style={{ fontSize: '12px', marginBottom: '4px' }}>
+														{trailer.currentFuel || 0}L / {trailer.fuelCapacity}L (
+														{getTankerFuelPercentage(trailer)}%)
+													</div>
+													<div
+														style={{
+															width: '100px',
+															height: '8px',
+															background: 'var(--border-color)',
+															borderRadius: '4px',
+															overflow: 'hidden',
+														}}
+													>
+														<div
+															style={{
+																width: `${getTankerFuelPercentage(trailer)}%`,
+																height: '100%',
+																background:
+																	getTankerFuelPercentage(trailer) > 75
+																		? 'var(--success)'
+																		: getTankerFuelPercentage(trailer) > 25
+																		? 'var(--warning)'
+																		: 'var(--error)',
+																transition: 'width 0.3s ease',
+															}}
+														/>
+													</div>
+												</div>
+											) : (
+												<span style={{ opacity: 0.5 }}>N/A</span>
+											)}
+										</td>
+										<td>
+											{trailer.trailerType === 'FUEL_TANKER' &&
+												trailer.fuelCapacity && (
+													<div
+														style={{
+															display: 'flex',
+															gap: '4px',
+															alignItems: 'center',
+														}}
+													>
+														<Droplets size={12} color="var(--success)" />
+														<input
+															type="number"
+															style={{
+																width: '70px',
+																padding: '2px 4px',
+																fontSize: '12px',
+																border: '1px solid var(--border-color)',
+																borderRadius: '4px',
+															}}
+															placeholder={t('common.liters')}
+															max={trailer.fuelCapacity}
+															onBlur={e => {
+																const value = parseFloat(e.target.value);
+																if (value >= 0 && value <= trailer.fuelCapacity!) {
+																	updateTankerFuelLevel(trailer.id, value);
+																	e.target.value = '';
+																}
+															}}
+															onKeyPress={e => {
+																if (e.key === 'Enter') {
+																	e.currentTarget.blur();
+																}
+															}}
+														/>
+													</div>
+												)}
+										</td>
+										<td>
+											{trailer.notes ? (
+												<div style={{ fontSize: '12px', maxWidth: '200px' }}>
+													{trailer.notes}
+												</div>
+											) : (
+												<span style={{ opacity: 0.5 }}>-</span>
+											)}
+										</td>
+										<td>
+											<div style={{ display: 'flex', gap: '8px' }}>
+												<button
+													className="btn btn-small btn-secondary"
+													onClick={() => openAvailabilityCheck(trailer)}
+													title={t('transport.checkAvailability')}
+												>
+													<Search size={12} />
+												</button>
+												<button
+													className="btn btn-small btn-secondary"
+													onClick={() => editTrailer(trailer)}
+												>
+													<Edit2 size={12} />
+												</button>
+												<button
+													className="btn btn-small btn-danger"
+													onClick={() => deleteTrailer(trailer.id)}
+												>
+													<Trash2 size={12} />
+												</button>
+											</div>
+										</td>
+									</tr>
+								))}
+								{trailers.length === 0 && (
+									<tr>
+										<td
+											colSpan={9}
+											style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}
+										>
+											{t('transport.noTrailersRegistered')}
+										</td>
+									</tr>
+								)}
+							</tbody>
+						</table>
+					)}
 				</div>
 			)}
 
@@ -4473,222 +5032,429 @@ export default function TransportCentral() {
 
 							return (
 								<div>
-									{/* Calendar Header */}
-									<div
-										style={{
-											display: 'grid',
-											gridTemplateColumns: 'repeat(7, 1fr)',
-											gap: '2px',
-											marginBottom: '4px',
-										}}
-									>
-										{[
-											t('calendar.weekdaysShort.monday'),
-											t('calendar.weekdaysShort.tuesday'),
-											t('calendar.weekdaysShort.wednesday'),
-											t('calendar.weekdaysShort.thursday'),
-											t('calendar.weekdaysShort.friday'),
-											t('calendar.weekdaysShort.saturday'),
-											t('calendar.weekdaysShort.sunday'),
-										].map(day => (
+									{/* Mobile: List View */}
+									{isMobile ? (
+										<div
+											style={{
+												display: 'flex',
+												flexDirection: 'column',
+												gap: '8px',
+											}}
+										>
 											<div
-												key={day}
 												style={{
-													textAlign: 'center',
-													fontWeight: 'bold',
-													padding: '8px',
 													background: 'var(--olive-dark)',
 													color: 'white',
-													fontSize: '12px',
+													padding: '12px',
+													borderRadius: '8px',
+													fontWeight: '600',
+													textAlign: 'center',
 												}}
 											>
-												{day}
+												{new Date(year, month - 1, 1).toLocaleDateString(
+													getCurrentLocale(),
+													{
+														month: 'long',
+														year: 'numeric',
+													}
+												)}
 											</div>
-										))}
-									</div>
-									{/* Calendar Body */}
-									<div
-										style={{
-											display: 'grid',
-											gridTemplateColumns: 'repeat(7, 1fr)',
-											gap: '2px',
-										}}
-									>
-										{days.map((day, idx) => {
-											if (day === null) {
-												return (
-													<div
-														key={`empty-${idx}`}
-														style={{ minHeight: '100px', background: '#f5f5f5' }}
-													/>
-												);
-											}
-											const dayBookings = getAllBookingsForDay(day);
-											const isToday =
-												new Date().toISOString().split('T')[0] ===
-												`${year}-${String(month).padStart(2, '0')}-${String(
-													day
-												).padStart(2, '0')}`;
-
-											return (
+											{days.filter(
+												d => d !== null && getAllBookingsForDay(d).length > 0
+											).length === 0 ? (
 												<div
-													key={day}
 													style={{
-														minHeight: '100px',
-														border: isToday
-															? '2px solid var(--olive-dark)'
-															: '1px solid var(--border-color)',
-														padding: '4px',
-														background: isToday ? 'rgba(85, 107, 47, 0.1)' : 'white',
-														overflow: 'hidden',
-														cursor: 'pointer',
-													}}
-													onClick={() => {
-														const dateStr = `${year}-${String(month).padStart(
-															2,
-															'0'
-														)}-${String(day).padStart(2, '0')}`;
-														setSelectedDay(
-															new Date(dateStr).toLocaleDateString(
-																getCurrentLocale(),
-																{
-																	weekday: 'long',
-																	day: '2-digit',
-																	month: 'long',
-																	year: 'numeric',
-																}
-															)
-														);
-														// Map the combined bookings with vehicle/trailer info
-														const bookingsWithInfo = dayBookings.map(b => {
-															if (b.type === 'vehicle') {
-																return {
-																	...b,
-																	vehicle: vehicles.find(v => v.id === b.vehicleId),
-																};
-															} else {
-																return {
-																	...b,
-																	trailer: trailers.find(t => t.id === b.trailerId),
-																};
-															}
-														});
-														setSelectedDayBookings(
-															bookingsWithInfo as typeof selectedDayBookings
-														);
-														setShowDayBookingsModal(true);
+														padding: '20px',
+														textAlign: 'center',
+														color: 'var(--text-muted)',
+														background: 'var(--bg-secondary)',
+														borderRadius: '8px',
 													}}
 												>
+													{t('transport.noBookingsThisMonth')}
+												</div>
+											) : (
+												days
+													.filter(d => d !== null)
+													.map(day => {
+														if (day === null) return null;
+														const dayBookings = getAllBookingsForDay(day);
+														if (dayBookings.length === 0) return null;
+
+														const isToday =
+															new Date().toISOString().split('T')[0] ===
+															`${year}-${String(month).padStart(2, '0')}-${String(
+																day
+															).padStart(2, '0')}`;
+
+														return (
+															<div
+																key={day}
+																style={{
+																	background: isToday
+																		? 'rgba(85, 107, 47, 0.1)'
+																		: 'white',
+																	border: isToday
+																		? '2px solid var(--olive-dark)'
+																		: '1px solid var(--border-color)',
+																	borderRadius: '8px',
+																	overflow: 'hidden',
+																}}
+															>
+																<div
+																	style={{
+																		padding: '10px 12px',
+																		background: isToday
+																			? 'var(--olive-dark)'
+																			: 'var(--bg-secondary)',
+																		color: isToday ? 'white' : 'inherit',
+																		fontWeight: '600',
+																		fontSize: '14px',
+																	}}
+																>
+																	{new Date(year, month - 1, day).toLocaleDateString(
+																		getCurrentLocale(),
+																		{
+																			weekday: 'short',
+																			day: '2-digit',
+																			month: 'short',
+																		}
+																	)}
+																	<span
+																		style={{
+																			marginLeft: '8px',
+																			fontSize: '12px',
+																			fontWeight: '500',
+																			padding: '2px 6px',
+																			background: isToday
+																				? 'rgba(255,255,255,0.2)'
+																				: 'var(--olive-dark)',
+																			color: 'white',
+																			borderRadius: '4px',
+																		}}
+																	>
+																		{dayBookings.length}{' '}
+																		{dayBookings.length === 1
+																			? 'booking'
+																			: 'bookings'}
+																	</span>
+																</div>
+																<div
+																	style={{
+																		padding: '8px',
+																		display: 'flex',
+																		flexDirection: 'column',
+																		gap: '6px',
+																	}}
+																>
+																	{dayBookings.map(booking => {
+																		const isVehicle = booking.type === 'vehicle';
+																		const vehicle = isVehicle
+																			? vehicles.find(
+																					v =>
+																						v.id ===
+																						(
+																							booking as VehicleBooking & {
+																								type: 'vehicle';
+																							}
+																						).vehicleId
+																			  )
+																			: null;
+																		const trailer = !isVehicle
+																			? trailers.find(
+																					t =>
+																						t.id ===
+																						(
+																							booking as TrailerBooking & {
+																								type: 'trailer';
+																							}
+																						).trailerId
+																			  )
+																			: null;
+
+																		return (
+																			<div
+																				key={`${booking.type}-${booking.id}`}
+																				onClick={() => {
+																					if (isVehicle) {
+																						openBookingModal(
+																							undefined,
+																							undefined,
+																							booking as VehicleBooking
+																						);
+																					} else {
+																						openTrailerBookingModal(
+																							undefined,
+																							booking as TrailerBooking
+																						);
+																					}
+																				}}
+																				style={{
+																					display: 'flex',
+																					alignItems: 'center',
+																					gap: '8px',
+																					padding: '8px 10px',
+																					background: isVehicle
+																						? vehicle?.isLogisticPlatoon
+																							? 'var(--olive-dark)'
+																							: '#4d81b4'
+																						: '#8b5a2b',
+																					color: 'white',
+																					borderRadius: '6px',
+																					cursor: 'pointer',
+																					fontSize: '13px',
+																				}}
+																			>
+																				{isVehicle ? (
+																					<Truck size={14} />
+																				) : (
+																					<Caravan size={14} />
+																				)}
+																				<span style={{ fontWeight: '600' }}>
+																					{isVehicle
+																						? vehicle?.licensePlate
+																						: trailer?.licensePlate}
+																				</span>
+																				<span style={{ opacity: 0.9 }}>
+																					{booking.startTime}-{booking.endTime}
+																				</span>
+																			</div>
+																		);
+																	})}
+																</div>
+															</div>
+														);
+													})
+											)}
+										</div>
+									) : (
+										<>
+											{/* Desktop: Calendar Header */}
+											<div
+												style={{
+													display: 'grid',
+													gridTemplateColumns: 'repeat(7, 1fr)',
+													gap: '2px',
+													marginBottom: '4px',
+												}}
+											>
+												{[
+													t('calendar.weekdaysShort.monday'),
+													t('calendar.weekdaysShort.tuesday'),
+													t('calendar.weekdaysShort.wednesday'),
+													t('calendar.weekdaysShort.thursday'),
+													t('calendar.weekdaysShort.friday'),
+													t('calendar.weekdaysShort.saturday'),
+													t('calendar.weekdaysShort.sunday'),
+												].map(day => (
 													<div
+														key={day}
 														style={{
-															fontWeight: isToday ? 'bold' : 'normal',
+															textAlign: 'center',
+															fontWeight: 'bold',
+															padding: '8px',
+															background: 'var(--olive-dark)',
+															color: 'white',
 															fontSize: '12px',
-															marginBottom: '4px',
-															color: isToday ? 'var(--olive-dark)' : 'inherit',
 														}}
 													>
 														{day}
 													</div>
-													<div
-														style={{
-															display: 'flex',
-															flexDirection: 'column',
-															gap: '2px',
-														}}
-													>
-														{dayBookings.slice(0, 3).map(booking => {
-															if (booking.type === 'vehicle') {
-																const vehicleBooking = booking as VehicleBooking & {
-																	type: 'vehicle';
-																};
-																const vehicle = vehicles.find(
-																	v => v.id === vehicleBooking.vehicleId
+												))}
+											</div>
+											{/* Desktop: Calendar Body */}
+											<div
+												style={{
+													display: 'grid',
+													gridTemplateColumns: 'repeat(7, 1fr)',
+													gap: '2px',
+												}}
+											>
+												{days.map((day, idx) => {
+													if (day === null) {
+														return (
+															<div
+																key={`empty-${idx}`}
+																style={{ minHeight: '100px', background: '#f5f5f5' }}
+															/>
+														);
+													}
+													const dayBookings = getAllBookingsForDay(day);
+													const isToday =
+														new Date().toISOString().split('T')[0] ===
+														`${year}-${String(month).padStart(2, '0')}-${String(
+															day
+														).padStart(2, '0')}`;
+
+													return (
+														<div
+															key={day}
+															style={{
+																minHeight: '100px',
+																border: isToday
+																	? '2px solid var(--olive-dark)'
+																	: '1px solid var(--border-color)',
+																padding: '4px',
+																background: isToday
+																	? 'rgba(85, 107, 47, 0.1)'
+																	: 'white',
+																overflow: 'hidden',
+																cursor: 'pointer',
+															}}
+															onClick={() => {
+																const dateStr = `${year}-${String(month).padStart(
+																	2,
+																	'0'
+																)}-${String(day).padStart(2, '0')}`;
+																setSelectedDay(
+																	new Date(dateStr).toLocaleDateString(
+																		getCurrentLocale(),
+																		{
+																			weekday: 'long',
+																			day: '2-digit',
+																			month: 'long',
+																			year: 'numeric',
+																		}
+																	)
 																);
-																return (
-																	<div
-																		key={`v-${booking.id}`}
-																		onClick={e => {
-																			e.stopPropagation();
-																			openBookingModal(
-																				undefined,
-																				undefined,
-																				vehicleBooking
-																			);
-																		}}
-																		style={{
-																			fontSize: '10px',
-																			padding: '2px 4px',
-																			background: vehicle?.isLogisticPlatoon
-																				? 'var(--olive-dark)'
-																				: '#4d81b4',
-																			color: 'white',
-																			borderRadius: '2px',
-																			cursor: 'pointer',
-																			whiteSpace: 'nowrap',
-																			overflow: 'hidden',
-																			textOverflow: 'ellipsis',
-																		}}
-																		title={`${vehicle?.name || 'Unknown'}: ${
-																			booking.startTime
-																		}-${booking.endTime}`}
-																	>
-																		{vehicle?.licensePlate || 'Unknown'}{' '}
-																		{booking.startTime}
-																	</div>
+																// Map the combined bookings with vehicle/trailer info
+																const bookingsWithInfo = dayBookings.map(b => {
+																	if (b.type === 'vehicle') {
+																		return {
+																			...b,
+																			vehicle: vehicles.find(
+																				v => v.id === b.vehicleId
+																			),
+																		};
+																	} else {
+																		return {
+																			...b,
+																			trailer: trailers.find(
+																				t => t.id === b.trailerId
+																			),
+																		};
+																	}
+																});
+																setSelectedDayBookings(
+																	bookingsWithInfo as typeof selectedDayBookings
 																);
-															} else {
-																const trailerBooking = booking as TrailerBooking & {
-																	type: 'trailer';
-																};
-																const trailer = trailers.find(
-																	t => t.id === trailerBooking.trailerId
-																);
-																return (
-																	<div
-																		key={`t-${booking.id}`}
-																		onClick={e => {
-																			e.stopPropagation();
-																			openTrailerBookingModal(
-																				undefined,
-																				trailerBooking
-																			);
-																		}}
-																		style={{
-																			fontSize: '10px',
-																			padding: '2px 4px',
-																			background: '#8b5a2b',
-																			color: 'white',
-																			borderRadius: '2px',
-																			cursor: 'pointer',
-																			whiteSpace: 'nowrap',
-																			overflow: 'hidden',
-																			textOverflow: 'ellipsis',
-																		}}
-																		title={`🚃 ${trailer?.name || 'Unknown'}: ${
-																			booking.startTime
-																		}-${booking.endTime}`}
-																	>
-																		🚃 {trailer?.licensePlate || 'Unknown'}{' '}
-																		{booking.startTime}
-																	</div>
-																);
-															}
-														})}
-														{dayBookings.length > 3 && (
+																setShowDayBookingsModal(true);
+															}}
+														>
 															<div
 																style={{
-																	fontSize: '10px',
-																	color: 'var(--text-muted)',
+																	fontWeight: isToday ? 'bold' : 'normal',
+																	fontSize: '12px',
+																	marginBottom: '4px',
+																	color: isToday ? 'var(--olive-dark)' : 'inherit',
 																}}
 															>
-																+{dayBookings.length - 3} more
+																{day}
 															</div>
-														)}
-													</div>
-												</div>
-											);
-										})}
-									</div>
+															<div
+																style={{
+																	display: 'flex',
+																	flexDirection: 'column',
+																	gap: '2px',
+																}}
+															>
+																{dayBookings.slice(0, 3).map(booking => {
+																	if (booking.type === 'vehicle') {
+																		const vehicleBooking =
+																			booking as VehicleBooking & {
+																				type: 'vehicle';
+																			};
+																		const vehicle = vehicles.find(
+																			v => v.id === vehicleBooking.vehicleId
+																		);
+																		return (
+																			<div
+																				key={`v-${booking.id}`}
+																				onClick={e => {
+																					e.stopPropagation();
+																					openBookingModal(
+																						undefined,
+																						undefined,
+																						vehicleBooking
+																					);
+																				}}
+																				style={{
+																					fontSize: '10px',
+																					padding: '2px 4px',
+																					background: vehicle?.isLogisticPlatoon
+																						? 'var(--olive-dark)'
+																						: '#4d81b4',
+																					color: 'white',
+																					borderRadius: '2px',
+																					cursor: 'pointer',
+																					whiteSpace: 'nowrap',
+																					overflow: 'hidden',
+																					textOverflow: 'ellipsis',
+																				}}
+																				title={`${vehicle?.name || 'Unknown'}: ${
+																					booking.startTime
+																				}-${booking.endTime}`}
+																			>
+																				{vehicle?.licensePlate || 'Unknown'}{' '}
+																				{booking.startTime}
+																			</div>
+																		);
+																	} else {
+																		const trailerBooking =
+																			booking as TrailerBooking & {
+																				type: 'trailer';
+																			};
+																		const trailer = trailers.find(
+																			t => t.id === trailerBooking.trailerId
+																		);
+																		return (
+																			<div
+																				key={`t-${booking.id}`}
+																				onClick={e => {
+																					e.stopPropagation();
+																					openTrailerBookingModal(
+																						undefined,
+																						trailerBooking
+																					);
+																				}}
+																				style={{
+																					fontSize: '10px',
+																					padding: '2px 4px',
+																					background: '#8b5a2b',
+																					color: 'white',
+																					borderRadius: '2px',
+																					cursor: 'pointer',
+																					whiteSpace: 'nowrap',
+																					overflow: 'hidden',
+																					textOverflow: 'ellipsis',
+																				}}
+																				title={`🚃 ${trailer?.name || 'Unknown'}: ${
+																					booking.startTime
+																				}-${booking.endTime}`}
+																			>
+																				🚃 {trailer?.licensePlate || 'Unknown'}{' '}
+																				{booking.startTime}
+																			</div>
+																		);
+																	}
+																})}
+																{dayBookings.length > 3 && (
+																	<div
+																		style={{
+																			fontSize: '10px',
+																			color: 'var(--text-muted)',
+																		}}
+																	>
+																		+{dayBookings.length - 3} more
+																	</div>
+																)}
+															</div>
+														</div>
+													);
+												})}
+											</div>
+										</>
+									)}
 								</div>
 							);
 						})()}
@@ -4720,7 +5486,7 @@ export default function TransportCentral() {
 							<div
 								style={{
 									display: 'grid',
-									gridTemplateColumns: '1fr 1fr 1fr 1fr auto',
+									gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr 1fr auto',
 									gap: '12px',
 									alignItems: 'end',
 								}}
@@ -5364,7 +6130,7 @@ export default function TransportCentral() {
 											<div
 												key={`${booking.type}-${booking.id}`}
 												style={{
-													padding: '16px',
+													padding: isMobile ? '12px' : '16px',
 													background: 'white',
 													border: '1px solid var(--border-color)',
 													borderLeft: `4px solid ${
@@ -5375,10 +6141,13 @@ export default function TransportCentral() {
 															: '#8b5a2b'
 													}`,
 													borderRadius: '8px',
-													display: 'grid',
-													gridTemplateColumns: '200px 1fr 180px 140px auto',
-													gap: '16px',
-													alignItems: 'center',
+													display: isMobile ? 'flex' : 'grid',
+													flexDirection: isMobile ? 'column' : undefined,
+													gridTemplateColumns: isMobile
+														? undefined
+														: '200px 1fr 180px 140px auto',
+													gap: isMobile ? '12px' : '16px',
+													alignItems: isMobile ? undefined : 'center',
 													transition: 'box-shadow 0.2s',
 												}}
 												onMouseEnter={e => {
@@ -5389,186 +6158,368 @@ export default function TransportCentral() {
 													e.currentTarget.style.boxShadow = 'none';
 												}}
 											>
-												{/* Vehicle/Trailer Info */}
-												<div
-													style={{
-														display: 'flex',
-														flexDirection: 'column',
-														gap: '4px',
-													}}
-												>
+												{/* Mobile: Header row with vehicle/time */}
+												{isMobile && (
 													<div
 														style={{
 															display: 'flex',
-															alignItems: 'center',
-															gap: '6px',
+															justifyContent: 'space-between',
+															alignItems: 'flex-start',
 														}}
 													>
-														{isVehicle ? (
-															<>
-																{vehicle?.isLogisticPlatoon && (
-																	<Shield size={16} color="var(--olive-dark)" />
-																)}
-																<Truck size={16} />
-																<strong style={{ fontSize: '15px' }}>
-																	{vehicle?.name || 'Unknown'}
-																</strong>
-															</>
-														) : (
-															<>
-																<Caravan size={16} />
-																<strong style={{ fontSize: '15px' }}>
-																	{trailer?.name || 'Unknown'}
-																</strong>
-															</>
-														)}
+														<div
+															style={{
+																display: 'flex',
+																alignItems: 'center',
+																gap: '8px',
+															}}
+														>
+															{isVehicle ? (
+																<>
+																	{vehicle?.isLogisticPlatoon && (
+																		<Shield size={14} color="var(--olive-dark)" />
+																	)}
+																	<Truck size={14} />
+																</>
+															) : (
+																<Caravan size={14} />
+															)}
+															<div>
+																<div style={{ fontWeight: '600', fontSize: '14px' }}>
+																	{isVehicle ? vehicle?.name : trailer?.name}
+																</div>
+																<div
+																	style={{
+																		fontFamily: 'monospace',
+																		fontSize: '12px',
+																		color: 'var(--text-muted)',
+																	}}
+																>
+																	{isVehicle
+																		? vehicle?.licensePlate
+																		: trailer?.licensePlate}
+																</div>
+															</div>
+														</div>
+														<span
+															style={{
+																fontSize: '10px',
+																padding: '2px 6px',
+																background: isVehicle ? '#4d81b4' : '#8b5a2b',
+																color: 'white',
+																borderRadius: '4px',
+															}}
+														>
+															{isVehicle
+																? t('transport.vehicle')
+																: t('transport.trailer')}
+														</span>
 													</div>
-													<span
+												)}
+
+												{/* Mobile: Date/Time row */}
+												{isMobile && (
+													<div
 														style={{
-															color: 'var(--text-muted)',
-															fontFamily: 'monospace',
+															display: 'flex',
+															justifyContent: 'space-between',
+															padding: '8px',
+															background: 'var(--bg-secondary)',
+															borderRadius: '4px',
 															fontSize: '13px',
 														}}
 													>
-														{isVehicle
-															? vehicle?.licensePlate
-															: trailer?.licensePlate}
-													</span>
-													<span
+														<div>
+															{isMultiDay ? (
+																<>
+																	<div>
+																		{new Date(booking.startDate).toLocaleDateString(
+																			getCurrentLocale()
+																		)}
+																	</div>
+																	<div style={{ color: 'var(--text-muted)' }}>
+																		{t('common.to')}{' '}
+																		{new Date(booking.endDate).toLocaleDateString(
+																			getCurrentLocale()
+																		)}
+																	</div>
+																</>
+															) : (
+																new Date(booking.startDate).toLocaleDateString(
+																	getCurrentLocale(),
+																	{
+																		weekday: 'short',
+																		day: '2-digit',
+																		month: '2-digit',
+																	}
+																)
+															)}
+														</div>
+														<div
+															style={{
+																fontFamily: 'monospace',
+																fontWeight: '600',
+																color: 'var(--olive-dark)',
+															}}
+														>
+															{booking.startTime} - {booking.endTime}
+														</div>
+													</div>
+												)}
+
+												{/* Mobile: Booking info */}
+												{isMobile && (
+													<div style={{ fontSize: '13px' }}>
+														<strong>{t('transport.bookedBy')}:</strong> {bookerName}
+														{booking.purpose && (
+															<div
+																style={{
+																	color: 'var(--text-muted)',
+																	fontStyle: 'italic',
+																	marginTop: '4px',
+																}}
+															>
+																{booking.purpose}
+															</div>
+														)}
+													</div>
+												)}
+
+												{/* Mobile: Actions */}
+												{isMobile && (
+													<div
 														style={{
-															fontSize: '10px',
-															padding: '2px 6px',
-															background: isVehicle ? '#4d81b4' : '#8b5a2b',
-															color: 'white',
-															borderRadius: '4px',
-															width: 'fit-content',
+															display: 'flex',
+															gap: '8px',
+															justifyContent: 'flex-end',
 														}}
 													>
-														{isVehicle
-															? t('transport.vehicle')
-															: t('transport.trailer')}
-													</span>
-												</div>
+														<button
+															className="btn btn-small btn-secondary"
+															onClick={() => {
+																if (isVehicle && vehicleBooking) {
+																	openBookingModal(
+																		undefined,
+																		undefined,
+																		vehicleBooking
+																	);
+																} else if (trailerBooking) {
+																	openTrailerBookingModal(undefined, trailerBooking);
+																}
+															}}
+															style={{ padding: '8px 12px' }}
+															title={t('transport.editBooking')}
+														>
+															<Edit2 size={16} />
+														</button>
+														<button
+															className="btn btn-small btn-danger"
+															onClick={() => {
+																if (isVehicle) {
+																	deleteBooking(booking.id);
+																} else {
+																	deleteTrailerBooking(booking.id);
+																}
+															}}
+															style={{ padding: '8px 12px' }}
+															title={t('transport.deleteBooking')}
+														>
+															<Trash2 size={16} />
+														</button>
+													</div>
+												)}
 
-												{/* Booking Info */}
-												<div
-													style={{
-														display: 'flex',
-														flexDirection: 'column',
-														gap: '4px',
-													}}
-												>
+												{/* Desktop: Vehicle/Trailer Info */}
+												{!isMobile && (
+													<div
+														style={{
+															display: 'flex',
+															flexDirection: 'column',
+															gap: '4px',
+														}}
+													>
+														<div
+															style={{
+																display: 'flex',
+																alignItems: 'center',
+																gap: '6px',
+															}}
+														>
+															{isVehicle ? (
+																<>
+																	{vehicle?.isLogisticPlatoon && (
+																		<Shield size={16} color="var(--olive-dark)" />
+																	)}
+																	<Truck size={16} />
+																	<strong style={{ fontSize: '15px' }}>
+																		{vehicle?.name || 'Unknown'}
+																	</strong>
+																</>
+															) : (
+																<>
+																	<Caravan size={16} />
+																	<strong style={{ fontSize: '15px' }}>
+																		{trailer?.name || 'Unknown'}
+																	</strong>
+																</>
+															)}
+														</div>
+														<span
+															style={{
+																color: 'var(--text-muted)',
+																fontFamily: 'monospace',
+																fontSize: '13px',
+															}}
+														>
+															{isVehicle
+																? vehicle?.licensePlate
+																: trailer?.licensePlate}
+														</span>
+														<span
+															style={{
+																fontSize: '10px',
+																padding: '2px 6px',
+																background: isVehicle ? '#4d81b4' : '#8b5a2b',
+																color: 'white',
+																borderRadius: '4px',
+																width: 'fit-content',
+															}}
+														>
+															{isVehicle
+																? t('transport.vehicle')
+																: t('transport.trailer')}
+														</span>
+													</div>
+												)}
+
+												{/* Desktop: Booking Info */}
+												{!isMobile && (
+													<div
+														style={{
+															display: 'flex',
+															flexDirection: 'column',
+															gap: '4px',
+														}}
+													>
+														<div
+															style={{
+																fontSize: '14px',
+																color: 'var(--text-secondary)',
+															}}
+														>
+															<strong>{t('transport.bookedBy')}:</strong>{' '}
+															{bookerName}
+														</div>
+														{booking.purpose && (
+															<div
+																style={{
+																	fontSize: '13px',
+																	color: 'var(--text-muted)',
+																	fontStyle: 'italic',
+																}}
+															>
+																{booking.purpose}
+															</div>
+														)}
+													</div>
+												)}
+
+												{/* Desktop: Date */}
+												{!isMobile && (
+													<div
+														style={{
+															display: 'flex',
+															flexDirection: 'column',
+															gap: '2px',
+														}}
+													>
+														<div style={{ fontSize: '14px', fontWeight: '500' }}>
+															{isMultiDay ? (
+																<>
+																	<div>
+																		{new Date(booking.startDate).toLocaleDateString(
+																			getCurrentLocale()
+																		)}
+																	</div>
+																	<div style={{ color: 'var(--text-muted)' }}>
+																		{t('common.to')}{' '}
+																		{new Date(booking.endDate).toLocaleDateString(
+																			getCurrentLocale()
+																		)}
+																	</div>
+																</>
+															) : (
+																new Date(booking.startDate).toLocaleDateString(
+																	getCurrentLocale(),
+																	{
+																		weekday: 'short',
+																		day: '2-digit',
+																		month: '2-digit',
+																		year: 'numeric',
+																	}
+																)
+															)}
+														</div>
+													</div>
+												)}
+
+												{/* Desktop: Time */}
+												{!isMobile && (
 													<div
 														style={{
 															fontSize: '14px',
-															color: 'var(--text-secondary)',
+															fontFamily: 'monospace',
+															fontWeight: '500',
+															color: 'var(--olive-dark)',
 														}}
 													>
-														<strong>{t('transport.bookedBy')}:</strong> {bookerName}
+														{booking.startTime} - {booking.endTime}
 													</div>
-													{booking.purpose && (
-														<div
-															style={{
-																fontSize: '13px',
-																color: 'var(--text-muted)',
-																fontStyle: 'italic',
-															}}
-														>
-															{booking.purpose}
-														</div>
-													)}
-												</div>
+												)}
 
-												{/* Date */}
-												<div
-													style={{
-														display: 'flex',
-														flexDirection: 'column',
-														gap: '2px',
-													}}
-												>
-													<div style={{ fontSize: '14px', fontWeight: '500' }}>
-														{isMultiDay ? (
-															<>
-																<div>
-																	{new Date(booking.startDate).toLocaleDateString(
-																		getCurrentLocale()
-																	)}
-																</div>
-																<div style={{ color: 'var(--text-muted)' }}>
-																	{t('common.to')}{' '}
-																	{new Date(booking.endDate).toLocaleDateString(
-																		getCurrentLocale()
-																	)}
-																</div>
-															</>
-														) : (
-															new Date(booking.startDate).toLocaleDateString(
-																getCurrentLocale(),
-																{
-																	weekday: 'short',
-																	day: '2-digit',
-																	month: '2-digit',
-																	year: 'numeric',
+												{/* Desktop: Actions */}
+												{!isMobile && (
+													<div
+														style={{
+															display: 'flex',
+															gap: '8px',
+															justifyContent: 'flex-end',
+														}}
+													>
+														<button
+															className="btn btn-small btn-secondary"
+															onClick={() => {
+																if (isVehicle && vehicleBooking) {
+																	openBookingModal(
+																		undefined,
+																		undefined,
+																		vehicleBooking
+																	);
+																} else if (trailerBooking) {
+																	openTrailerBookingModal(undefined, trailerBooking);
 																}
-															)
-														)}
+															}}
+															style={{ padding: '8px 12px' }}
+															title={t('transport.editBooking')}
+														>
+															<Edit2 size={16} />
+														</button>
+														<button
+															className="btn btn-small btn-danger"
+															onClick={() => {
+																if (isVehicle) {
+																	deleteBooking(booking.id);
+																} else {
+																	deleteTrailerBooking(booking.id);
+																}
+															}}
+															style={{ padding: '8px 12px' }}
+															title={t('transport.deleteBooking')}
+														>
+															<Trash2 size={16} />
+														</button>
 													</div>
-												</div>
-
-												{/* Time */}
-												<div
-													style={{
-														fontSize: '14px',
-														fontFamily: 'monospace',
-														fontWeight: '500',
-														color: 'var(--olive-dark)',
-													}}
-												>
-													{booking.startTime} - {booking.endTime}
-												</div>
-
-												{/* Actions */}
-												<div
-													style={{
-														display: 'flex',
-														gap: '8px',
-														justifyContent: 'flex-end',
-													}}
-												>
-													<button
-														className="btn btn-small btn-secondary"
-														onClick={() => {
-															if (isVehicle && vehicleBooking) {
-																openBookingModal(
-																	undefined,
-																	undefined,
-																	vehicleBooking
-																);
-															} else if (trailerBooking) {
-																openTrailerBookingModal(undefined, trailerBooking);
-															}
-														}}
-														style={{ padding: '8px 12px' }}
-														title={t('transport.editBooking')}
-													>
-														<Edit2 size={16} />
-													</button>
-													<button
-														className="btn btn-small btn-danger"
-														onClick={() => {
-															if (isVehicle) {
-																deleteBooking(booking.id);
-															} else {
-																deleteTrailerBooking(booking.id);
-															}
-														}}
-														style={{ padding: '8px 12px' }}
-														title={t('transport.deleteBooking')}
-													>
-														<Trash2 size={16} />
-													</button>
-												</div>
+												)}
 											</div>
 										);
 									})}
@@ -6358,7 +7309,7 @@ export default function TransportCentral() {
 							<div
 								style={{
 									display: 'grid',
-									gridTemplateColumns: '1fr 1fr',
+									gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 									gap: '16px',
 								}}
 							>
@@ -6641,7 +7592,7 @@ export default function TransportCentral() {
 							<div
 								style={{
 									display: 'grid',
-									gridTemplateColumns: '1fr 1fr',
+									gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 									gap: '16px',
 								}}
 							>
@@ -6685,7 +7636,7 @@ export default function TransportCentral() {
 							<div
 								style={{
 									display: 'grid',
-									gridTemplateColumns: '1fr 1fr',
+									gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 									gap: '16px',
 								}}
 							>
@@ -6874,7 +7825,7 @@ export default function TransportCentral() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: '1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 								gap: '16px',
 							}}
 						>
@@ -6913,7 +7864,7 @@ export default function TransportCentral() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: '1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 								gap: '16px',
 							}}
 						>

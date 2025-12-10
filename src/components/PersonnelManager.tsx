@@ -10,7 +10,23 @@ import {
 	Printer,
 	ChevronUp,
 	ChevronDown,
+	Filter,
 } from 'lucide-react';
+
+// Hook for responsive design
+function useMediaQuery(query: string): boolean {
+	const [matches, setMatches] = useState(false);
+	useEffect(() => {
+		const media = window.matchMedia(query);
+		if (media.matches !== matches) {
+			setMatches(media.matches);
+		}
+		const listener = () => setMatches(media.matches);
+		media.addEventListener('change', listener);
+		return () => media.removeEventListener('change', listener);
+	}, [matches, query]);
+	return matches;
+}
 import { format } from 'date-fns';
 
 interface Personnel {
@@ -91,6 +107,8 @@ export default function PersonnelManager() {
 	const [updatingReadiness, setUpdatingReadiness] = useState(false);
 	const [sortColumn, setSortColumn] = useState<SortColumn>('rank');
 	const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+	const [showFilters, setShowFilters] = useState(false);
+	const isMobile = useMediaQuery('(max-width: 768px)');
 
 	const [formData, setFormData] = useState<Partial<Personnel>>({
 		firstName: '',
@@ -707,60 +725,192 @@ export default function PersonnelManager() {
 				<p>{t('personnel.subtitle')}</p>
 			</div>
 
-			<div className="flex flex-between items-center mb-3">
-				<div className="flex items-center gap-3">
-					<select
-						value={filter}
-						onChange={e => setFilter(e.target.value)}
-						className="form-select"
-						style={{ width: '180px' }}
-					>
-						<option value="all">
-							{t('common.all')} {t('personnel.roster')}
-						</option>
-						<option value="present">{t('personnel.present')}</option>
-						<option value="absent">{t('personnel.absent')}</option>
-						<option value="available">{t('common.available')}</option>
-						<option value="busy">{t('personnel.busy')}</option>
-						<option value="medical">{t('personnel.restrictions.medical')}</option>
-						<option value="weapon_restriction">
-							{t('personnel.restrictions.noWeapon')}
-						</option>
-					</select>
-					<span
-						style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}
-					>
-						{t('common.showing')} {filteredPersonnel.length} {t('common.of')}{' '}
-						{personnel.length}
-					</span>
-				</div>
-				<div className="flex items-center gap-2">
-					<button
-						className="btn btn-secondary"
-						onClick={handlePrint}
-						title={t('personnel.printRoster')}
-					>
-						<Printer size={16} />
-						{t('common.print')}
-					</button>
-					<button
-						className="btn btn-secondary"
-						onClick={updateAllReadiness}
-						disabled={updatingReadiness}
-						title={t('personnel.syncReadiness')}
-					>
-						<RefreshCw size={16} className={updatingReadiness ? 'spinning' : ''} />
-						{t('personnel.syncReadiness')}
-					</button>
+			{/* Mobile Controls */}
+			{isMobile ? (
+				<div style={{ marginBottom: '16px' }}>
+					{/* Top row: Add button */}
 					<button
 						className="btn btn-primary"
 						onClick={() => setIsAddingPersonnel(true)}
+						style={{ width: '100%', justifyContent: 'center', marginBottom: '8px' }}
 					>
 						<Plus size={16} />
 						{t('personnel.addPerson')}
 					</button>
+
+					{/* Second row: Filter toggle and actions */}
+					<div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+						<button
+							className={`btn ${showFilters ? 'btn-warning' : 'btn-secondary'}`}
+							onClick={() => setShowFilters(!showFilters)}
+							style={{ flex: 1, justifyContent: 'center' }}
+						>
+							<Filter size={16} />
+							{t('common.filters')}
+						</button>
+						<button
+							className="btn btn-secondary"
+							onClick={handlePrint}
+							style={{ flex: 1, justifyContent: 'center' }}
+						>
+							<Printer size={16} />
+							{t('common.print')}
+						</button>
+						<button
+							className="btn btn-secondary"
+							onClick={updateAllReadiness}
+							disabled={updatingReadiness}
+							style={{ flex: 1, justifyContent: 'center' }}
+						>
+							<RefreshCw size={16} className={updatingReadiness ? 'spinning' : ''} />
+						</button>
+					</div>
+
+					{/* Collapsible filter section */}
+					{showFilters && (
+						<div
+							style={{
+								padding: '12px',
+								backgroundColor: '#f9fafb',
+								borderRadius: '8px',
+								border: '1px solid #e5e7eb',
+								marginBottom: '8px',
+							}}
+						>
+							<select
+								value={filter}
+								onChange={e => setFilter(e.target.value)}
+								className="form-select"
+								style={{ width: '100%', marginBottom: '8px' }}
+							>
+								<option value="all">
+									{t('common.all')} {t('personnel.roster')}
+								</option>
+								<option value="present">{t('personnel.present')}</option>
+								<option value="absent">{t('personnel.absent')}</option>
+								<option value="available">{t('common.available')}</option>
+								<option value="busy">{t('personnel.busy')}</option>
+								<option value="medical">
+									{t('personnel.restrictions.medical')}
+								</option>
+								<option value="weapon_restriction">
+									{t('personnel.restrictions.noWeapon')}
+								</option>
+							</select>
+							<div
+								style={{
+									fontSize: '13px',
+									color: 'var(--text-dark)',
+									textAlign: 'center',
+								}}
+							>
+								{t('common.showing')} {filteredPersonnel.length} {t('common.of')}{' '}
+								{personnel.length}
+							</div>
+						</div>
+					)}
+
+					{/* Summary stats */}
+					<div
+						style={{
+							display: 'grid',
+							gridTemplateColumns: 'repeat(3, 1fr)',
+							gap: '4px',
+							fontSize: '11px',
+							textAlign: 'center',
+						}}
+					>
+						<div
+							style={{
+								padding: '6px',
+								backgroundColor: '#dcfce7',
+								borderRadius: '4px',
+							}}
+						>
+							<strong>{sortedPersonnel.filter(p => p.presence).length}</strong>{' '}
+							{t('personnel.presentLabel')}
+						</div>
+						<div
+							style={{
+								padding: '6px',
+								backgroundColor: '#fef3c7',
+								borderRadius: '4px',
+							}}
+						>
+							<strong>
+								{sortedPersonnel.filter(p => p.readiness === 'AVAILABLE').length}
+							</strong>{' '}
+							{t('personnel.availableLabel')}
+						</div>
+						<div
+							style={{
+								padding: '6px',
+								backgroundColor: '#fee2e2',
+								borderRadius: '4px',
+							}}
+						>
+							<strong>{sortedPersonnel.filter(p => !p.presence).length}</strong>{' '}
+							{t('personnel.absentLabel')}
+						</div>
+					</div>
 				</div>
-			</div>
+			) : (
+				/* Desktop Controls */
+				<div className="flex flex-between items-center mb-3">
+					<div className="flex items-center gap-3">
+						<select
+							value={filter}
+							onChange={e => setFilter(e.target.value)}
+							className="form-select"
+							style={{ width: '180px' }}
+						>
+							<option value="all">
+								{t('common.all')} {t('personnel.roster')}
+							</option>
+							<option value="present">{t('personnel.present')}</option>
+							<option value="absent">{t('personnel.absent')}</option>
+							<option value="available">{t('common.available')}</option>
+							<option value="busy">{t('personnel.busy')}</option>
+							<option value="medical">{t('personnel.restrictions.medical')}</option>
+							<option value="weapon_restriction">
+								{t('personnel.restrictions.noWeapon')}
+							</option>
+						</select>
+						<span
+							style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}
+						>
+							{t('common.showing')} {filteredPersonnel.length} {t('common.of')}{' '}
+							{personnel.length}
+						</span>
+					</div>
+					<div className="flex items-center gap-2">
+						<button
+							className="btn btn-secondary"
+							onClick={handlePrint}
+							title={t('personnel.printRoster')}
+						>
+							<Printer size={16} />
+							{t('common.print')}
+						</button>
+						<button
+							className="btn btn-secondary"
+							onClick={updateAllReadiness}
+							disabled={updatingReadiness}
+							title={t('personnel.syncReadiness')}
+						>
+							<RefreshCw size={16} className={updatingReadiness ? 'spinning' : ''} />
+							{t('personnel.syncReadiness')}
+						</button>
+						<button
+							className="btn btn-primary"
+							onClick={() => setIsAddingPersonnel(true)}
+						>
+							<Plus size={16} />
+							{t('personnel.addPerson')}
+						</button>
+					</div>
+				</div>
+			)}
 
 			{isAddingPersonnel && (
 				<div className="card">
@@ -775,7 +925,7 @@ export default function PersonnelManager() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: '1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
 								gap: '16px',
 							}}
 						>
@@ -952,143 +1102,85 @@ export default function PersonnelManager() {
 				<div className="card-header">
 					<h2 className="card-title">{t('personnel.roster')}</h2>
 				</div>
-				<table className="table">
-					<thead>
-						<tr>
-							<th
-								onClick={() => handleSort('name')}
-								style={{ cursor: 'pointer', userSelect: 'none' }}
-							>
-								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('common.name')} <SortIcon column="name" />
-								</div>
-							</th>
-							<th
-								onClick={() => handleSort('rank')}
-								style={{ cursor: 'pointer', userSelect: 'none' }}
-							>
-								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('personnel.rank')} <SortIcon column="rank" />
-								</div>
-							</th>
-							<th
-								onClick={() => handleSort('function')}
-								style={{ cursor: 'pointer', userSelect: 'none' }}
-							>
-								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('personnel.function')} <SortIcon column="function" />
-								</div>
-							</th>
-							<th
-								onClick={() => handleSort('licenses')}
-								style={{ cursor: 'pointer', userSelect: 'none' }}
-							>
-								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('personnel.licenses')} <SortIcon column="licenses" />
-								</div>
-							</th>
-							<th
-								onClick={() => handleSort('squad')}
-								style={{ cursor: 'pointer', userSelect: 'none' }}
-							>
-								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('organigram.squad')} <SortIcon column="squad" />
-								</div>
-							</th>
-							<th
-								onClick={() => handleSort('status')}
-								style={{ cursor: 'pointer', userSelect: 'none' }}
-							>
-								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('common.status')} <SortIcon column="status" />
-								</div>
-							</th>
-							<th
-								onClick={() => handleSort('readiness')}
-								style={{ cursor: 'pointer', userSelect: 'none' }}
-							>
-								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('personnel.readiness')} <SortIcon column="readiness" />
-								</div>
-							</th>
-							<th
-								onClick={() => handleSort('restrictions')}
-								style={{ cursor: 'pointer', userSelect: 'none' }}
-							>
-								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('personnel.restrictions.title')}{' '}
-									<SortIcon column="restrictions" />
-								</div>
-							</th>
-							<th>{t('common.actions')}</th>
-						</tr>
-					</thead>
-					<tbody>
+
+				{/* Mobile card view */}
+				{isMobile ? (
+					<div
+						style={{
+							display: 'flex',
+							flexDirection: 'column',
+							gap: '12px',
+							padding: '12px',
+						}}
+					>
 						{sortedPersonnel.map(person => {
 							const squadInfo = getSquadLabel(squadAssignments[person.id]);
 							return (
-								<tr key={person.id}>
-									<td>
-										<strong>
-											{person.lastName}, {person.firstName}
-										</strong>
-										{person.notes && (
-											<div
-												style={{
-													fontSize: '12px',
-													color: 'var(--drab-medium)',
-													marginTop: '2px',
-												}}
-											>
-												{person.notes}
+								<div
+									key={person.id}
+									style={{
+										background: 'var(--cream)',
+										border: '1px solid var(--drab-light)',
+										borderRadius: '8px',
+										padding: '12px',
+									}}
+								>
+									{/* Header row: Name and actions */}
+									<div
+										style={{
+											display: 'flex',
+											justifyContent: 'space-between',
+											alignItems: 'flex-start',
+											marginBottom: '8px',
+										}}
+									>
+										<div>
+											<strong style={{ fontSize: '16px' }}>
+												{person.lastName}, {person.firstName}
+											</strong>
+											<div style={{ fontSize: '13px', color: 'var(--drab-medium)' }}>
+												{RANKS[person.rank]} • {FUNCTIONS[person.function]}
 											</div>
-										)}
-									</td>
-									<td>{RANKS[person.rank]}</td>
-									<td>{FUNCTIONS[person.function]}</td>
-									<td>
-										{person.licenses.map(license => (
-											<span
-												key={license}
-												style={{
-													display: 'inline-block',
-													background: 'var(--olive-light)',
-													color: 'white',
-													padding: '2px 6px',
-													borderRadius: '4px',
-													fontSize: '10px',
-													marginRight: '4px',
-													marginBottom: '2px',
-												}}
-											>
-												{LICENSES[license]}
-											</span>
-										))}
-									</td>
-									<td>
-										{squadInfo ? (
+											{person.notes && (
+												<div
+													style={{
+														fontSize: '12px',
+														color: 'var(--drab-medium)',
+														marginTop: '4px',
+														fontStyle: 'italic',
+													}}
+												>
+													{person.notes}
+												</div>
+											)}
+										</div>
+										<div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
 											<button
-												className="squad-link-btn"
-												onClick={() => navigate('/organigram')}
-												title={t('organigram.goToOrganigram')}
+												className="btn btn-small btn-secondary"
+												onClick={() => handleEdit(person)}
+												style={{ padding: '6px 8px' }}
 											>
-												<Users size={12} />
-												<span>{squadInfo.name}</span>
-												{squadInfo.role && <small>({squadInfo.role})</small>}
+												<Edit2 size={14} />
 											</button>
-										) : (
-											<span
-												style={{
-													fontSize: '12px',
-													color: 'var(--text-dark)',
-													opacity: 0.5,
-												}}
+											<button
+												className="btn btn-small btn-danger"
+												onClick={() => handleDelete(person.id)}
+												style={{ padding: '6px 8px' }}
 											>
-												{t('personnel.unassigned')}
-											</span>
-										)}
-									</td>
-									<td>
+												<Trash2 size={14} />
+											</button>
+										</div>
+									</div>
+
+									{/* Status row */}
+									<div
+										style={{
+											display: 'flex',
+											gap: '8px',
+											marginBottom: '8px',
+											flexWrap: 'wrap',
+										}}
+									>
 										<button
 											className={`status ${
 												person.presence ? 'status-present' : 'status-absent'
@@ -1098,8 +1190,6 @@ export default function PersonnelManager() {
 										>
 											{person.presence ? t('common.present') : t('common.absent')}
 										</button>
-									</td>
-									<td>
 										<button
 											className={`status ${
 												person.readiness === 'AVAILABLE'
@@ -1118,26 +1208,217 @@ export default function PersonnelManager() {
 												? t('personnel.available')
 												: t('personnel.busy')}
 										</button>
-									</td>
-									<td>
-										<div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-											{person.weaponRestriction && (
-												<span
-													className="status status-repair"
-													style={{ fontSize: '10px' }}
+										{person.weaponRestriction && (
+											<span
+												className="status status-repair"
+												style={{ fontSize: '10px' }}
+											>
+												{t('personnel.restrictions.weapon')}
+											</span>
+										)}
+										{person.medicalExemption && (
+											<span
+												className="status status-repair"
+												style={{ fontSize: '10px' }}
+											>
+												{t('personnel.restrictions.medical')}
+											</span>
+										)}
+									</div>
+
+									{/* Info row: Licenses and Squad */}
+									<div
+										style={{
+											display: 'flex',
+											flexDirection: 'column',
+											gap: '6px',
+											fontSize: '12px',
+										}}
+									>
+										{person.licenses.length > 0 && (
+											<div
+												style={{
+													display: 'flex',
+													alignItems: 'center',
+													gap: '4px',
+													flexWrap: 'wrap',
+												}}
+											>
+												<span style={{ color: 'var(--drab-medium)' }}>
+													{t('personnel.licenses')}:
+												</span>
+												{person.licenses.map(license => (
+													<span
+														key={license}
+														style={{
+															display: 'inline-block',
+															background: 'var(--olive-light)',
+															color: 'white',
+															padding: '2px 6px',
+															borderRadius: '4px',
+															fontSize: '10px',
+														}}
+													>
+														{LICENSES[license]}
+													</span>
+												))}
+											</div>
+										)}
+										<div
+											style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
+										>
+											<span style={{ color: 'var(--drab-medium)' }}>
+												{t('organigram.squad')}:
+											</span>
+											{squadInfo ? (
+												<button
+													className="squad-link-btn"
+													onClick={() => navigate('/organigram')}
+													title={t('organigram.goToOrganigram')}
+													style={{ fontSize: '12px' }}
 												>
-													{t('personnel.restrictions.weapon')}
+													<Users size={12} />
+													<span>{squadInfo.name}</span>
+													{squadInfo.role && <small>({squadInfo.role})</small>}
+												</button>
+											) : (
+												<span style={{ color: 'var(--text-dark)', opacity: 0.5 }}>
+													{t('personnel.unassigned')}
 												</span>
 											)}
-											{person.medicalExemption && (
-												<span
-													className="status status-repair"
-													style={{ fontSize: '10px' }}
+										</div>
+									</div>
+								</div>
+							);
+						})}
+					</div>
+				) : (
+					/* Desktop table view */
+					<table className="table">
+						<thead>
+							<tr>
+								<th
+									onClick={() => handleSort('name')}
+									style={{ cursor: 'pointer', userSelect: 'none' }}
+								>
+									<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+										{t('common.name')} <SortIcon column="name" />
+									</div>
+								</th>
+								<th
+									onClick={() => handleSort('rank')}
+									style={{ cursor: 'pointer', userSelect: 'none' }}
+								>
+									<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+										{t('personnel.rank')} <SortIcon column="rank" />
+									</div>
+								</th>
+								<th
+									onClick={() => handleSort('function')}
+									style={{ cursor: 'pointer', userSelect: 'none' }}
+								>
+									<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+										{t('personnel.function')} <SortIcon column="function" />
+									</div>
+								</th>
+								<th
+									onClick={() => handleSort('licenses')}
+									style={{ cursor: 'pointer', userSelect: 'none' }}
+								>
+									<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+										{t('personnel.licenses')} <SortIcon column="licenses" />
+									</div>
+								</th>
+								<th
+									onClick={() => handleSort('squad')}
+									style={{ cursor: 'pointer', userSelect: 'none' }}
+								>
+									<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+										{t('organigram.squad')} <SortIcon column="squad" />
+									</div>
+								</th>
+								<th
+									onClick={() => handleSort('status')}
+									style={{ cursor: 'pointer', userSelect: 'none' }}
+								>
+									<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+										{t('common.status')} <SortIcon column="status" />
+									</div>
+								</th>
+								<th
+									onClick={() => handleSort('readiness')}
+									style={{ cursor: 'pointer', userSelect: 'none' }}
+								>
+									<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+										{t('personnel.readiness')} <SortIcon column="readiness" />
+									</div>
+								</th>
+								<th
+									onClick={() => handleSort('restrictions')}
+									style={{ cursor: 'pointer', userSelect: 'none' }}
+								>
+									<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+										{t('personnel.restrictions.title')}{' '}
+										<SortIcon column="restrictions" />
+									</div>
+								</th>
+								<th>{t('common.actions')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{sortedPersonnel.map(person => {
+								const squadInfo = getSquadLabel(squadAssignments[person.id]);
+								return (
+									<tr key={person.id}>
+										<td>
+											<strong>
+												{person.lastName}, {person.firstName}
+											</strong>
+											{person.notes && (
+												<div
+													style={{
+														fontSize: '12px',
+														color: 'var(--drab-medium)',
+														marginTop: '2px',
+													}}
 												>
-													{t('personnel.restrictions.medical')}
-												</span>
+													{person.notes}
+												</div>
 											)}
-											{!person.weaponRestriction && !person.medicalExemption && (
+										</td>
+										<td>{RANKS[person.rank]}</td>
+										<td>{FUNCTIONS[person.function]}</td>
+										<td>
+											{person.licenses.map(license => (
+												<span
+													key={license}
+													style={{
+														display: 'inline-block',
+														background: 'var(--olive-light)',
+														color: 'white',
+														padding: '2px 6px',
+														borderRadius: '4px',
+														fontSize: '10px',
+														marginRight: '4px',
+														marginBottom: '2px',
+													}}
+												>
+													{LICENSES[license]}
+												</span>
+											))}
+										</td>
+										<td>
+											{squadInfo ? (
+												<button
+													className="squad-link-btn"
+													onClick={() => navigate('/organigram')}
+													title={t('organigram.goToOrganigram')}
+												>
+													<Users size={12} />
+													<span>{squadInfo.name}</span>
+													{squadInfo.role && <small>({squadInfo.role})</small>}
+												</button>
+											) : (
 												<span
 													style={{
 														fontSize: '12px',
@@ -1145,32 +1426,94 @@ export default function PersonnelManager() {
 														opacity: 0.5,
 													}}
 												>
-													{t('common.none')}
+													{t('personnel.unassigned')}
 												</span>
 											)}
-										</div>
-									</td>
-									<td>
-										<div style={{ display: 'flex', gap: '8px' }}>
+										</td>
+										<td>
 											<button
-												className="btn btn-small btn-secondary"
-												onClick={() => handleEdit(person)}
+												className={`status ${
+													person.presence ? 'status-present' : 'status-absent'
+												}`}
+												onClick={() => togglePresence(person.id, !person.presence)}
+												style={{ border: 'none', cursor: 'pointer' }}
 											>
-												<Edit2 size={12} />
+												{person.presence ? t('common.present') : t('common.absent')}
 											</button>
+										</td>
+										<td>
 											<button
-												className="btn btn-small btn-danger"
-												onClick={() => handleDelete(person.id)}
+												className={`status ${
+													person.readiness === 'AVAILABLE'
+														? 'status-available'
+														: 'status-busy'
+												}`}
+												onClick={() =>
+													toggleReadiness(
+														person.id,
+														person.readiness === 'AVAILABLE' ? 'BUSY' : 'AVAILABLE'
+													)
+												}
+												style={{ border: 'none', cursor: 'pointer' }}
 											>
-												<Trash2 size={12} />
+												{person.readiness === 'AVAILABLE'
+													? t('personnel.available')
+													: t('personnel.busy')}
 											</button>
-										</div>
-									</td>
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
+										</td>
+										<td>
+											<div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+												{person.weaponRestriction && (
+													<span
+														className="status status-repair"
+														style={{ fontSize: '10px' }}
+													>
+														{t('personnel.restrictions.weapon')}
+													</span>
+												)}
+												{person.medicalExemption && (
+													<span
+														className="status status-repair"
+														style={{ fontSize: '10px' }}
+													>
+														{t('personnel.restrictions.medical')}
+													</span>
+												)}
+												{!person.weaponRestriction && !person.medicalExemption && (
+													<span
+														style={{
+															fontSize: '12px',
+															color: 'var(--text-dark)',
+															opacity: 0.5,
+														}}
+													>
+														{t('common.none')}
+													</span>
+												)}
+											</div>
+										</td>
+										<td>
+											<div style={{ display: 'flex', gap: '8px' }}>
+												<button
+													className="btn btn-small btn-secondary"
+													onClick={() => handleEdit(person)}
+												>
+													<Edit2 size={12} />
+												</button>
+												<button
+													className="btn btn-small btn-danger"
+													onClick={() => handleDelete(person.id)}
+												>
+													<Trash2 size={12} />
+												</button>
+											</div>
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
+				)}
 			</div>
 		</div>
 	);

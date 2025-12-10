@@ -52,11 +52,11 @@ interface ConvoyItinerary {
 	pen: { lat: number; lng: number; name: string };
 	pec: { lat: number; lng: number; name: string };
 	paths: ConvoyPath[];
-	phaseLines: PhaseLine[];
-	rallyPoints: RallyPoint[];
-	avoidAreas: AvoidArea[];
+	phaseLines?: PhaseLine[];
+	rallyPoints?: RallyPoint[];
+	avoidAreas?: AvoidArea[];
 	totalDistance: number;
-	createdAt: Date | string;
+	createdAt?: Date | string;
 }
 
 interface Props {
@@ -130,7 +130,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 		});
 
 		// Draw phase lines - single straight line cutting across all paths
-		convoy.phaseLines.forEach(phaseLine => {
+		(convoy.phaseLines || []).forEach(phaseLine => {
 			if (phaseLine.coordinates.length >= 2) {
 				// Draw a single straight line from first to last coordinate
 				const startCoord = phaseLine.coordinates[0];
@@ -556,10 +556,10 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
               
               <div class="info-box" style="flex: 1;">
                 <h3>${t('map.convoyViewer.phaseLines')} (${
-			convoy.phaseLines.length
+			(convoy.phaseLines || []).length
 		})</h3>
                 <div style="font-size: 8px;">
-                  ${convoy.phaseLines
+                  ${(convoy.phaseLines || [])
 										.map(
 											pl => `
                     <div style="margin-bottom: 2px;">
@@ -968,7 +968,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 								}}
 							>
 								<Radio size={16} /> {t('map.convoyViewer.phaseLines')} (
-								{convoy.phaseLines.length})
+								{(convoy.phaseLines || []).length})
 							</h3>
 							<div
 								style={{
@@ -980,14 +980,14 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 									overflow: 'auto',
 								}}
 							>
-								{convoy.phaseLines.map((pl, idx) => (
+								{(convoy.phaseLines || []).map((pl, idx) => (
 									<div
 										key={idx}
 										style={{
 											fontSize: '12px',
 											padding: '4px 0',
 											borderBottom:
-												idx < convoy.phaseLines.length - 1
+												idx < (convoy.phaseLines || []).length - 1
 													? '1px solid #f1f5f9'
 													: 'none',
 										}}

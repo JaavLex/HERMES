@@ -961,102 +961,122 @@ export default function RouteViewerModal({
 							<button
 								className="btn btn-secondary"
 								onClick={() => {
-									// Create a new window for printing
+									if (!route) return;
+
+									// Open popup window like ConvoyViewerModal
 									const printWindow = window.open(
 										'',
 										'_blank',
-										'width=800,height=600'
+										'width=1200,height=800'
 									);
-									if (printWindow && route) {
-										const coordinates = route.geometry?.coordinates || [];
-										const distance =
-											coordinates.length > 1
-												? coordinates.reduce((acc, coord, i) => {
-														if (i === 0) return 0;
-														const prev = coordinates[i - 1];
-														const curr = coord;
-														const latDiff = curr[1] - prev[1];
-														const lngDiff = curr[0] - prev[0];
-														return (
-															acc +
-															Math.sqrt(latDiff * latDiff + lngDiff * lngDiff) * 111
-														);
-												  }, 0)
-												: 0;
+									if (!printWindow) return;
 
-										// Select only key waypoints - start, end, and evenly spaced intermediate points
-										const maxWaypoints = 15; // Maximum total waypoints including start/end
-										const allWaypoints = coordinates.map((coord, index) => ({
-											lat: coord[1],
-											lng: coord[0],
-											originalIndex: index,
-											distance:
-												index === 0
-													? 0
-													: distance * (index / (coordinates.length - 1)),
-										}));
+									const coordinates = route.geometry?.coordinates || [];
+									const distance =
+										coordinates.length > 1
+											? coordinates.reduce((acc, coord, i) => {
+													if (i === 0) return 0;
+													const prev = coordinates[i - 1];
+													const curr = coord;
+													const latDiff = curr[1] - prev[1];
+													const lngDiff = curr[0] - prev[0];
+													return (
+														acc +
+														Math.sqrt(latDiff * latDiff + lngDiff * lngDiff) * 111
+													);
+											  }, 0)
+											: 0;
 
-										let selectedWaypoints = [];
-										if (allWaypoints.length <= maxWaypoints) {
-											selectedWaypoints = allWaypoints;
-										} else {
-											// Always include start and end
-											selectedWaypoints = [allWaypoints[0]];
+									// Select only key waypoints - start, end, and evenly spaced intermediate points
+									const maxWaypoints = 15; // Maximum total waypoints including start/end
+									const allWaypoints = coordinates.map((coord, index) => ({
+										lat: coord[1],
+										lng: coord[0],
+										originalIndex: index,
+										distance:
+											index === 0
+												? 0
+												: distance * (index / (coordinates.length - 1)),
+									}));
 
-											// Add evenly spaced intermediate points
-											const intermediateCount = maxWaypoints - 2; // Subtract start and end
-											const step = Math.floor(
-												(allWaypoints.length - 2) / intermediateCount
-											);
+									let selectedWaypoints = [];
+									if (allWaypoints.length <= maxWaypoints) {
+										selectedWaypoints = allWaypoints;
+									} else {
+										// Always include start and end
+										selectedWaypoints = [allWaypoints[0]];
 
-											for (let i = 1; i < intermediateCount + 1; i++) {
-												const index = Math.min(i * step, allWaypoints.length - 2);
-												if (index > 0 && index < allWaypoints.length - 1) {
-													selectedWaypoints.push(allWaypoints[index]);
-												}
+										// Add evenly spaced intermediate points
+										const intermediateCount = maxWaypoints - 2; // Subtract start and end
+										const step = Math.floor(
+											(allWaypoints.length - 2) / intermediateCount
+										);
+
+										for (let i = 1; i < intermediateCount + 1; i++) {
+											const index = Math.min(i * step, allWaypoints.length - 2);
+											if (index > 0 && index < allWaypoints.length - 1) {
+												selectedWaypoints.push(allWaypoints[index]);
 											}
-
-											// Always include end
-											selectedWaypoints.push(allWaypoints[allWaypoints.length - 1]);
 										}
 
-										// Add instruction labels
-										const waypoints = selectedWaypoints.map((wp, index) => ({
-											...wp,
-											instruction:
-												index === 0
-													? 'START'
-													: index === selectedWaypoints.length - 1
-													? 'END'
-													: `Checkpoint ${index}`,
-										}));
+										// Always include end
+										selectedWaypoints.push(allWaypoints[allWaypoints.length - 1]);
+									}
 
-										// Get route display name (clean title based on route type)
-										const getDisplayName = (
-											routeName: string,
-											routeType: string
-										) => {
-											if (routeType === 'WAITING_LOOP') {
-												return 'WAITING LOOP';
-											}
+									// Add instruction labels
+									const waypoints = selectedWaypoints.map((wp, index) => ({
+										...wp,
+										instruction:
+											index === 0
+												? 'START'
+												: index === selectedWaypoints.length - 1
+												? 'END'
+												: `Checkpoint ${index}`,
+									}));
 
-											// For PRIMARY and DECOY routes, show clean "From to To" format
-											if (route.fromPoint && route.toPoint) {
-												return `${route.fromPoint.name} to ${route.toPoint.name}`;
-											}
+									// Get route display name (clean title based on route type)
+									const getDisplayName = (routeName: string, routeType: string) => {
+										if (routeType === 'WAITING_LOOP') {
+											return 'WAITING LOOP';
+										}
 
-											// Fallback: clean up the route name
-											return routeName
-												.replace(
-													/ - (Primary Route|Decoy Route|Waiting Loop).*$/i,
-													''
-												)
-												.replace(/(Primary|Decoy|Waiting Loop) Route/i, 'Route')
-												.replace(/^(Primary|Decoy|Waiting Loop)\s+/i, '')
-												.trim();
-										};
+										// For PRIMARY and DECOY routes, show clean "From to To" format
+										if (route.fromPoint && route.toPoint) {
+											return `${route.fromPoint.name} to ${route.toPoint.name}`;
+										}
 
-										const printContent = `
+										// Fallback: clean up the route name
+										return routeName
+											.replace(/ - (Primary Route|Decoy Route|Waiting Loop).*$/i, '')
+											.replace(/(Primary|Decoy|Waiting Loop) Route/i, 'Route')
+											.replace(/^(Primary|Decoy|Waiting Loop)\s+/i, '')
+											.trim();
+									};
+
+									// Pre-compute PEC marker HTML
+									let pecMarkerHtml = '';
+									if (route.type === 'DECOY' && coordinates.length > 0) {
+										const endCoord = coordinates[coordinates.length - 1];
+										pecMarkerHtml = `L.marker([${endCoord[1]}, ${endCoord[0]}], {
+  icon: L.divIcon({
+    html: pecSvg,
+    iconSize: [36, 36],
+    iconAnchor: [18, 36],
+    className: ''
+  })
+}).addTo(map);`;
+									} else if (route.toPoint) {
+										pecMarkerHtml = `L.marker([${route.toPoint.lat}, ${route.toPoint.lng}], {
+  icon: L.divIcon({
+    html: pecSvg,
+    iconSize: [36, 36],
+    iconAnchor: [18, 36],
+    className: ''
+  })
+}).addTo(map);`;
+									}
+
+									const printContent = `
                       <!DOCTYPE html>
                       <html>
                       <head>
@@ -1069,17 +1089,28 @@ export default function RouteViewerModal({
                         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
                         <style>
                           @page {
-                            size: landscape;
-                            margin: 0.3in;
+                            size: A4 landscape;
+                            margin: 8mm;
+                          }
+                          
+                          * {
+                            box-sizing: border-box;
                           }
                           
                           body { 
                             font-family: Arial, sans-serif; 
                             margin: 0; 
-                            padding: 8px;
+                            padding: 0;
                             line-height: 1.2;
                             color: #000;
                             font-size: 10px;
+                          }
+                          
+                          .page {
+                            width: 277mm;
+                            height: 190mm;
+                            padding: 4mm;
+                            overflow: hidden;
                           }
                           
                           .header { 
@@ -1106,7 +1137,7 @@ export default function RouteViewerModal({
                           .container {
                             display: flex;
                             gap: 12px;
-                            height: calc(100vh - 60px);
+                            height: calc(100% - 35px);
                           }
                           
                           .map-section {
@@ -1146,8 +1177,8 @@ export default function RouteViewerModal({
                           
                           #map {
                             flex: 1;
-                            min-height: 450px;
                             border: 1px solid #000;
+                            min-height: 120mm;
                           }
                           
                           .map-caption {
@@ -1226,6 +1257,7 @@ export default function RouteViewerModal({
                         </style>
                       </head>
                       <body>
+                        <div class="page">
                         <div class="header">
                           <h1>${getDisplayName(route.name, route.type)}</h1>
                           <div class="meta">
@@ -1233,8 +1265,8 @@ export default function RouteViewerModal({
                             <div>${new Date().toLocaleDateString(
 															getCurrentLocale()
 														)} ${new Date().toLocaleTimeString(
-											getCurrentLocale()
-										)}</div>
+										getCurrentLocale()
+									)}</div>
                           </div>
                         </div>
                         
@@ -1419,15 +1451,29 @@ export default function RouteViewerModal({
                             </div>
                           </div>
                         </div>
+                        </div>
                         
                         <script>
-                          // Initialize map after DOM loads
-                          document.addEventListener('DOMContentLoaded', function() {
+                          // Initialize map immediately (don't wait for DOMContentLoaded in iframe)
+                          function initMap() {
+                            if (typeof L === 'undefined') {
+                              // Leaflet not loaded yet, wait and retry
+                              setTimeout(initMap, 100);
+                              return;
+                            }
+                            
+                            // Check if map element exists
+                            const mapElement = document.getElementById('map');
+                            if (!mapElement) {
+                              setTimeout(initMap, 100);
+                              return;
+                            }
+                            
                             const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([${
 															coordinates.length > 0 ? coordinates[0][1] : 46.8
 														}, ${
-											coordinates.length > 0 ? coordinates[0][0] : 8.2
-										}], 10);
+										coordinates.length > 0 ? coordinates[0][0] : 8.2
+									}], 10);
                             
                             // Add tile layer
                             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1445,7 +1491,13 @@ export default function RouteViewerModal({
                                 opacity: 0.8
                               }).addTo(map);
                               
-                              map.fitBounds(routeLine.getBounds(), { padding: [10, 10] });
+                              map.fitBounds(routeLine.getBounds(), { padding: [20, 20] });
+                              
+                              // Invalidate size after fitting bounds
+                              setTimeout(function() {
+                                map.invalidateSize();
+                                map.fitBounds(routeLine.getBounds(), { padding: [20, 20] });
+                              }, 300);
                             }
                             
                             // NATO PEN symbol SVG (pentagon shape)
@@ -1471,34 +1523,7 @@ export default function RouteViewerModal({
 														}
                             
                             // Add end marker with NATO PEC symbol
-                            // For DECOY routes, use geometry end; for others use toPoint
-                            ${(() => {
-															if (route.type === 'DECOY' && coordinates.length > 0) {
-																const endCoord = coordinates[coordinates.length - 1];
-																return `
-                                  L.marker([${endCoord[1]}, ${endCoord[0]}], {
-                                    icon: L.divIcon({
-                                      html: pecSvg,
-                                      iconSize: [36, 36],
-                                      iconAnchor: [18, 36],
-                                      className: ''
-                                    })
-                                  }).addTo(map);
-                                `;
-															} else if (route.toPoint) {
-																return `
-                                  L.marker([${route.toPoint.lat}, ${route.toPoint.lng}], {
-                                    icon: L.divIcon({
-                                      html: pecSvg,
-                                      iconSize: [36, 36],
-                                      iconAnchor: [18, 36],
-                                      className: ''
-                                    })
-                                  }).addTo(map);
-                                `;
-															}
-															return '';
-														})()}
+                            ${pecMarkerHtml}
                             
                             ${
 															route.type !== 'DECOY' &&
@@ -1507,7 +1532,7 @@ export default function RouteViewerModal({
 																? `
                             // Add avoid areas
                             ${route.avoidAreas
-															.map(area => {
+															.map(function (area) {
 																const [[swLat, swLng], [neLat, neLng]] = area.bounds;
 																const areaCoords = [
 																	[swLat, swLng], // SW corner
@@ -1516,15 +1541,20 @@ export default function RouteViewerModal({
 																	[swLat, neLng], // SE corner
 																	[swLat, swLng], // Back to SW corner
 																];
+																// Escape apostrophes and quotes for JavaScript string
+																const escapedName = area.name
+																	.replace(/'/g, "\\'")
+																	.replace(/"/g, '\\"');
+																const escapedReason = area.reason
+																	.replace(/'/g, "\\'")
+																	.replace(/"/g, '\\"');
 																return `
                                 L.polygon(${JSON.stringify(areaCoords)}, {
                                   color: '#ef4444',
                                   fillColor: '#ef4444',
                                   fillOpacity: 0.3,
                                   weight: 2
-                                }).addTo(map).bindPopup('${area.name}: ${
-																	area.reason
-																}');
+                                }).addTo(map).bindPopup('${escapedName}: ${escapedReason}');
                               `;
 															})
 															.join('')}
@@ -1539,41 +1569,52 @@ export default function RouteViewerModal({
 																? `
                             // Add must-go points  
                             ${route.mustGoPoints
-															.map(
-																point => `
+															.map(function (point) {
+																// Escape apostrophes and quotes for JavaScript string
+																const escapedName = point.name
+																	.replace(/'/g, "\\'")
+																	.replace(/"/g, '\\"');
+																return `
                               L.marker([${point.lat}, ${point.lng}], {
                                 icon: L.divIcon({
                                   html: '<div style="background: #f59e0b; color: white; border-radius: 50%; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 10px; border: 2px solid white;">M</div>',
                                   iconSize: [16, 16],
                                   iconAnchor: [8, 8]
                                 })
-                              }).addTo(map).bindPopup('📍 ${point.name} (Priority: ${point.priority})');
-                            `
-															)
+                              }).addTo(map).bindPopup('📍 ${escapedName} (Priority: ${point.priority})');
+                            `;
+															})
 															.join('')}
                             `
 																: ''
 														}
                             
-                            // Wait for map to load, then print
-                            setTimeout(() => {
+                            // Final map resize
+                            setTimeout(function() {
+                              map.invalidateSize();
+                            }, 200);
+                            
+                            // Second resize at 1 second
+                            setTimeout(function() {
+                              map.invalidateSize();
+                            }, 1000);
+                            
+                            // Print after map loads
+                            setTimeout(function() {
+                              map.invalidateSize();
                               window.print();
-                            }, 2000);
-                          });
-                        </script>
+                            }, 2500);
+                          }
+                          
+                          // Start initialization
+                          document.addEventListener('DOMContentLoaded', initMap);
+                        <\/script>
                       </body>
                       </html>
                     `;
 
-										printWindow.document.write(printContent);
-										printWindow.document.close();
-										printWindow.focus();
-
-										// Close the print window after printing
-										printWindow.addEventListener('afterprint', () => {
-											printWindow.close();
-										});
-									}
+									printWindow.document.write(printContent);
+									printWindow.document.close();
 								}}
 								style={{ width: '100%' }}
 							>

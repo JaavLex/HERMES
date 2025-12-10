@@ -431,3 +431,18 @@ enum LogAction {
   BOOK
   CANCEL_BOOKING
 }
+
+// Convoy Itinerary Model
+model ConvoyItinerary {
+  id            String   @id @default(cuid())
+  name          String
+  pen           String // JSON: { lat, lng }
+  pec           String // JSON: { lat, lng }
+  paths         String // JSON array of routes with times
+  phaseLines    String? // JSON array of phase lines
+  rallyPoints   String? // JSON array of rally points
+  totalDistance Float
+  avoidAreas    String? // JSON array of avoid areas
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}

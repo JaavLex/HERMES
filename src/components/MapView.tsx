@@ -11,6 +11,9 @@ import {
 	ChevronDown,
 	ChevronRight,
 	Truck,
+	Map,
+	AlertTriangle,
+	Printer,
 } from 'lucide-react';
 import LeafletMap from './LeafletMap';
 import RouteViewerModal from './RouteViewerModal';
@@ -24,6 +27,10 @@ import {
 	swissToWgs84,
 	formatSwissCoordinates,
 } from '../utils/swissCoordinates';
+import {
+	printConvoy as printConvoyUtil,
+	printRoute as printRouteUtil,
+} from '../utils/printUtils';
 import { format } from 'date-fns';
 interface MapPoint {
 	id: string;
@@ -123,6 +130,19 @@ export default function MapView() {
 	const [selectedConvoy, setSelectedConvoy] = useState<ConvoyItinerary | null>(null);
 	const [isConvoyViewerOpen, setIsConvoyViewerOpen] = useState(false);
 
+	// Mobile detection
+	const [isMobile, setIsMobile] = useState(false);
+	const [showMap, setShowMap] = useState(false);
+
+	useEffect(() => {
+		const checkMobile = () => {
+			setIsMobile(window.innerWidth <= 768);
+		};
+		checkMobile();
+		window.addEventListener('resize', checkMobile);
+		return () => window.removeEventListener('resize', checkMobile);
+	}, []);
+
 	const fetchPoints = async () => {
 		console.log('Fetching points...');
 		try {
@@ -180,33 +200,64 @@ export default function MapView() {
 	const fetchConvoys = async () => {
 		console.log('Fetching convoys...');
 		try {
-			// Try to load from localStorage first (convoys are stored locally)
-			const savedConvoys = localStorage.getItem('convoyItineraries');
-			if (savedConvoys) {
-				const parsed = JSON.parse(savedConvoys);
-				console.log('Loaded convoys from localStorage:', parsed.length);
-				setConvoys(parsed);
+			const response = await fetch('/api/convoys');
+			if (response.ok) {
+				const data = await response.json();
+				console.log('Loaded convoys from API:', data.length);
+				setConvoys(data);
+			} else {
+				console.error('Failed to fetch convoys from API');
+				setConvoys([]);
 			}
 		} catch (error) {
 			console.error('Error fetching convoys:', error);
+			setConvoys([]);
 		}
 	};
 
-	const handleConvoyCreated = (convoy: ConvoyItinerary) => {
-		setConvoys(prev => {
-			const updated = [...prev, convoy];
-			localStorage.setItem('convoyItineraries', JSON.stringify(updated));
-			return updated;
-		});
+	const handleConvoyCreated = async (convoy: ConvoyItinerary) => {
+		try {
+			const response = await fetch('/api/convoys', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(convoy),
+			});
+			if (response.ok) {
+				const savedConvoy = await response.json();
+				setConvoys(prev => [...prev, savedConvoy]);
+				console.log('Convoy saved successfully');
+			} else {
+				console.error('Failed to save convoy to API');
+			}
+		} catch (error) {
+			console.error('Error saving convoy:', error);
+		}
 	};
 
-	const deleteConvoy = (id: string) => {
+	const deleteConvoy = async (id: string) => {
 		if (!confirm(t('map.confirmDeleteConvoy'))) return;
-		setConvoys(prev => {
-			const updated = prev.filter(c => c.id !== id);
-			localStorage.setItem('convoyItineraries', JSON.stringify(updated));
-			return updated;
-		});
+		try {
+			const response = await fetch(`/api/convoys/${id}`, {
+				method: 'DELETE',
+			});
+			if (response.ok) {
+				setConvoys(prev => prev.filter(c => c.id !== id));
+				console.log('Convoy deleted successfully');
+			} else {
+				console.error('Failed to delete convoy from API');
+			}
+		} catch (error) {
+			console.error('Error deleting convoy:', error);
+		}
+	};
+
+	// Use the utility function for print with embedded maps
+	const printConvoy = (convoy: ConvoyItinerary) => {
+		printConvoyUtil(convoy, t);
+	};
+
+	const printRoute = (route: Route) => {
+		printRouteUtil(route, t);
 	};
 
 	useEffect(() => {
@@ -552,114 +603,242 @@ export default function MapView() {
 			<div className="page-header">
 				<h1>{t('map.title')}</h1>
 				<p>{t('map.subtitle')}</p>
-				<p style={{ color: 'blue', fontSize: '12px' }}>
-					Debug: {t('map.debugPointsLoaded')}: {points.length},{' '}
-					{t('map.debugRoutesLoaded')}: {routes.length}
-				</p>
-				<p style={{ color: 'green', fontSize: '12px', fontStyle: 'italic' }}>
-					{t('map.routesUseRealRoadData')}
-				</p>
+				{!isMobile && (
+					<>
+						<p style={{ color: 'blue', fontSize: '12px' }}>
+							Debug: {t('map.debugPointsLoaded')}: {points.length},{' '}
+							{t('map.debugRoutesLoaded')}: {routes.length}
+						</p>
+						<p style={{ color: 'green', fontSize: '12px', fontStyle: 'italic' }}>
+							{t('map.routesUseRealRoadData')}
+						</p>
+					</>
+				)}
 			</div>
 
-			<div className="map-controls">
+			{/* Mobile Disclaimer */}
+			{isMobile && (
 				<div
+					className="card"
 					style={{
-						display: 'flex',
-						gap: '12px',
-						alignItems: 'center',
-						flexWrap: 'wrap',
+						backgroundColor: '#fef3c7',
+						borderColor: '#f59e0b',
+						marginBottom: '16px',
 					}}
 				>
+					<div
+						style={{
+							display: 'flex',
+							gap: '12px',
+							alignItems: 'flex-start',
+							padding: '12px 16px',
+						}}
+					>
+						<AlertTriangle size={24} style={{ color: '#d97706', flexShrink: 0 }} />
+						<div>
+							<strong style={{ color: '#92400e' }}>
+								{t('map.mobileDisclaimer.title')}
+							</strong>
+							<p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#78350f' }}>
+								{t('map.mobileDisclaimer.message')}
+							</p>
+						</div>
+					</div>
+				</div>
+			)}
+
+			{/* Mobile Map Toggle */}
+			{isMobile && (
+				<div style={{ marginBottom: '16px' }}>
 					<button
-						className="btn btn-secondary"
+						className={`btn ${showMap ? 'btn-warning' : 'btn-primary'}`}
+						onClick={() => setShowMap(!showMap)}
+						style={{ width: '100%', justifyContent: 'center' }}
+					>
+						<Map size={16} />
+						{showMap ? t('map.hideMap') : t('map.showMap')}
+					</button>
+				</div>
+			)}
+
+			{/* Mobile Points List Toggle */}
+			{isMobile && (
+				<div style={{ marginBottom: '16px' }}>
+					<button
+						className={`btn ${showPointsList ? 'btn-warning' : 'btn-secondary'}`}
 						onClick={() => setShowPointsList(!showPointsList)}
+						style={{ width: '100%', justifyContent: 'center' }}
 					>
 						<List size={16} />
 						{showPointsList ? t('map.hidePointsList') : t('map.showPointsList')}
 					</button>
+				</div>
+			)}
 
-					<div
-						className="add-point-mode-selector"
-						style={{
-							display: 'flex',
-							gap: '12px',
-							alignItems: 'center',
-							border: '1px solid #d1d5db',
-							padding: '8px 12px',
-							borderRadius: '6px',
-							backgroundColor: '#f9fafb',
-						}}
-					>
-						<span style={{ fontSize: '13px', fontWeight: '600', color: '#374151' }}>
-							{t('map.addPointMode')}:
-						</span>
-						<label
-							style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '6px',
-								fontSize: '13px',
-								cursor: 'pointer',
-							}}
-						>
-							<input
-								type="radio"
-								checked={!useSwissCoords}
-								onChange={() => setUseSwissCoords(false)}
-							/>
-							{t('map.mapClick')}
-						</label>
-						<label
-							style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '6px',
-								fontSize: '13px',
-								cursor: 'pointer',
-							}}
-						>
-							<input
-								type="radio"
-								checked={useSwissCoords}
-								onChange={() => setUseSwissCoords(true)}
-							/>
-							{t('map.swissCoordinates')}
-						</label>
+			{/* Mobile Points List - Card-based layout */}
+			{isMobile && showPointsList && (
+				<div className="card" style={{ marginBottom: '16px' }}>
+					<div className="card-header">
+						<h2 className="card-title" style={{ fontSize: '16px' }}>
+							{t('map.operationalPointsList')}
+						</h2>
+						<p style={{ fontSize: '12px', margin: 0 }}>
+							{points.length} {t('map.points')}
+						</p>
+					</div>
+					<div style={{ padding: '8px' }}>
+						{points.length === 0 ? (
+							<div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
+								{t('map.noPointsLoaded')}
+							</div>
+						) : (
+							<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+								{points.map(point => {
+									const swissCoords = wgs84ToSwiss(point.lat, point.lng);
+									return (
+										<div
+											key={point.id}
+											style={{
+												border: '1px solid #e5e7eb',
+												borderRadius: '8px',
+												padding: '12px',
+												backgroundColor: '#f9fafb',
+											}}
+										>
+											<div
+												style={{
+													display: 'flex',
+													justifyContent: 'space-between',
+													alignItems: 'flex-start',
+													marginBottom: '8px',
+												}}
+											>
+												<div
+													style={{
+														display: 'flex',
+														alignItems: 'center',
+														gap: '8px',
+														flex: 1,
+													}}
+												>
+													<NATOSymbol type={point.type} size={28} />
+													<div>
+														<strong style={{ fontSize: '14px' }}>
+															{point.name}
+														</strong>
+														<div>
+															<span
+																className={`status ${
+																	point.type === 'EARL'
+																		? 'status-operational'
+																		: point.type === 'LOG_POINT'
+																		? 'status-present'
+																		: point.type === 'ILT'
+																		? 'status-absent'
+																		: 'status-repair'
+																}`}
+																style={{ fontSize: '10px', padding: '2px 6px' }}
+															>
+																{point.type}
+															</span>
+														</div>
+													</div>
+												</div>
+												<button
+													className="btn btn-small btn-danger"
+													onClick={() => deletePoint(point.id)}
+													title={t('map.deletePoint')}
+													style={{
+														padding: '4px 8px',
+														minWidth: 'unset',
+														width: 'auto',
+														flexShrink: 0,
+														display: 'flex',
+														alignItems: 'center',
+														justifyContent: 'center',
+													}}
+												>
+													<Trash2 size={14} />
+												</button>
+											</div>
+											<div
+												style={{
+													display: 'grid',
+													gridTemplateColumns: '1fr 1fr',
+													gap: '8px',
+													fontSize: '11px',
+													fontFamily: 'monospace',
+													backgroundColor: '#fff',
+													padding: '8px',
+													borderRadius: '4px',
+													border: '1px solid #e5e7eb',
+												}}
+											>
+												<div>
+													<div
+														style={{
+															color: '#6b7280',
+															fontSize: '10px',
+															marginBottom: '2px',
+														}}
+													>
+														WGS84
+													</div>
+													<div>{point.lat.toFixed(5)}</div>
+													<div>{point.lng.toFixed(5)}</div>
+												</div>
+												<div>
+													<div
+														style={{
+															color: '#6b7280',
+															fontSize: '10px',
+															marginBottom: '2px',
+														}}
+													>
+														Swiss LV95
+													</div>
+													<div>E: {Math.round(swissCoords.east)}</div>
+													<div>N: {Math.round(swissCoords.north)}</div>
+												</div>
+											</div>
+										</div>
+									);
+								})}
+							</div>
+						)}
 					</div>
 				</div>
+			)}
 
-				{!useSwissCoords ? (
-					// Original map-click mode
-					<div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-						<input
-							type="text"
-							placeholder={t('map.pointName')}
-							value={newPointName}
-							onChange={e => setNewPointName(e.target.value)}
-							className="form-input"
-							style={{ width: '150px' }}
-						/>
-						<select
-							value={newPointType}
-							onChange={e => setNewPointType(e.target.value as MapPoint['type'])}
-							className="form-select"
-							style={{ width: '120px' }}
-						>
-							<option value="EARL">{t('map.pointTypes.EARL')}</option>
-							<option value="LOG_POINT">{t('map.pointTypes.LOG_POINT')}</option>
-							<option value="ILT">{t('map.pointTypes.ILT')}</option>
-							<option value="FAKE_ILT">{t('map.pointTypes.FAKE_ILT')}</option>
-						</select>
-						<button
-							className={`btn ${isAddingPoint ? 'btn-warning' : 'btn-primary'}`}
-							onClick={() => setIsAddingPoint(!isAddingPoint)}
-						>
-							<Plus size={16} />
-							{isAddingPoint ? t('map.cancelAdd') : t('map.addPoint')}
-						</button>
-					</div>
-				) : (
-					// Swiss coordinates mode
+			{/* Map - always show on desktop, toggle on mobile */}
+			{(!isMobile || showMap) && (
+				<div
+					className="map-container"
+					style={{
+						height: isMobile ? '50vh' : 'clamp(300px, 50vh, 600px)',
+						marginBottom: '20px',
+						borderRadius: '8px',
+						overflow: 'hidden',
+						border: '2px solid #4b5320',
+					}}
+				>
+					<LeafletMap
+						points={points}
+						isAddingPoint={isAddingPoint && !useSwissCoords}
+						onMapClick={(lat, lng) => {
+							if (isAddingPoint && newPointName.trim()) {
+								handleAddPoint(lat, lng);
+							} else if (isAddingPoint && !newPointName.trim()) {
+								alert(t('map.enterPointNameFirst'));
+							}
+						}}
+					/>
+				</div>
+			)}
+
+			{/* Desktop-only controls */}
+			{!isMobile && (
+				<div className="map-controls">
 					<div
 						style={{
 							display: 'flex',
@@ -668,52 +847,154 @@ export default function MapView() {
 							flexWrap: 'wrap',
 						}}
 					>
-						<input
-							type="text"
-							placeholder={t('map.pointName')}
-							value={newPointName}
-							onChange={e => setNewPointName(e.target.value)}
-							className="form-input"
-							style={{ width: '150px' }}
-						/>
-						<select
-							value={newPointType}
-							onChange={e => setNewPointType(e.target.value as MapPoint['type'])}
-							className="form-select"
-							style={{ width: '120px' }}
+						<button
+							className="btn btn-secondary"
+							onClick={() => setShowPointsList(!showPointsList)}
 						>
-							<option value="EARL">{t('map.pointTypes.EARL')}</option>
-							<option value="LOG_POINT">{t('map.pointTypes.LOG_POINT')}</option>
-							<option value="ILT">{t('map.pointTypes.ILT')}</option>
-							<option value="FAKE_ILT">{t('map.pointTypes.FAKE_ILT')}</option>
-						</select>
-						<input
-							type="text"
-							placeholder={t('map.swissEastPlaceholder')}
-							value={swissEast}
-							onChange={e => setSwissEast(e.target.value)}
-							onPaste={handleSwissCoordPaste}
-							className="form-input"
-							style={{ width: '180px' }}
-						/>
-						<input
-							type="text"
-							placeholder={t('map.swissNorthPlaceholder')}
-							value={swissNorth}
-							onChange={e => setSwissNorth(e.target.value)}
-							onPaste={handleSwissCoordPaste}
-							className="form-input"
-							style={{ width: '180px' }}
-						/>
-						<button className="btn btn-success" onClick={handleAddSwissPoint}>
-							<MapPin size={16} />
-							{t('map.addSwissPoint')}
+							<List size={16} />
+							{showPointsList ? t('map.hidePointsList') : t('map.showPointsList')}
 						</button>
-					</div>
-				)}
-			</div>
 
-			{showPointsList && (
+						<div
+							className="add-point-mode-selector"
+							style={{
+								display: 'flex',
+								gap: '12px',
+								alignItems: 'center',
+								border: '1px solid #d1d5db',
+								padding: '8px 12px',
+								borderRadius: '6px',
+								backgroundColor: '#f9fafb',
+							}}
+						>
+							<span
+								style={{ fontSize: '13px', fontWeight: '600', color: '#374151' }}
+							>
+								{t('map.addPointMode')}:
+							</span>
+							<label
+								style={{
+									display: 'flex',
+									alignItems: 'center',
+									gap: '6px',
+									fontSize: '13px',
+									cursor: 'pointer',
+								}}
+							>
+								<input
+									type="radio"
+									checked={!useSwissCoords}
+									onChange={() => setUseSwissCoords(false)}
+								/>
+								{t('map.mapClick')}
+							</label>
+							<label
+								style={{
+									display: 'flex',
+									alignItems: 'center',
+									gap: '6px',
+									fontSize: '13px',
+									cursor: 'pointer',
+								}}
+							>
+								<input
+									type="radio"
+									checked={useSwissCoords}
+									onChange={() => setUseSwissCoords(true)}
+								/>
+								{t('map.swissCoordinates')}
+							</label>
+						</div>
+					</div>
+
+					{!useSwissCoords ? (
+						// Original map-click mode
+						<div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+							<input
+								type="text"
+								placeholder={t('map.pointName')}
+								value={newPointName}
+								onChange={e => setNewPointName(e.target.value)}
+								className="form-input"
+								style={{ width: '150px' }}
+							/>
+							<select
+								value={newPointType}
+								onChange={e => setNewPointType(e.target.value as MapPoint['type'])}
+								className="form-select"
+								style={{ width: '120px' }}
+							>
+								<option value="EARL">{t('map.pointTypes.EARL')}</option>
+								<option value="LOG_POINT">{t('map.pointTypes.LOG_POINT')}</option>
+								<option value="ILT">{t('map.pointTypes.ILT')}</option>
+								<option value="FAKE_ILT">{t('map.pointTypes.FAKE_ILT')}</option>
+							</select>
+							<button
+								className={`btn ${isAddingPoint ? 'btn-warning' : 'btn-primary'}`}
+								onClick={() => setIsAddingPoint(!isAddingPoint)}
+							>
+								<Plus size={16} />
+								{isAddingPoint ? t('map.cancelAdd') : t('map.addPoint')}
+							</button>
+						</div>
+					) : (
+						// Swiss coordinates mode
+						<div
+							style={{
+								display: 'flex',
+								gap: '12px',
+								alignItems: 'center',
+								flexWrap: 'wrap',
+							}}
+						>
+							<input
+								type="text"
+								placeholder={t('map.pointName')}
+								value={newPointName}
+								onChange={e => setNewPointName(e.target.value)}
+								className="form-input"
+								style={{ width: '150px' }}
+							/>
+							<select
+								value={newPointType}
+								onChange={e => setNewPointType(e.target.value as MapPoint['type'])}
+								className="form-select"
+								style={{ width: '120px' }}
+							>
+								<option value="EARL">{t('map.pointTypes.EARL')}</option>
+								<option value="LOG_POINT">{t('map.pointTypes.LOG_POINT')}</option>
+								<option value="ILT">{t('map.pointTypes.ILT')}</option>
+								<option value="FAKE_ILT">{t('map.pointTypes.FAKE_ILT')}</option>
+							</select>
+							<input
+								type="text"
+								placeholder={t('map.swissEastPlaceholder')}
+								value={swissEast}
+								onChange={e => setSwissEast(e.target.value)}
+								onPaste={handleSwissCoordPaste}
+								className="form-input"
+								style={{ width: '180px' }}
+							/>
+							<input
+								type="text"
+								placeholder={t('map.swissNorthPlaceholder')}
+								value={swissNorth}
+								onChange={e => setSwissNorth(e.target.value)}
+								onPaste={handleSwissCoordPaste}
+								className="form-input"
+								style={{ width: '180px' }}
+							/>
+							<button className="btn btn-success" onClick={handleAddSwissPoint}>
+								<MapPin size={16} />
+								{t('map.addSwissPoint')}
+							</button>
+						</div>
+					)}
+				</div>
+			)}
+
+			{/* Points List - Desktop only */}
+			{!isMobile && showPointsList && (
 				<div className="card" style={{ marginBottom: '16px' }}>
 					<div className="card-header">
 						<h2 className="card-title">{t('map.operationalPointsList')}</h2>
@@ -808,100 +1089,78 @@ export default function MapView() {
 				</div>
 			)}
 
-			<div
-				className="map-container"
-				style={{
-					height: 'clamp(300px, 50vh, 600px)',
-					width: '100%',
-					position: 'relative',
-					backgroundColor: '#e5e7eb',
-					borderRadius: '12px',
-					overflow: 'hidden',
-					boxShadow:
-						'0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-				}}
-			>
-				<LeafletMap
-					points={points}
-					isAddingPoint={isAddingPoint}
-					onMapClick={(lat, lng) => {
-						if (isAddingPoint && newPointName.trim()) {
-							handleAddPoint(lat, lng);
-						} else if (isAddingPoint && !newPointName.trim()) {
-							alert(t('map.enterPointNameFirst'));
-						}
-					}}
-				/>
-			</div>
-
-			{/* Route Generation Controls - Below Map */}
-			<div className="card" style={{ marginTop: '16px', padding: '16px' }}>
-				<div
-					style={{
-						display: 'flex',
-						gap: '12px',
-						alignItems: 'center',
-						flexWrap: 'wrap',
-					}}
-				>
-					<strong style={{ marginRight: '8px' }}>{t('map.generateRoutes')}:</strong>
-					<select
-						value={selectedLogPoint}
-						onChange={e => setSelectedLogPoint(e.target.value)}
-						className="form-select"
-						style={{ width: '180px' }}
-					>
-						<option value="">{t('map.selectLogPoint')}</option>
-						{logPoints.map(point => (
-							<option key={point.id} value={point.id}>
-								{point.name}
-							</option>
-						))}
-					</select>
-					<span style={{ fontWeight: 'bold' }}>→</span>
-					<select
-						value={selectedILT}
-						onChange={e => setSelectedILT(e.target.value)}
-						className="form-select"
-						style={{ width: '180px' }}
-					>
-						<option value="">{t('map.selectILT')}</option>
-						{ilts.map(point => (
-							<option key={point.id} value={point.id}>
-								{point.name}
-							</option>
-						))}
-					</select>
-					<button
-						className="btn btn-success"
-						onClick={generateRoutes}
-						disabled={!selectedLogPoint || !selectedILT || isGeneratingRoutes}
-						style={{ marginLeft: '8px' }}
-					>
-						<Route size={16} />
-						{isGeneratingRoutes
-							? t('map.generatingRoutes')
-							: t('map.planSmartRoutes')}
-					</button>
-
+			{/* Route Generation Controls - Desktop only */}
+			{!isMobile && (
+				<div className="card" style={{ marginTop: '16px', padding: '16px' }}>
 					<div
 						style={{
-							borderLeft: '2px solid #4a5d23',
-							height: '30px',
-							margin: '0 16px',
+							display: 'flex',
+							gap: '12px',
+							alignItems: 'center',
+							flexWrap: 'wrap',
 						}}
-					/>
-
-					<button
-						className="btn btn-primary"
-						onClick={() => setIsConvoyPlannerOpen(true)}
-						style={{ backgroundColor: '#1e3a5f', borderColor: '#1e3a5f' }}
 					>
-						<Truck size={16} />
-						{t('map.convoyItineraryPlanner')}
-					</button>
+						<strong style={{ marginRight: '8px' }}>
+							{t('map.generateRoutes')}:
+						</strong>
+						<select
+							value={selectedLogPoint}
+							onChange={e => setSelectedLogPoint(e.target.value)}
+							className="form-select"
+							style={{ width: '180px' }}
+						>
+							<option value="">{t('map.selectLogPoint')}</option>
+							{logPoints.map(point => (
+								<option key={point.id} value={point.id}>
+									{point.name}
+								</option>
+							))}
+						</select>
+						<span style={{ fontWeight: 'bold' }}>→</span>
+						<select
+							value={selectedILT}
+							onChange={e => setSelectedILT(e.target.value)}
+							className="form-select"
+							style={{ width: '180px' }}
+						>
+							<option value="">{t('map.selectILT')}</option>
+							{ilts.map(point => (
+								<option key={point.id} value={point.id}>
+									{point.name}
+								</option>
+							))}
+						</select>
+						<button
+							className="btn btn-success"
+							onClick={generateRoutes}
+							disabled={!selectedLogPoint || !selectedILT || isGeneratingRoutes}
+							style={{ marginLeft: '8px' }}
+						>
+							<Route size={16} />
+							{isGeneratingRoutes
+								? t('map.generatingRoutes')
+								: t('map.planSmartRoutes')}
+						</button>
+
+						<div
+							style={{
+								borderLeft: '2px solid #4a5d23',
+								height: '30px',
+								margin: '0 16px',
+							}}
+						/>
+
+						<button
+							className="btn btn-primary"
+							onClick={() => setIsConvoyPlannerOpen(true)}
+							style={{ backgroundColor: '#1e3a5f', borderColor: '#1e3a5f' }}
+						>
+							<Truck size={16} />
+							{t('map.convoyItineraryPlanner')}
+						</button>
+					</div>
 				</div>
-			</div>
+			)}
 
 			{routes.length > 0 && (
 				<div className="card">
@@ -1017,11 +1276,12 @@ export default function MapView() {
 												display: 'flex',
 												alignItems: 'center',
 												gap: '8px',
-												padding: '12px 16px',
+												padding: isMobile ? '10px 12px' : '12px 16px',
 												backgroundColor: '#f9fafb',
 												cursor: 'pointer',
 												userSelect: 'none',
 												borderBottom: isExpanded ? '1px solid #d1d5db' : 'none',
+												flexWrap: 'wrap',
 											}}
 										>
 											{isExpanded ? (
@@ -1037,11 +1297,21 @@ export default function MapView() {
 													borderRadius: '4px',
 													fontSize: '11px',
 													fontWeight: 'bold',
+													flexShrink: 0,
 												}}
 											>
 												{typeStyle.label}
 											</span>
-											<strong style={{ flex: 1 }}>{displayName}</strong>
+											<strong
+												style={{
+													flex: 1,
+													minWidth: isMobile ? '100px' : 'auto',
+													wordBreak: 'break-word',
+													fontSize: isMobile ? '14px' : 'inherit',
+												}}
+											>
+												{displayName}
+											</strong>
 											<span
 												style={{
 													backgroundColor: '#4b5320',
@@ -1049,6 +1319,7 @@ export default function MapView() {
 													padding: '2px 8px',
 													borderRadius: '12px',
 													fontSize: '12px',
+													flexShrink: 0,
 												}}
 											>
 												{group.routes.length}{' '}
@@ -1060,20 +1331,29 @@ export default function MapView() {
 
 										{/* Routes List (when expanded) */}
 										{isExpanded && (
-											<div style={{ padding: '8px' }}>
-												<table className="table" style={{ marginBottom: 0 }}>
-													<thead>
-														<tr>
-															<th>{t('map.routeName')}</th>
-															<th>{t('map.type')}</th>
-															<th>{t('map.created')}</th>
-															<th>{t('map.actions')}</th>
-														</tr>
-													</thead>
-													<tbody>
+											<div style={{ padding: '8px', overflowX: 'auto' }}>
+												{isMobile ? (
+													// Mobile: Card-based layout
+													<div
+														style={{
+															display: 'flex',
+															flexDirection: 'column',
+															gap: '8px',
+														}}
+													>
 														{group.routes.map((route, idx) => (
-															<tr key={route.id}>
-																<td>
+															<div
+																key={route.id}
+																style={{
+																	padding: '12px',
+																	backgroundColor: 'white',
+																	borderRadius: '6px',
+																	border: '1px solid #e5e7eb',
+																}}
+															>
+																<div
+																	style={{ fontWeight: 'bold', marginBottom: '4px' }}
+																>
 																	{route.name}
 																	{hasDuplicates && (
 																		<span
@@ -1082,76 +1362,143 @@ export default function MapView() {
 																			#{idx + 1}
 																		</span>
 																	)}
-																</td>
-																<td>
-																	<span
-																		className={`status ${
-																			route.type === 'PRIMARY'
-																				? 'status-operational'
-																				: route.type === 'DECOY'
-																				? 'status-repair'
-																				: 'status-present'
-																		}`}
-																	>
-																		{route.type}
-																	</span>
-																</td>
-																<td style={{ fontSize: '12px', color: '#666' }}>
+																</div>
+																<div
+																	style={{
+																		fontSize: '12px',
+																		color: '#666',
+																		marginBottom: '8px',
+																	}}
+																>
 																	{formatRouteDate(route.createdAt)}
-																</td>
-																<td>
-																	<div
-																		style={{
-																			display: 'flex',
-																			gap: '8px',
-																			flexWrap: 'wrap',
-																		}}
+																</div>
+																<div
+																	style={{
+																		display: 'flex',
+																		gap: '8px',
+																		flexWrap: 'wrap',
+																	}}
+																>
+																	<button
+																		className="btn btn-small btn-primary"
+																		onClick={() => printRoute(route)}
 																	>
-																		<button
-																			className="btn btn-small btn-primary"
-																			onClick={() => viewRoute(route)}
-																			title={t('map.view')}
-																		>
-																			<Eye size={12} /> {t('map.view')}
-																		</button>
-																		<button
-																			className="btn btn-small btn-secondary"
-																			onClick={() => {
-																				console.log(
-																					'Exporting route:',
-																					route.id,
-																					route.name
-																				);
-																				exportRoute(route.id, 'geojson');
-																			}}
-																		>
-																			<Download size={12} /> GeoJSON
-																		</button>
-																		<button
-																			className="btn btn-small btn-secondary"
-																			onClick={() => {
-																				console.log(
-																					'Exporting route:',
-																					route.id,
-																					route.name
-																				);
-																				exportRoute(route.id, 'gpx');
-																			}}
-																		>
-																			<Download size={12} /> GPX
-																		</button>
-																		<button
-																			className="btn btn-small btn-danger"
-																			onClick={() => deleteRoute(route.id)}
-																		>
-																			<Trash2 size={12} />
-																		</button>
-																	</div>
-																</td>
-															</tr>
+																		<Printer size={12} /> {t('common.print')}
+																	</button>
+																	<button
+																		className="btn btn-small btn-secondary"
+																		onClick={() => exportRoute(route.id, 'geojson')}
+																	>
+																		<Download size={12} /> GeoJSON
+																	</button>
+																	<button
+																		className="btn btn-small btn-secondary"
+																		onClick={() => exportRoute(route.id, 'gpx')}
+																	>
+																		<Download size={12} /> GPX
+																	</button>
+																</div>
+															</div>
 														))}
-													</tbody>
-												</table>
+													</div>
+												) : (
+													// Desktop: Table layout
+													<table className="table" style={{ marginBottom: 0 }}>
+														<thead>
+															<tr>
+																<th>{t('map.routeName')}</th>
+																<th>{t('map.type')}</th>
+																<th>{t('map.created')}</th>
+																<th>{t('map.actions')}</th>
+															</tr>
+														</thead>
+														<tbody>
+															{group.routes.map((route, idx) => (
+																<tr key={route.id}>
+																	<td>
+																		{route.name}
+																		{hasDuplicates && (
+																			<span
+																				style={{ color: '#666', marginLeft: '4px' }}
+																			>
+																				#{idx + 1}
+																			</span>
+																		)}
+																	</td>
+																	<td>
+																		<span
+																			className={`status ${
+																				route.type === 'PRIMARY'
+																					? 'status-operational'
+																					: route.type === 'DECOY'
+																					? 'status-repair'
+																					: 'status-present'
+																			}`}
+																		>
+																			{route.type}
+																		</span>
+																	</td>
+																	<td style={{ fontSize: '12px', color: '#666' }}>
+																		{formatRouteDate(route.createdAt)}
+																	</td>
+																	<td>
+																		<div
+																			style={{
+																				display: 'flex',
+																				gap: '8px',
+																				flexWrap: 'wrap',
+																			}}
+																		>
+																			{!isMobile && (
+																				<button
+																					className="btn btn-small btn-primary"
+																					onClick={() => viewRoute(route)}
+																					title={t('map.view')}
+																				>
+																					<Eye size={12} /> {t('map.view')}
+																				</button>
+																			)}
+																			<button
+																				className="btn btn-small btn-secondary"
+																				onClick={() => {
+																					console.log(
+																						'Exporting route:',
+																						route.id,
+																						route.name
+																					);
+																					exportRoute(route.id, 'geojson');
+																				}}
+																			>
+																				<Download size={12} /> GeoJSON
+																			</button>
+																			<button
+																				className="btn btn-small btn-secondary"
+																				onClick={() => {
+																					console.log(
+																						'Exporting route:',
+																						route.id,
+																						route.name
+																					);
+																					exportRoute(route.id, 'gpx');
+																				}}
+																			>
+																				<Download size={12} /> GPX
+																			</button>
+																			{!isMobile && (
+																				<button
+																					className="btn btn-small btn-danger"
+																					onClick={() => deleteRoute(route.id)}
+																				>
+																					<Trash2 size={12} />
+																				</button>
+																			)}
+																		</div>
+																	</td>
+																</tr>
+															))}
+														</tbody>
+													</table>
+												)}
 											</div>
 										)}
 									</div>
@@ -1183,20 +1530,29 @@ export default function MapView() {
 									backgroundColor: '#f8fafc',
 									border: '1px solid #e2e8f0',
 									borderRadius: '8px',
-									padding: '16px',
+									padding: isMobile ? '12px' : '16px',
 									marginBottom: '12px',
 								}}
 							>
 								<div
 									style={{
 										display: 'flex',
+										flexDirection: isMobile ? 'column' : 'row',
 										justifyContent: 'space-between',
-										alignItems: 'flex-start',
+										alignItems: isMobile ? 'flex-start' : 'flex-start',
+										gap: isMobile ? '12px' : '0',
 										marginBottom: '12px',
 									}}
 								>
-									<div>
-										<h3 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold' }}>
+									<div style={{ flex: 1, minWidth: 0 }}>
+										<h3
+											style={{
+												margin: 0,
+												fontSize: '16px',
+												fontWeight: 'bold',
+												wordBreak: 'break-word',
+											}}
+										>
 											{convoy.name || t('map.unnamedConvoy')}
 										</h3>
 										<p
@@ -1212,26 +1568,50 @@ export default function MapView() {
 												: format(convoy.createdAt, 'dd MMM yyyy HH:mm')}
 										</p>
 									</div>
-									<div style={{ display: 'flex', gap: '8px' }}>
+									<div
+										style={{
+											display: 'flex',
+											gap: '8px',
+											flexWrap: 'wrap',
+											flexShrink: 0,
+										}}
+									>
 										<button
 											className="btn btn-small btn-primary"
-											onClick={() => {
-												setSelectedConvoy(convoy);
-												setIsConvoyViewerOpen(true);
-											}}
+											onClick={() => printConvoy(convoy)}
 										>
-											<Eye size={12} /> {t('map.view')}
+											<Printer size={12} /> {t('common.print')}
 										</button>
-										<button
-											className="btn btn-small btn-danger"
-											onClick={() => deleteConvoy(convoy.id)}
-										>
-											<Trash2 size={12} />
-										</button>
+										{!isMobile && (
+											<button
+												className="btn btn-small btn-primary"
+												onClick={() => {
+													setSelectedConvoy(convoy);
+													setIsConvoyViewerOpen(true);
+												}}
+											>
+												<Eye size={12} /> {t('map.view')}
+											</button>
+										)}
+										{!isMobile && (
+											<button
+												className="btn btn-small btn-danger"
+												onClick={() => deleteConvoy(convoy.id)}
+											>
+												<Trash2 size={12} />
+											</button>
+										)}
 									</div>
 								</div>
 
-								<div style={{ display: 'flex', gap: '24px', fontSize: '13px' }}>
+								<div
+									style={{
+										display: 'flex',
+										flexDirection: isMobile ? 'column' : 'row',
+										gap: isMobile ? '8px' : '24px',
+										fontSize: '13px',
+									}}
+								>
 									<div>
 										<span style={{ color: '#16a34a', fontWeight: 'bold' }}>
 											{t('map.pen')}:
@@ -1253,20 +1633,20 @@ export default function MapView() {
 								<div
 									style={{
 										display: 'flex',
-										gap: '16px',
+										flexDirection: isMobile ? 'column' : 'row',
+										gap: isMobile ? '8px' : '16px',
 										marginTop: '8px',
 										fontSize: '12px',
 										color: '#666',
 									}}
 								>
-									<span>
+									<span style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
 										<span
 											style={{
 												backgroundColor: '#2563eb',
 												color: 'white',
 												padding: '2px 6px',
 												borderRadius: '3px',
-												marginRight: '4px',
 											}}
 										>
 											ALPHA
@@ -1277,7 +1657,6 @@ export default function MapView() {
 												color: 'white',
 												padding: '2px 6px',
 												borderRadius: '3px',
-												marginRight: '4px',
 											}}
 										>
 											BRAVO
@@ -1306,7 +1685,8 @@ export default function MapView() {
 				</div>
 			)}
 
-			{isAddingPoint && !useSwissCoords && (
+			{/* Adding Point notification - Desktop only */}
+			{!isMobile && isAddingPoint && !useSwissCoords && (
 				<div className="card">
 					<div className="card-header">
 						<h2 className="card-title">{t('map.addNewPoint')}</h2>
@@ -1318,44 +1698,49 @@ export default function MapView() {
 				</div>
 			)}
 
-			{/* Route Viewer Modal */}
-			<RouteViewerModal
-				isOpen={isRouteModalOpen}
-				onClose={() => setIsRouteModalOpen(false)}
-				route={selectedRoute}
-			/>
+			{/* Modals - Desktop only */}
+			{!isMobile && (
+				<>
+					{/* Route Viewer Modal */}
+					<RouteViewerModal
+						isOpen={isRouteModalOpen}
+						onClose={() => setIsRouteModalOpen(false)}
+						route={selectedRoute}
+					/>
 
-			{/* Route Planner Modal */}
-			<RoutePlannerModal
-				isOpen={isRoutePlannerOpen}
-				onClose={() => setIsRoutePlannerOpen(false)}
-				points={points}
-				logPointId={selectedLogPoint}
-				iltId={selectedILT}
-				onGenerateRoutes={handleGenerateRoutesWithConstraints}
-			/>
+					{/* Route Planner Modal */}
+					<RoutePlannerModal
+						isOpen={isRoutePlannerOpen}
+						onClose={() => setIsRoutePlannerOpen(false)}
+						points={points}
+						logPointId={selectedLogPoint}
+						iltId={selectedILT}
+						onGenerateRoutes={handleGenerateRoutesWithConstraints}
+					/>
 
-			{/* Convoy Itinerary Planner Modal */}
-			<ConvoyPlannerModal
-				isOpen={isConvoyPlannerOpen}
-				onClose={() => setIsConvoyPlannerOpen(false)}
-				existingPoints={points}
-				onItineraryCreated={handleConvoyCreated}
-			/>
+					{/* Convoy Itinerary Planner Modal */}
+					<ConvoyPlannerModal
+						isOpen={isConvoyPlannerOpen}
+						onClose={() => setIsConvoyPlannerOpen(false)}
+						existingPoints={points}
+						onItineraryCreated={handleConvoyCreated}
+					/>
 
-			{/* Convoy Viewer Modal */}
-			<ConvoyViewerModal
-				isOpen={isConvoyViewerOpen}
-				onClose={() => setIsConvoyViewerOpen(false)}
-				convoy={selectedConvoy}
-			/>
+					{/* Convoy Viewer Modal */}
+					<ConvoyViewerModal
+						isOpen={isConvoyViewerOpen}
+						onClose={() => setIsConvoyViewerOpen(false)}
+						convoy={selectedConvoy}
+					/>
 
-			{/* Route Generation Log Modal */}
-			<RouteGenerationModal
-				isOpen={isRouteGenModalOpen}
-				onClose={handleRouteGenModalClose}
-				onConfirm={handleRouteGenModalConfirm}
-			/>
+					{/* Route Generation Log Modal */}
+					<RouteGenerationModal
+						isOpen={isRouteGenModalOpen}
+						onClose={handleRouteGenModalClose}
+						onConfirm={handleRouteGenModalConfirm}
+					/>
+				</>
+			)}
 		</div>
 	);
 }

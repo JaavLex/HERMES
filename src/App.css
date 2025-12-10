@@ -5972,6 +5972,237 @@ textarea::-moz-placeholder {
 		border-radius: 0 !important;
 	}
 	
+	/* ========== ORGANIGRAM MOBILE STYLES ========== */
+	.organigram-container {
+		padding: 12px !important;
+	}
+	
+	.organigram-container .page-header {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+	}
+	
+	.organigram-container .header-left h1 {
+		font-size: 1.25rem;
+	}
+	
+	.organigram-container .header-stats {
+		width: 100%;
+		flex-wrap: wrap;
+		font-size: 0.8rem;
+	}
+	
+	.organigram-container .stat-badge {
+		padding: 6px 10px;
+		font-size: 0.75rem;
+	}
+	
+	.command-squad-card {
+		padding: 16px !important;
+	}
+	
+	.command-squad-header h2 {
+		font-size: 1rem !important;
+	}
+	
+	.command-squad-content {
+		grid-template-columns: 1fr !important;
+		gap: 12px !important;
+	}
+	
+	.command-role {
+		padding: 12px !important;
+	}
+	
+	.role-title {
+		font-size: 0.85rem !important;
+	}
+	
+	.personnel-badge-main {
+		flex-wrap: wrap;
+	}
+	
+	.personnel-name {
+		font-size: 0.9rem !important;
+	}
+	
+	.personnel-badge-details {
+		font-size: 0.75rem !important;
+	}
+	
+	.squads-header {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+	}
+	
+	.squads-header h2 {
+		font-size: 1.1rem;
+	}
+	
+	.squads-header .btn-primary {
+		width: 100%;
+		justify-content: center;
+	}
+	
+	.add-squad-form {
+		width: 100%;
+	}
+	
+	.add-squad-form input {
+		flex: 1;
+		font-size: 16px !important;
+		min-height: 44px;
+	}
+	
+	.squads-grid {
+		grid-template-columns: 1fr !important;
+		gap: 12px !important;
+	}
+	
+	.squad-card {
+		margin-bottom: 0;
+	}
+	
+	.squad-header {
+		padding: 12px !important;
+	}
+	
+	.squad-title h3 {
+		font-size: 0.95rem !important;
+	}
+	
+	.squad-content {
+		padding: 12px !important;
+	}
+	
+	.squad-leader-section {
+		padding: 10px !important;
+	}
+	
+	.squad-members-section {
+		padding-top: 10px !important;
+	}
+	
+	.member-item {
+		padding: 10px !important;
+	}
+	
+	.btn-assign {
+		padding: 12px !important;
+		font-size: 14px !important;
+		min-height: 44px;
+	}
+	
+	/* Personnel selection modal mobile */
+	.personnel-selection-modal {
+		max-height: 100% !important;
+	}
+	
+	.personnel-list {
+		max-height: calc(100vh - 200px) !important;
+	}
+	
+	.personnel-item {
+		padding: 12px !important;
+	}
+	
+	/* Form elements in organigram - larger for touch */
+	.organigram-container input,
+	.organigram-container select {
+		font-size: 16px !important;
+		min-height: 44px;
+	}
+	
+	.organigram-container button {
+		min-height: 44px;
+	}
+	
+	.btn-icon-small {
+		min-width: 36px !important;
+		min-height: 36px !important;
+		padding: 8px !important;
+	}
+	
+	/* Supplies Manager mobile */
+	.supplies-container {
+		padding: 0 !important;
+	}
+	
+	.supplies-container .page-header {
+		margin-bottom: 16px !important;
+	}
+	
+	.supplies-container .card {
+		margin: 0 16px 16px 16px !important;
+		padding: 12px !important;
+	}
+	
+	.supplies-container .form-input,
+	.supplies-container .form-select,
+	.supplies-container .form-textarea {
+		font-size: 16px !important;
+		min-height: 44px;
+	}
+	
+	.supplies-container .table {
+		font-size: 12px;
+		display: block;
+		overflow-x: auto;
+	}
+	
+	.supplies-container .table td,
+	.supplies-container .table th {
+		padding: 8px 4px !important;
+		white-space: nowrap;
+	}
+	
+	/* Journal Manager mobile */
+	.journal-container {
+		padding: 0 !important;
+	}
+	
+	.journal-container .page-header {
+		margin-bottom: 16px !important;
+	}
+	
+	.journal-container .card {
+		margin: 0 16px 16px 16px !important;
+		padding: 12px !important;
+	}
+	
+	.journal-container .form-input,
+	.journal-container .form-textarea {
+		font-size: 16px !important;
+	}
+	
+	.journal-container .form-textarea {
+		min-height: 100px !important;
+	}
+	
+	.journal-entry-card {
+		margin: 0 16px 12px 16px !important;
+		padding: 12px !important;
+	}
+	
+	.journal-entry-header {
+		flex-direction: column !important;
+		align-items: flex-start !important;
+		gap: 8px !important;
+	}
+	
+	.journal-entry-actions {
+		width: 100%;
+		display: flex;
+		gap: 8px;
+	}
+	
+	.journal-entry-actions button {
+		flex: 1;
+		justify-content: center;
+	}
+	
 	/* Form elements in modals - larger for touch */
 	.modal-content input,
 	.modal-content select,

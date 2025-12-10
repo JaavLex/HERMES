@@ -37,6 +37,7 @@
 		"import": "Import",
 		"search": "Search",
 		"filter": "Filter",
+		"filters": "Filters",
 		"loading": "Loading...",
 		"noData": "No data available",
 		"confirm": "Confirm",
@@ -127,6 +128,12 @@
 	"map": {
 		"title": "HERMES Logistics Overview Map",
 		"subtitle": "Operational points and route management across Switzerland",
+		"mobileDisclaimer": {
+			"title": "Limited Mobile Features",
+			"message": "Route viewers, convoy planners, and creating routes/convoys/points are only available on PC and tablet. You can view existing routes and convoys, and export them."
+		},
+		"showMap": "Show Map",
+		"hideMap": "Hide Map",
 		"debugPointsLoaded": "Points loaded",
 		"debugRoutesLoaded": "Routes loaded",
 		"routesUseRealRoadData": "Routes now use real road data via OSRM for realistic convoy navigation",
@@ -182,6 +189,11 @@
 		"distance": "Distance",
 		"phaseLines": "Phase Lines",
 		"rallyPoints": "Rally Points",
+		"penFull": "Start Point",
+		"pecFull": "End Point",
+		"from": "From",
+		"to": "To",
+		"popupBlocked": "Popup blocked. Please allow popups for this site.",
 		"addNewPoint": "Add New Point",
 		"clickMapToPlace": "Click on the map to place a new",
 		"pointNamed": "point named",
@@ -405,11 +417,15 @@
 		"addPerson": "Add Person",
 		"editPerson": "Edit Person",
 		"roster": "Personnel Roster",
+		"firstName": "First name",
+		"lastName": "Last name",
 		"total": "Total",
-		"present": "Present",
-		"absent": "Absent",
+		"present": "Present Only",
+		"absent": "Absent Only",
+		"busyOnly": "Busy Only",
 		"available": "Available",
 		"busy": "Busy",
+		"unassigned": "Unassigned",
 		"medical": "Medical",
 		"weaponRestriction": "Weapon Restriction",
 		"deletePersonConfirm": "Are you sure you want to delete this person?",
@@ -420,7 +436,33 @@
 		"squad": "Squad",
 		"status": "Status",
 		"readiness": "Readiness",
-		"restrictions": "Restrictions",
+		"notesPlaceholder": "Additional notes or comments...",
+		"restrictions": {
+			"title": "Restrictions",
+			"noWeapon": "Weapon Restriction",
+			"weapon": "Weapon",
+			"medical": "Medical",
+			"noService": "Unfit for service"
+		},
+		"ranks": {
+			"soldier": "Soldier",
+			"corporal": "Corporal",
+			"sergeant": "Sergeant",
+			"staffSergeant": "Staff Sergeant",
+			"lieutenant": "Lieutenant"
+		},
+		"functions": {
+			"logisticsHandler": "Logistics Handler",
+			"heavyVehicleDriver": "Heavy Vehicle Driver"
+		},
+		"licenseTypes": {
+			"car": "Car",
+			"duro": "Duro",
+			"truck": "Truck",
+			"CAR": "Car",
+			"DURO": "Duro",
+			"TRUCK": "Truck"
+		},
 		"platoonLeader": "Plt Ldr",
 		"squadLeader": "Sqd Ldr",
 		"actingSquadLeader": "Act. Sqd Ldr",
@@ -432,7 +474,6 @@
 		"busyLabel": "Busy",
 		"noWeapon": "No Weapon",
 		"medicalExemption": "Medical Exemption",
-		"lastName": "Last name",
 		"rankAbbreviations": {
 			"SOLDIER": "Sdt",
 			"CORPORAL": "Cpl",
@@ -444,15 +485,18 @@
 			"LOGISTICS_HANDLER": "Log Handler",
 			"HEAVY_VEHICLE_DRIVER": "HV Driver"
 		},
-		"licenseTypes": {
-			"CAR": "Car",
-			"DURO": "Duro",
-			"TRUCK": "Truck"
-		},
 		"restrictionBadges": {
 			"noWeapon": "No Weapon",
 			"medical": "Med"
 		},
+		"groupBy": "Group by",
+		"byPerson": "By person",
+		"byGroup": "By group",
+		"printRoster": "Print roster",
+		"syncReadiness": "Sync readiness",
+		"totalPersonnel": "Total personnel",
+		"presentCount": "Present",
+		"absentCount": "Absent",
 		"noLicenses": "No licenses"
 	},
 	"transport": {
@@ -604,6 +648,7 @@
 		"newBooking": "New Booking",
 		"upcomingBookings": "Upcoming Bookings",
 		"noUpcomingBookings": "No upcoming bookings",
+		"noBookingsThisMonth": "No bookings this month",
 		"noVehiclesRegistered": "No vehicles registered. Click \"Add Vehicle\" to get started.",
 		"noTrailersRegistered": "No trailers registered. Click \"Add Trailer\" to get started.",
 		"checkVehicleTrailerAvailability": "Check Vehicle & Trailer Availability",
@@ -682,6 +727,7 @@
 		"platoonLeader": "Platoon Leader",
 		"noRoutesAvailable": "No routes available",
 		"noConvoysAvailable": "No convoys available",
+		"mobileViewerDisabled": "Route and convoy viewers are not available on mobile. Please use a desktop device for full map viewing.",
 		"noPersonnelAvailable": "No personnel available",
 		"noSquadsAvailable": "No squads available",
 		"noVehiclesAvailable": "No vehicles available",

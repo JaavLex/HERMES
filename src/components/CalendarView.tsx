@@ -14,7 +14,6 @@ import {
 	User,
 	ClipboardList,
 	X,
-	ExternalLink,
 	Truck,
 	Package,
 	GraduationCap,
@@ -153,6 +152,19 @@ const EVENT_TYPE_KEYS: Record<EventType, string> = {
 	OTHER: 'other',
 };
 
+// Mobile detection hook
+const useMediaQuery = (query: string) => {
+	const [matches, setMatches] = useState(false);
+	useEffect(() => {
+		const media = window.matchMedia(query);
+		if (media.matches !== matches) setMatches(media.matches);
+		const listener = () => setMatches(media.matches);
+		media.addEventListener('change', listener);
+		return () => media.removeEventListener('change', listener);
+	}, [matches, query]);
+	return matches;
+};
+
 interface Personnel {
 	id: string;
 	firstName: string;
@@ -228,13 +240,13 @@ interface RallyPoint {
 interface ConvoyItinerary {
 	id: string;
 	name: string;
-	pen?: { lat: number; lng: number; name: string };
-	pec?: { lat: number; lng: number; name: string };
-	paths?: ConvoyPath[];
+	pen: { lat: number; lng: number; name: string };
+	pec: { lat: number; lng: number; name: string };
+	paths: ConvoyPath[];
 	phaseLines?: PhaseLine[];
 	rallyPoints?: RallyPoint[];
 	avoidAreas?: AvoidArea[];
-	totalDistance?: number;
+	totalDistance: number;
 	createdAt?: Date | string;
 }
 
@@ -324,6 +336,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00 (full d
 export default function CalendarView() {
 	const navigate = useNavigate();
 	const { t } = useTranslation();
+	const isMobile = useMediaQuery('(max-width: 768px)');
 	const [events, setEvents] = useState<CalendarEvent[]>([]);
 	const [personnel, setPersonnel] = useState<Personnel[]>([]);
 	const [orders, setOrders] = useState<LogisticalOrder[]>([]);
@@ -463,15 +476,15 @@ export default function CalendarView() {
 					setRoutes(parsedRoutes);
 				}
 
-				// Load convoys from localStorage (full data for viewer modal)
-				const savedConvoys = localStorage.getItem('convoyItineraries');
-				if (savedConvoys) {
-					try {
-						const parsed = JSON.parse(savedConvoys);
-						setConvoys(parsed); // Keep full convoy data for the viewer modal
-					} catch (e) {
-						console.error('Error parsing convoys:', e);
-					}
+				// Load convoys from API
+				const convoysRes = await fetch('/api/convoys');
+				if (convoysRes.ok) {
+					const data = await convoysRes.json();
+					console.log('Loaded convoys from API:', data.length, 'convoys');
+					setConvoys(data); // Convoys are already parsed by the API
+				} else {
+					console.error('Failed to fetch convoys from API');
+					setConvoys([]);
 				}
 
 				// Fetch squads and command squad from organigram
@@ -1148,6 +1161,10 @@ export default function CalendarView() {
 	};
 
 	const openRouteDetail = (routeId: string) => {
+		if (isMobile) {
+			alert(t('calendar.mobileViewerDisabled'));
+			return;
+		}
 		const route = routes.find(r => r.id === routeId);
 		if (route) {
 			setSelectedRoute(route);
@@ -1156,6 +1173,10 @@ export default function CalendarView() {
 	};
 
 	const openConvoyDetail = (convoyId: string) => {
+		if (isMobile) {
+			alert(t('calendar.mobileViewerDisabled'));
+			return;
+		}
 		const convoy = convoys.find(c => c.id === convoyId);
 		if (convoy) {
 			setSelectedConvoy(convoy);
@@ -2182,263 +2203,276 @@ export default function CalendarView() {
 						</div>
 					</div>
 
-					{/* Events List Sidebar */}
-					<div className="cal-events-sidebar">
-						<h3>
-							{t('calendar.events')} ({dayEvents.length})
-						</h3>
-						{dayEvents.length === 0 ? (
-							<p className="cal-no-events">{t('calendar.noEventsScheduled')}</p>
-						) : (
-							<div className="cal-events-list">
-								{dayEvents.map(event => {
-									const personName = event.linkedPersonnelId
-										? getPersonnelName(event.linkedPersonnelId)
-										: null;
-									const typeConfig = EVENT_TYPE_CONFIG[event.eventType];
-									const TypeIcon = typeConfig?.icon || GraduationCap;
-									const eventColor = event.isPriorityMission
-										? PRIORITY_COLOR
-										: typeConfig?.color || '#3498db';
+					{/* Events List Sidebar - Hidden on Mobile */}
+					{!isMobile && (
+						<div className="cal-events-sidebar">
+							<h3>
+								{t('calendar.events')} ({dayEvents.length})
+							</h3>
+							{dayEvents.length === 0 ? (
+								<p className="cal-no-events">{t('calendar.noEventsScheduled')}</p>
+							) : (
+								<div className="cal-events-list">
+									{dayEvents.map(event => {
+										const personName = event.linkedPersonnelId
+											? getPersonnelName(event.linkedPersonnelId)
+											: null;
+										const typeConfig = EVENT_TYPE_CONFIG[event.eventType];
+										const TypeIcon = typeConfig?.icon || GraduationCap;
+										const eventColor = event.isPriorityMission
+											? PRIORITY_COLOR
+											: typeConfig?.color || '#3498db';
 
-									// Parse the new multi-assignment fields
-									const linkedPersonnelIds = parseJsonArray(
-										event.linkedPersonnelIds
-									);
-									const linkedSquadIds = parseJsonArray(event.linkedSquadIds);
-									const linkedRouteIds = parseJsonArray(event.linkedRouteIds);
-									const linkedConvoyIds = parseJsonArray(event.linkedConvoyIds);
-									const linkedVehicleIds = parseJsonArray(event.linkedVehicleIds);
-									const linkedTrailerIds = parseJsonArray(event.linkedTrailerIds);
+										// Parse the new multi-assignment fields
+										const linkedPersonnelIds = parseJsonArray(
+											event.linkedPersonnelIds
+										);
+										const linkedSquadIds = parseJsonArray(event.linkedSquadIds);
+										const linkedRouteIds = parseJsonArray(event.linkedRouteIds);
+										const linkedConvoyIds = parseJsonArray(event.linkedConvoyIds);
+										const linkedVehicleIds = parseJsonArray(event.linkedVehicleIds);
+										const linkedTrailerIds = parseJsonArray(event.linkedTrailerIds);
 
-									return (
-										<details
-											key={event.id}
-											className={`cal-event-card-dropdown ${
-												event.isPriorityMission ? 'priority' : ''
-											}`}
-											style={{ borderLeftColor: eventColor }}
-										>
-											<summary className="cal-event-summary">
-												<div className="cal-summary-left">
-													<span className="cal-card-time">
-														{event.startTime}
-														{event.endTime ? ` - ${event.endTime}` : ''}
-													</span>
-													<span className="cal-summary-title">{event.title}</span>
-													<span
-														className="cal-summary-type"
+										return (
+											<details
+												key={event.id}
+												className={`cal-event-card-dropdown ${
+													event.isPriorityMission ? 'priority' : ''
+												}`}
+												style={{ borderLeftColor: eventColor }}
+											>
+												<summary className="cal-event-summary">
+													<div className="cal-summary-left">
+														<span className="cal-card-time">
+															{event.startTime}
+															{event.endTime ? ` - ${event.endTime}` : ''}
+														</span>
+														<span className="cal-summary-title">{event.title}</span>
+														<span
+															className="cal-summary-type"
+															style={{ color: eventColor }}
+														>
+															<TypeIcon size={12} />
+														</span>
+													</div>
+													<div className="cal-summary-right">
+														{event.isPriorityMission && (
+															<AlertTriangle
+																size={14}
+																className="cal-priority-icon"
+															/>
+														)}
+													</div>
+												</summary>
+
+												<div className="cal-event-content">
+													<div
+														className="cal-card-type"
 														style={{ color: eventColor }}
 													>
-														<TypeIcon size={12} />
-													</span>
-												</div>
-												<div className="cal-summary-right">
-													{event.isPriorityMission && (
-														<AlertTriangle size={14} className="cal-priority-icon" />
+														<TypeIcon size={12} />{' '}
+														{t(
+															`calendar.eventTypes.${
+																EVENT_TYPE_KEYS[event.eventType]
+															}`
+														)}
+													</div>
+
+													{/* Legacy single personnel */}
+													{personName && (
+														<div className="cal-card-person">
+															<User size={12} /> {personName}
+														</div>
 													)}
-												</div>
-											</summary>
 
-											<div className="cal-event-content">
-												<div className="cal-card-type" style={{ color: eventColor }}>
-													<TypeIcon size={12} />{' '}
-													{t(
-														`calendar.eventTypes.${EVENT_TYPE_KEYS[event.eventType]}`
-													)}
-												</div>
-
-												{/* Legacy single personnel */}
-												{personName && (
-													<div className="cal-card-person">
-														<User size={12} /> {personName}
-													</div>
-												)}
-
-												{/* Multi-personnel assignment */}
-												{linkedPersonnelIds.length > 0 && (
-													<div className="cal-card-section-inline">
-														<span className="cal-section-label">
-															<User size={12} /> Personnel:
-														</span>
-														<div className="cal-card-links">
-															{linkedPersonnelIds.map(id => (
-																<button
-																	key={id}
-																	className="cal-link-btn personnel"
-																	onClick={() => openPersonnelDetail(id)}
-																>
-																	{getPersonnelName(id)}
-																</button>
-															))}
-														</div>
-													</div>
-												)}
-
-												{/* Squad/Group assignments */}
-												{linkedSquadIds.length > 0 && (
-													<div className="cal-card-section-inline">
-														<span className="cal-section-label">
-															<Users size={12} /> Groups:
-														</span>
-														<div className="cal-card-links">
-															{linkedSquadIds.map(id => (
-																<button
-																	key={id}
-																	className={`cal-link-btn squad ${
-																		commandSquad?.id === id ? 'command' : ''
-																	}`}
-																	onClick={() => openSquadDetail(id)}
-																>
-																	{commandSquad?.id === id && (
-																		<span className="cmd-badge">CMD</span>
-																	)}
-																	{getSquadName(id)}
-																</button>
-															))}
-														</div>
-													</div>
-												)}
-
-												{/* Route assignments */}
-												{linkedRouteIds.length > 0 && (
-													<div className="cal-card-section-inline">
-														<span className="cal-section-label">
-															<Route size={12} /> Routes:
-														</span>
-														<div className="cal-card-links">
-															{linkedRouteIds.map(id => (
-																<button
-																	key={id}
-																	className="cal-link-btn route"
-																	onClick={() => openRouteDetail(id)}
-																>
-																	{getRouteName(id)}
-																</button>
-															))}
-														</div>
-													</div>
-												)}
-
-												{/* Convoy assignments */}
-												{linkedConvoyIds.length > 0 && (
-													<div className="cal-card-section-inline">
-														<span className="cal-section-label">
-															<Navigation size={12} /> Convoys:
-														</span>
-														<div className="cal-card-links">
-															{linkedConvoyIds.map(id => (
-																<button
-																	key={id}
-																	className="cal-link-btn convoy"
-																	onClick={() => openConvoyDetail(id)}
-																>
-																	{getConvoyName(id)}
-																</button>
-															))}
-														</div>
-													</div>
-												)}
-
-												{/* Vehicle assignments */}
-												{linkedVehicleIds.length > 0 && (
-													<div className="cal-card-section-inline">
-														<span className="cal-section-label">
-															<Truck size={12} /> Vehicles:
-														</span>
-														<div className="cal-card-links">
-															{linkedVehicleIds.map(id => {
-																const vehicle = vehicles.find(v => v.id === id);
-																return (
+													{/* Multi-personnel assignment */}
+													{linkedPersonnelIds.length > 0 && (
+														<div className="cal-card-section-inline">
+															<span className="cal-section-label">
+																<User size={12} /> Personnel:
+															</span>
+															<div className="cal-card-links">
+																{linkedPersonnelIds.map(id => (
 																	<button
 																		key={id}
-																		className="cal-link-btn vehicle"
-																		onClick={() => {
-																			if (vehicle) {
-																				setSelectedVehicle(vehicle);
-																				setShowVehicleModal(true);
-																			}
-																		}}
+																		className="cal-link-btn personnel"
+																		onClick={() => openPersonnelDetail(id)}
 																	>
-																		{getVehicleName(id)}
+																		{getPersonnelName(id)}
 																	</button>
-																);
-															})}
+																))}
+															</div>
 														</div>
-													</div>
-												)}
+													)}
 
-												{/* Trailer assignments */}
-												{linkedTrailerIds.length > 0 && (
-													<div className="cal-card-section-inline">
-														<span className="cal-section-label">
-															<Car size={12} /> Trailers:
-														</span>
-														<div className="cal-card-links">
-															{linkedTrailerIds.map(id => {
-																const trailer = trailers.find(t => t.id === id);
-																return (
+													{/* Squad/Group assignments */}
+													{linkedSquadIds.length > 0 && (
+														<div className="cal-card-section-inline">
+															<span className="cal-section-label">
+																<Users size={12} /> Groups:
+															</span>
+															<div className="cal-card-links">
+																{linkedSquadIds.map(id => (
 																	<button
 																		key={id}
-																		className="cal-link-btn trailer"
-																		onClick={() => {
-																			if (trailer) {
-																				setSelectedTrailer(trailer);
-																				setShowTrailerModal(true);
-																			}
-																		}}
+																		className={`cal-link-btn squad ${
+																			commandSquad?.id === id ? 'command' : ''
+																		}`}
+																		onClick={() => openSquadDetail(id)}
 																	>
-																		{getTrailerName(id)}
+																		{commandSquad?.id === id && (
+																			<span className="cmd-badge">CMD</span>
+																		)}
+																		{getSquadName(id)}
 																	</button>
-																);
-															})}
+																))}
+															</div>
 														</div>
-													</div>
-												)}
+													)}
 
-												{event.notes && (
-													<p className="cal-card-notes">{event.notes}</p>
-												)}
-
-												{/* Linked orders */}
-												{event.linkedOrders && event.linkedOrders.length > 0 && (
-													<div className="cal-card-section-inline">
-														<span className="cal-section-label">
-															<ClipboardList size={12} /> Orders:
-														</span>
-														<div className="cal-card-links">
-															{event.linkedOrders.map(order => (
-																<button
-																	key={order.id}
-																	className={`cal-link-btn order ${order.status.toLowerCase()}`}
-																	onClick={() => openOrderDetail(order.id)}
-																>
-																	#{order.id.slice(-8).toUpperCase()}
-																</button>
-															))}
+													{/* Route assignments */}
+													{linkedRouteIds.length > 0 && (
+														<div className="cal-card-section-inline">
+															<span className="cal-section-label">
+																<Route size={12} /> Routes:
+															</span>
+															<div className="cal-card-links">
+																{linkedRouteIds.map(id => (
+																	<button
+																		key={id}
+																		className="cal-link-btn route"
+																		onClick={() => openRouteDetail(id)}
+																	>
+																		{getRouteName(id)}
+																	</button>
+																))}
+															</div>
 														</div>
-													</div>
-												)}
+													)}
 
-												<div className="cal-card-actions">
-													<button onClick={() => openEventModal(event)} title="Edit">
-														<Edit2 size={14} /> Edit
-													</button>
-													<button
-														onClick={() => handleDelete(event.id)}
-														className="delete"
-														title="Delete"
-													>
-														<Trash2 size={14} />
-													</button>
+													{/* Convoy assignments */}
+													{linkedConvoyIds.length > 0 && (
+														<div className="cal-card-section-inline">
+															<span className="cal-section-label">
+																<Navigation size={12} /> Convoys:
+															</span>
+															<div className="cal-card-links">
+																{linkedConvoyIds.map(id => (
+																	<button
+																		key={id}
+																		className="cal-link-btn convoy"
+																		onClick={() => openConvoyDetail(id)}
+																	>
+																		{getConvoyName(id)}
+																	</button>
+																))}
+															</div>
+														</div>
+													)}
+
+													{/* Vehicle assignments */}
+													{linkedVehicleIds.length > 0 && (
+														<div className="cal-card-section-inline">
+															<span className="cal-section-label">
+																<Truck size={12} /> Vehicles:
+															</span>
+															<div className="cal-card-links">
+																{linkedVehicleIds.map(id => {
+																	const vehicle = vehicles.find(v => v.id === id);
+																	return (
+																		<button
+																			key={id}
+																			className="cal-link-btn vehicle"
+																			onClick={() => {
+																				if (vehicle) {
+																					setSelectedVehicle(vehicle);
+																					setShowVehicleModal(true);
+																				}
+																			}}
+																		>
+																			{getVehicleName(id)}
+																		</button>
+																	);
+																})}
+															</div>
+														</div>
+													)}
+
+													{/* Trailer assignments */}
+													{linkedTrailerIds.length > 0 && (
+														<div className="cal-card-section-inline">
+															<span className="cal-section-label">
+																<Car size={12} /> Trailers:
+															</span>
+															<div className="cal-card-links">
+																{linkedTrailerIds.map(id => {
+																	const trailer = trailers.find(t => t.id === id);
+																	return (
+																		<button
+																			key={id}
+																			className="cal-link-btn trailer"
+																			onClick={() => {
+																				if (trailer) {
+																					setSelectedTrailer(trailer);
+																					setShowTrailerModal(true);
+																				}
+																			}}
+																		>
+																			{getTrailerName(id)}
+																		</button>
+																	);
+																})}
+															</div>
+														</div>
+													)}
+
+													{event.notes && (
+														<p className="cal-card-notes">{event.notes}</p>
+													)}
+
+													{/* Linked orders */}
+													{event.linkedOrders && event.linkedOrders.length > 0 && (
+														<div className="cal-card-section-inline">
+															<span className="cal-section-label">
+																<ClipboardList size={12} /> Orders:
+															</span>
+															<div className="cal-card-links">
+																{event.linkedOrders.map(order => (
+																	<button
+																		key={order.id}
+																		className={`cal-link-btn order ${order.status.toLowerCase()}`}
+																		onClick={() => openOrderDetail(order.id)}
+																	>
+																		#{order.id.slice(-8).toUpperCase()}
+																	</button>
+																))}
+															</div>
+														</div>
+													)}
+
+													<div className="cal-card-actions">
+														<button
+															onClick={() => openEventModal(event)}
+															title="Edit"
+														>
+															<Edit2 size={14} /> Edit
+														</button>
+														<button
+															onClick={() => handleDelete(event.id)}
+															className="delete"
+															title="Delete"
+														>
+															<Trash2 size={14} />
+														</button>
+													</div>
 												</div>
-											</div>
-										</details>
-									);
-								})}
-							</div>
-						)}
-					</div>
+											</details>
+										);
+									})}
+								</div>
+							)}
+						</div>
+					)}
 				</div>
 			</div>
 		);
@@ -2446,71 +2480,165 @@ export default function CalendarView() {
 
 	return (
 		<div className="calendar-page">
-			<div className="cal-header no-print">
-				<div className="cal-header-left">
-					<CalendarIcon size={28} />
-					<h1>{t('calendar.title')}</h1>
+			<div
+				className="cal-header no-print"
+				style={{
+					flexDirection: isMobile ? 'column' : 'row',
+					gap: isMobile ? '12px' : undefined,
+					padding: isMobile ? '12px' : undefined,
+				}}
+			>
+				<div
+					className="cal-header-left"
+					style={{
+						width: isMobile ? '100%' : undefined,
+						justifyContent: isMobile ? 'center' : undefined,
+					}}
+				>
+					<CalendarIcon size={isMobile ? 24 : 28} />
+					<h1 style={{ fontSize: isMobile ? '20px' : undefined }}>
+						{t('calendar.title')}
+					</h1>
 				</div>
-				<div className="cal-header-right">
-					<div className="cal-view-toggle">
+				<div
+					className="cal-header-right"
+					style={{
+						width: isMobile ? '100%' : undefined,
+						flexDirection: isMobile ? 'column' : 'row',
+						gap: isMobile ? '8px' : undefined,
+					}}
+				>
+					<div
+						className="cal-view-toggle"
+						style={{ width: isMobile ? '100%' : undefined }}
+					>
 						<button
 							className={viewMode === 'day' ? 'active' : ''}
 							onClick={() => setViewMode('day')}
+							style={{
+								flex: isMobile ? 1 : undefined,
+								fontSize: isMobile ? '13px' : undefined,
+							}}
 						>
 							{t('calendar.day')}
 						</button>
 						<button
 							className={viewMode === 'week' ? 'active' : ''}
 							onClick={() => setViewMode('week')}
+							style={{
+								flex: isMobile ? 1 : undefined,
+								fontSize: isMobile ? '13px' : undefined,
+							}}
 						>
 							{t('calendar.week')}
 						</button>
 					</div>
-					<button
-						className="btn btn-secondary"
-						onClick={viewMode === 'week' ? printWeekView : printDayView}
+					<div
+						style={{
+							display: 'flex',
+							gap: '8px',
+							width: isMobile ? '100%' : undefined,
+						}}
 					>
-						<Printer size={18} />
-						Print
-					</button>
-					<button className="btn btn-primary" onClick={() => openEventModal()}>
-						<Plus size={18} />
-						{t('calendar.newEvent')}
-					</button>
+						{!isMobile && (
+							<button
+								className="btn btn-secondary"
+								onClick={viewMode === 'week' ? printWeekView : printDayView}
+							>
+								<Printer size={18} />
+								Print
+							</button>
+						)}
+						<button
+							className="btn btn-primary"
+							onClick={() => openEventModal()}
+							style={{
+								flex: isMobile ? 1 : undefined,
+								fontSize: isMobile ? '13px' : undefined,
+								padding: isMobile ? '10px' : undefined,
+							}}
+						>
+							<Plus size={isMobile ? 16 : 18} />
+							{isMobile ? 'New' : t('calendar.newEvent')}
+						</button>
+					</div>
 				</div>
 			</div>
-
-			<div className="cal-nav no-print">
-				<button onClick={() => handleNavigate('prev')} className="cal-nav-btn">
-					<ChevronLeft size={24} />
+			<div
+				className="cal-nav no-print"
+				style={{
+					padding: isMobile ? '10px 12px' : undefined,
+					gap: isMobile ? '8px' : undefined,
+				}}
+			>
+				<button
+					onClick={() => handleNavigate('prev')}
+					className="cal-nav-btn"
+					style={{
+						padding: isMobile ? '6px 10px' : undefined,
+					}}
+				>
+					<ChevronLeft size={isMobile ? 20 : 24} />
 				</button>
-				<div className="cal-current-date">
+				<div
+					className="cal-current-date"
+					style={{
+						fontSize: isMobile ? '13px' : undefined,
+						padding: isMobile ? '6px 10px' : undefined,
+					}}
+				>
 					{viewMode === 'week'
-						? `${format(weekStart, 'MMM d', {
-								locale: getDateFnsLocale(),
-						  })} - ${format(weekEnd, 'MMM d, yyyy', {
-								locale: getDateFnsLocale(),
-						  })}`
+						? isMobile
+							? `${format(weekStart, 'd MMM', {
+									locale: getDateFnsLocale(),
+							  })} - ${format(weekEnd, 'd MMM yy', {
+									locale: getDateFnsLocale(),
+							  })}`
+							: `${format(weekStart, 'MMM d', {
+									locale: getDateFnsLocale(),
+							  })} - ${format(weekEnd, 'MMM d, yyyy', {
+									locale: getDateFnsLocale(),
+							  })}`
+						: isMobile
+						? format(currentDate, 'd MMM yyyy', { locale: getDateFnsLocale() })
 						: format(currentDate, 'MMMM d, yyyy', { locale: getDateFnsLocale() })}
 				</div>
-				<button onClick={() => handleNavigate('next')} className="cal-nav-btn">
-					<ChevronRight size={24} />
+				<button
+					onClick={() => handleNavigate('next')}
+					className="cal-nav-btn"
+					style={{
+						padding: isMobile ? '6px 10px' : undefined,
+					}}
+				>
+					<ChevronRight size={isMobile ? 20 : 24} />
 				</button>
-				<button onClick={goToToday} className="cal-today-btn">
+				<button
+					onClick={goToToday}
+					className="cal-today-btn"
+					style={{
+						fontSize: isMobile ? '12px' : undefined,
+						padding: isMobile ? '6px 12px' : undefined,
+					}}
+				>
 					{t('calendar.today')}
 				</button>
 			</div>
-
 			<div className="cal-main">
 				{viewMode === 'week' ? renderWeekView() : renderDayView()}
 			</div>
-
 			{/* Event Modal */}
 			{showEventModal && (
 				<div className="modal-overlay" onClick={() => setShowEventModal(false)}>
 					<div
 						className="modal-content cal-modal"
 						onClick={e => e.stopPropagation()}
+						style={{
+							maxWidth: isMobile ? '95%' : undefined,
+							width: isMobile ? '95%' : undefined,
+							maxHeight: isMobile ? '90vh' : undefined,
+							overflowY: isMobile ? 'auto' : undefined,
+							padding: isMobile ? '16px' : undefined,
+						}}
 					>
 						<div className="modal-header">
 							<h2>
@@ -2533,8 +2661,13 @@ export default function CalendarView() {
 									required
 								/>
 							</div>
-
-							<div className="cal-form-row">
+							<div
+								className="cal-form-row"
+								style={{
+									gridTemplateColumns: isMobile ? '1fr' : undefined,
+									gap: isMobile ? '12px' : undefined,
+								}}
+							>
 								<div className="cal-form-group">
 									<label>{t('common.date')} *</label>
 									<input
@@ -2606,7 +2739,6 @@ export default function CalendarView() {
 									<small>{t('calendar.leaveEmptyForMarker')}</small>
 								</div>
 							</div>
-
 							<div className="cal-form-group">
 								<label>{t('calendar.eventType')} *</label>
 								<div className="cal-event-type-select">
@@ -2641,9 +2773,13 @@ export default function CalendarView() {
 									})}
 								</div>
 							</div>
-
-							<div className="cal-form-group cal-checkbox">
-								<label>
+							<div
+								className="cal-form-group cal-checkbox"
+								style={{
+									fontSize: isMobile ? '14px' : undefined,
+								}}
+							>
+								<label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
 									<input
 										type="checkbox"
 										checked={formData.isPriorityMission}
@@ -2653,12 +2789,16 @@ export default function CalendarView() {
 												isPriorityMission: e.target.checked,
 											})
 										}
+										style={{
+											width: '16px',
+											height: '16px',
+											margin: 0,
+										}}
 									/>
-									<AlertTriangle size={16} />
+									<AlertTriangle size={isMobile ? 14 : 16} />
 									<span>{t('calendar.priorityMission')}</span>
 								</label>
-							</div>
-
+							</div>{' '}
 							{/* Routes & Convoys Section */}
 							<div className="cal-form-section">
 								<h3 className="cal-section-title">
@@ -2752,7 +2892,6 @@ export default function CalendarView() {
 									</div>
 								</div>
 							</div>
-
 							{/* Assignment Mode Toggle */}
 							<div className="cal-form-section">
 								<h3 className="cal-section-title">
@@ -2928,7 +3067,6 @@ export default function CalendarView() {
 									</div>
 								)}
 							</div>
-
 							{/* Vehicles & Trailers Section */}
 							<div className="cal-form-section">
 								<h3 className="cal-section-title">
@@ -3220,7 +3358,6 @@ export default function CalendarView() {
 									</div>
 								</div>
 							</div>
-
 							{/* Legacy single personnel (for backward compatibility) */}
 							<div className="cal-form-group cal-legacy-field">
 								<label>
@@ -3240,7 +3377,6 @@ export default function CalendarView() {
 									))}
 								</select>
 							</div>
-
 							<div className="cal-form-group">
 								<label>
 									<ClipboardList size={14} /> {t('calendar.linkedOrders')}
@@ -3283,7 +3419,6 @@ export default function CalendarView() {
 									})()}
 								</div>
 							</div>
-
 							<div className="cal-form-group">
 								<label>{t('common.notes')}</label>
 								<textarea
@@ -3293,7 +3428,6 @@ export default function CalendarView() {
 									placeholder={t('calendar.additionalNotesPlaceholder')}
 								/>
 							</div>
-
 							<div className="cal-form-actions">
 								<button
 									type="button"
@@ -3312,7 +3446,6 @@ export default function CalendarView() {
 					</div>
 				</div>
 			)}
-
 			{/* Personnel Detail Modal */}
 			{showPersonnelModal && selectedPersonnel && (
 				<div className="modal-overlay" onClick={() => setShowPersonnelModal(false)}>
@@ -3423,7 +3556,6 @@ export default function CalendarView() {
 					</div>
 				</div>
 			)}
-
 			{/* Squad Detail Modal */}
 			{showSquadModal && selectedSquad && (
 				<div className="modal-overlay" onClick={() => setShowSquadModal(false)}>
@@ -3535,7 +3667,6 @@ export default function CalendarView() {
 					</div>
 				</div>
 			)}
-
 			{/* Order Detail Modal */}
 			{showOrderModal &&
 				selectedOrder &&
@@ -3675,7 +3806,6 @@ export default function CalendarView() {
 						</div>
 					);
 				})()}
-
 			{/* Route Viewer Modal - uses the same modal as Map view */}
 			<RouteViewerModal
 				isOpen={showRouteModal}
@@ -3688,24 +3818,12 @@ export default function CalendarView() {
 					}
 				}
 			/>
-
 			{/* Convoy Viewer Modal - uses the same modal as Map view */}
 			<ConvoyViewerModal
 				isOpen={showConvoyModal}
 				onClose={() => setShowConvoyModal(false)}
-				convoy={
-					selectedConvoy as ConvoyItinerary & {
-						pen: { lat: number; lng: number; name: string };
-						pec: { lat: number; lng: number; name: string };
-						paths: ConvoyPath[];
-						phaseLines: PhaseLine[];
-						rallyPoints: RallyPoint[];
-						totalDistance: number;
-						createdAt: Date | string;
-					}
-				}
-			/>
-
+				convoy={selectedConvoy || null}
+			/>{' '}
 			{/* Vehicle Detail Modal */}
 			{showVehicleModal && selectedVehicle && (
 				<div className="modal-overlay" onClick={() => setShowVehicleModal(false)}>
@@ -3864,7 +3982,6 @@ export default function CalendarView() {
 					</div>
 				</div>
 			)}
-
 			{/* Trailer Detail Modal */}
 			{showTrailerModal && selectedTrailer && (
 				<div className="modal-overlay" onClick={() => setShowTrailerModal(false)}>
@@ -4031,7 +4148,6 @@ export default function CalendarView() {
 					</div>
 				</div>
 			)}
-
 			{/* Journal Modal */}
 			{showJournalModal && journalModalDate && (
 				<div className="modal-overlay" onClick={() => setShowJournalModal(false)}>
