@@ -92,41 +92,32 @@ type NATOSupplyClass =
 	| 'CLASS_IX'
 	| 'CLASS_X';
 
-// NATO Supply Class definitions
-const NATO_CLASSES: Record<
-	NATOSupplyClass,
-	{ name: string; shortName: string; icon: string }
-> = {
-	CLASS_I: { name: 'Class I - Subsistence', shortName: 'Subsistence', icon: 'I' },
-	CLASS_II: {
-		name: 'Class II - Clothing & Equipment',
-		shortName: 'Equipment',
-		icon: 'II',
-	},
-	CLASS_III: { name: 'Class III - POL', shortName: 'POL/Fuel', icon: 'III' },
-	CLASS_IV: {
-		name: 'Class IV - Construction',
-		shortName: 'Construction',
-		icon: 'IV',
-	},
-	CLASS_V: { name: 'Class V - Ammunition', shortName: 'Ammunition', icon: 'V' },
-	CLASS_VI: {
-		name: 'Class VI - Personal Demand',
-		shortName: 'Personal',
-		icon: 'VI',
-	},
-	CLASS_VII: {
-		name: 'Class VII - Major End Items',
-		shortName: 'Major Items',
-		icon: 'VII',
-	},
-	CLASS_VIII: { name: 'Class VIII - Medical', shortName: 'Medical', icon: 'VIII' },
-	CLASS_IX: {
-		name: 'Class IX - Repair Parts',
-		shortName: 'Repair Parts',
-		icon: 'IX',
-	},
-	CLASS_X: { name: 'Class X - Miscellaneous', shortName: 'Misc', icon: 'X' },
+// NATO Supply Class keys (for iteration)
+const NATO_CLASS_KEYS: NATOSupplyClass[] = [
+	'CLASS_I',
+	'CLASS_II',
+	'CLASS_III',
+	'CLASS_IV',
+	'CLASS_V',
+	'CLASS_VI',
+	'CLASS_VII',
+	'CLASS_VIII',
+	'CLASS_IX',
+	'CLASS_X',
+];
+
+// NATO Supply Class icons only (static, no translation needed)
+const NATO_CLASS_ICONS: Record<NATOSupplyClass, string> = {
+	CLASS_I: 'I',
+	CLASS_II: 'II',
+	CLASS_III: 'III',
+	CLASS_IV: 'IV',
+	CLASS_V: 'V',
+	CLASS_VI: 'VI',
+	CLASS_VII: 'VII',
+	CLASS_VIII: 'VIII',
+	CLASS_IX: 'IX',
+	CLASS_X: 'X',
 };
 
 const RANKS: Record<string, string> = {
@@ -137,6 +128,14 @@ const RANKS: Record<string, string> = {
 	LIEUTENANT: 'Lt',
 	CAPTAIN: 'Cpt',
 	MAJOR: 'Maj',
+};
+
+// Translation-aware getter
+const getRankAbbr = (rank: string, t: (key: string) => string): string => {
+	const translated = t(`personnel.rankAbbreviations.${rank}`);
+	return translated && !translated.includes('rankAbbreviations')
+		? translated
+		: RANKS[rank] || rank;
 };
 
 export default function LogisticalOrders() {
@@ -464,7 +463,7 @@ export default function LogisticalOrders() {
 		e.preventDefault();
 
 		if (orderItems.length === 0) {
-			alert('Please add at least one item to the order.');
+			alert(t('orders.addAtLeastOneItem'));
 			return;
 		}
 
@@ -502,7 +501,7 @@ export default function LogisticalOrders() {
 
 	// Delete order (simple)
 	const deleteOrder = async (id: string) => {
-		if (!confirm('Delete this order? Inventory will NOT be restored.')) return;
+		if (!confirm(t('orders.deleteConfirm'))) return;
 
 		try {
 			await fetch(`/api/orders/${id}`, { method: 'DELETE' });
@@ -515,7 +514,7 @@ export default function LogisticalOrders() {
 
 	// Delete order and restore inventory
 	const deleteAndRestore = async (id: string) => {
-		if (!confirm('Delete this order and RESTORE all items to inventory?')) return;
+		if (!confirm(t('orders.deleteRestoreConfirm'))) return;
 
 		try {
 			await fetch(`/api/orders/${id}/restore`, { method: 'DELETE' });
@@ -572,7 +571,7 @@ export default function LogisticalOrders() {
 			}));
 
 		if (returns.length === 0) {
-			alert('Please enter quantities for items to return.');
+			alert(t('orders.enterReturnQty'));
 			return;
 		}
 
@@ -588,14 +587,18 @@ export default function LogisticalOrders() {
 				fetchSupplies();
 				fetchFuelTankers();
 				closeReturnModal();
-				alert('Returns processed successfully!');
+				alert(t('orders.returnsProcessed'));
 			} else {
 				const error = await res.json();
-				alert(`Error: ${error.error || 'Failed to process returns'}`);
+				alert(
+					`${t('common.error')}: ${
+						error.error || t('orders.failedToProcessReturns')
+					}`
+				);
 			}
 		} catch (error) {
 			console.error('Error processing returns:', error);
-			alert('Failed to process returns. Please try again.');
+			alert(t('orders.failedToProcessReturns'));
 		}
 	};
 
@@ -614,7 +617,7 @@ export default function LogisticalOrders() {
 				<tr>
 					<td style="padding: 8px; border: 1px solid #ccc;">${idx + 1}</td>
 					<td style="padding: 8px; border: 1px solid #ccc; font-weight: bold;">${
-						NATO_CLASSES[item.natoClass as NATOSupplyClass]?.icon || ''
+						NATO_CLASS_ICONS[item.natoClass as NATOSupplyClass] || ''
 					}</td>
 					<td style="padding: 8px; border: 1px solid #ccc;">${item.name}${
 					item.sourceName ? ` (${item.sourceName})` : ''
@@ -637,30 +640,34 @@ export default function LogisticalOrders() {
 
 		const generatePage = (isCopy: boolean) => `
 			<div class="page${isCopy ? ' page-break' : ''}">
-				${isCopy ? '<div class="watermark">COPY</div>' : ''}
+				${isCopy ? `<div class="watermark">${t('orders.copy')}</div>` : ''}
 				<div class="header">
 					<div class="logo">+</div>
 					<div class="title">
 						<h1>HERMES</h1>
-						<h2>Material Delivery Order</h2>
+						<h2>${t('orders.materialDeliveryOrder')}</h2>
 					</div>
 					<div class="order-info">
-						<div class="order-number">Order #${order.id.slice(-8).toUpperCase()}</div>
+						<div class="order-number">${t('orders.orderNumber')} #${order.id
+			.slice(-8)
+			.toUpperCase()}</div>
 						<div class="order-date">${orderDate}</div>
 					</div>
 				</div>
 
 				<div class="info-section">
 					<div class="info-box">
-						<h3>Recipient</h3>
-						<p class="recipient-name">${
-							RANKS[order.personInChargeRank] || order.personInChargeRank
-						} ${order.personInChargeName}</p>
+						<h3>${t('orders.recipient')}</h3>
+						<p class="recipient-name">${getRankAbbr(order.personInChargeRank, t)} ${
+			order.personInChargeName
+		}</p>
 						<p>${order.platoon} - ${order.company}</p>
 					</div>
 					<div class="info-box">
-						<h3>Status</h3>
-						<p class="status ${order.status.toLowerCase()}">${order.status}</p>
+						<h3>${t('common.status')}</h3>
+						<p class="status ${order.status.toLowerCase()}">${t(
+			`orders.status.${order.status.toLowerCase()}`
+		)}</p>
 					</div>
 				</div>
 
@@ -668,7 +675,7 @@ export default function LogisticalOrders() {
 					order.notes
 						? `
 				<div class="notes-section">
-					<h3>Notes</h3>
+					<h3>${t('common.notes')}</h3>
 					<p>${order.notes}</p>
 				</div>
 				`
@@ -676,16 +683,16 @@ export default function LogisticalOrders() {
 				}
 
 				<div class="items-section">
-					<h3>Ordered Items</h3>
+					<h3>${t('orders.orderedItems')}</h3>
 					<table>
 						<thead>
 							<tr>
 								<th style="width: 40px;">#</th>
-								<th style="width: 50px;">Class</th>
-								<th>Item Description</th>
-								<th style="width: 100px; text-align: right;">Ordered</th>
-								<th style="width: 100px; text-align: right;">Returned</th>
-								<th style="width: 100px; text-align: right;">Net Qty</th>
+								<th style="width: 50px;">${t('orders.class')}</th>
+								<th>${t('orders.itemDescription')}</th>
+								<th style="width: 100px; text-align: right;">${t('orders.ordered')}</th>
+								<th style="width: 100px; text-align: right;">${t('orders.returned')}</th>
+								<th style="width: 100px; text-align: right;">${t('orders.netQty')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -696,22 +703,24 @@ export default function LogisticalOrders() {
 
 				<div class="signatures">
 					<div class="signature-box">
-						<h4>Deliverer</h4>
+						<h4>${t('orders.deliverer')}</h4>
 						<div class="signature-line"></div>
-						<p class="signature-label">Name, Rank & Signature</p>
-						<p class="signature-date">Date: _______________</p>
+						<p class="signature-label">${t('orders.nameRankSignature')}</p>
+						<p class="signature-date">${t('orders.signatureDate')}: _______________</p>
 					</div>
 					<div class="signature-box">
-						<h4>Recipient</h4>
+						<h4>${t('orders.recipient')}</h4>
 						<div class="signature-line"></div>
-						<p class="signature-label">Name, Rank & Signature</p>
-						<p class="signature-date">Date: _______________</p>
-						<p class="signature-note">By signing, I confirm receipt of all items listed above.</p>
+						<p class="signature-label">${t('orders.nameRankSignature')}</p>
+						<p class="signature-date">${t('orders.signatureDate')}: _______________</p>
+						<p class="signature-note">${t('orders.recipientConfirmation')}</p>
 					</div>
 				</div>
 
 				<div class="footer">
-					<p>Printed: ${printDate} | ${isCopy ? 'RECIPIENT COPY' : 'ORIGINAL'}</p>
+					<p>${t('common.printed')}: ${printDate} | ${
+			isCopy ? t('orders.recipientCopy') : t('orders.original')
+		}</p>
 				</div>
 			</div>
 		`;
@@ -980,7 +989,7 @@ export default function LogisticalOrders() {
 						style={{ marginBottom: '12px' }}
 					/>
 					<div className="stat-value">{orders.length}</div>
-					<div className="stat-label">Total Orders</div>
+					<div className="stat-label">{t('orders.totalOrders')}</div>
 				</div>
 				<div className="stat-card">
 					<Calendar
@@ -997,7 +1006,7 @@ export default function LogisticalOrders() {
 							}).length
 						}
 					</div>
-					<div className="stat-label">Today's Orders</div>
+					<div className="stat-label">{t('orders.todaysOrders')}</div>
 				</div>
 				<div className="stat-card">
 					<Fuel
@@ -1017,7 +1026,7 @@ export default function LogisticalOrders() {
 							.toLocaleString()}
 						L
 					</div>
-					<div className="stat-label">Fuel Available</div>
+					<div className="stat-label">{t('orders.fuelAvailable')}</div>
 				</div>
 				<div className="stat-card">
 					<CheckCircle
@@ -1028,7 +1037,7 @@ export default function LogisticalOrders() {
 					<div className="stat-value" style={{ color: 'var(--success)' }}>
 						{supplies.filter(s => !s.linkedTrailerId && s.quantity > 0).length}
 					</div>
-					<div className="stat-label">Items In Stock</div>
+					<div className="stat-label">{t('orders.itemsInStock')}</div>
 				</div>
 			</div>
 
@@ -1039,7 +1048,7 @@ export default function LogisticalOrders() {
 					onClick={() => setShowForm(true)}
 					style={{ marginBottom: '20px' }}
 				>
-					<Plus size={16} /> Create New Order
+					<Plus size={16} /> {t('orders.createNewOrder')}
 				</button>
 			)}
 
@@ -1047,7 +1056,7 @@ export default function LogisticalOrders() {
 			{showForm && (
 				<div className="card" style={{ marginBottom: '24px' }}>
 					<div className="card-header">
-						<h2 className="card-title">New Logistical Order</h2>
+						<h2 className="card-title">{t('orders.newOrder')}</h2>
 					</div>
 					<form onSubmit={handleSubmit}>
 						{/* Order Details */}
@@ -1060,7 +1069,7 @@ export default function LogisticalOrders() {
 							}}
 						>
 							<div className="form-group">
-								<label className="form-label">Order Date *</label>
+								<label className="form-label">{t('orders.orderDate')} *</label>
 								<input
 									type="date"
 									className="form-input"
@@ -1072,7 +1081,7 @@ export default function LogisticalOrders() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Platoon *</label>
+								<label className="form-label">{t('orders.platoon')} *</label>
 								<input
 									type="text"
 									className="form-input"
@@ -1080,12 +1089,12 @@ export default function LogisticalOrders() {
 									onChange={e =>
 										setFormData(prev => ({ ...prev, platoon: e.target.value }))
 									}
-									placeholder="e.g., Log Platoon 1"
+									placeholder={t('orders.platoonPlaceholder')}
 									required
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Company *</label>
+								<label className="form-label">{t('orders.company')} *</label>
 								<input
 									type="text"
 									className="form-input"
@@ -1093,12 +1102,12 @@ export default function LogisticalOrders() {
 									onChange={e =>
 										setFormData(prev => ({ ...prev, company: e.target.value }))
 									}
-									placeholder="e.g., Cp log 1"
+									placeholder={t('orders.companyPlaceholder')}
 									required
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Notes</label>
+								<label className="form-label">{t('common.notes')}</label>
 								<input
 									type="text"
 									className="form-input"
@@ -1106,7 +1115,7 @@ export default function LogisticalOrders() {
 									onChange={e =>
 										setFormData(prev => ({ ...prev, notes: e.target.value }))
 									}
-									placeholder="Optional notes"
+									placeholder={t('orders.optionalNotes')}
 								/>
 							</div>
 						</div>
@@ -1129,7 +1138,7 @@ export default function LogisticalOrders() {
 									gap: '8px',
 								}}
 							>
-								<User size={16} /> Person in Charge
+								<User size={16} /> {t('orders.personInCharge')}
 							</h3>
 							<div
 								style={{
@@ -1139,7 +1148,7 @@ export default function LogisticalOrders() {
 								}}
 							>
 								<div className="form-group" style={{ marginBottom: 0 }}>
-									<label className="form-label">Rank *</label>
+									<label className="form-label">{t('orders.rank')} *</label>
 									<select
 										className="form-select"
 										value={formData.personInChargeRank}
@@ -1159,7 +1168,7 @@ export default function LogisticalOrders() {
 									</select>
 								</div>
 								<div className="form-group" style={{ marginBottom: 0 }}>
-									<label className="form-label">Name *</label>
+									<label className="form-label">{t('common.name')} *</label>
 									<input
 										type="text"
 										className="form-input"
@@ -1170,7 +1179,7 @@ export default function LogisticalOrders() {
 												personInChargeName: e.target.value,
 											}))
 										}
-										placeholder="Last name"
+										placeholder={t('orders.namePlaceholder')}
 										required
 									/>
 								</div>
@@ -1203,21 +1212,22 @@ export default function LogisticalOrders() {
 										gap: '8px',
 									}}
 								>
-									<Package size={16} /> Order Items ({orderItems.length})
+									<Package size={16} /> {t('orders.orderItems')} ({orderItems.length}
+									)
 								</h3>
 								<button
 									type="button"
 									className="btn btn-small btn-primary"
 									onClick={() => setShowAddItem(true)}
 								>
-									<Plus size={14} /> Add Item
+									<Plus size={14} /> {t('orders.addItem')}
 								</button>
 							</div>
 
 							{/* Items List */}
 							{orderItems.length === 0 ? (
 								<div style={{ textAlign: 'center', padding: '30px', opacity: 0.6 }}>
-									No items added yet. Click "Add Item" to start.
+									{t('orders.noItemsYet')}
 								</div>
 							) : (
 								<table
@@ -1239,7 +1249,7 @@ export default function LogisticalOrders() {
 													padding: '12px 16px',
 												}}
 											>
-												Class
+												{t('orders.class')}
 											</th>
 											<th
 												style={{
@@ -1249,7 +1259,7 @@ export default function LogisticalOrders() {
 													padding: '12px 16px',
 												}}
 											>
-												Item
+												{t('orders.item')}
 											</th>
 											<th
 												style={{
@@ -1259,7 +1269,7 @@ export default function LogisticalOrders() {
 													padding: '12px 16px',
 												}}
 											>
-												Source
+												{t('orders.source')}
 											</th>
 											<th
 												style={{
@@ -1270,7 +1280,7 @@ export default function LogisticalOrders() {
 													padding: '12px 16px',
 												}}
 											>
-												Quantity
+												{t('orders.quantity')}
 											</th>
 											<th
 												style={{
@@ -1300,13 +1310,10 @@ export default function LogisticalOrders() {
 														}}
 													>
 														<span style={{ fontSize: '16px' }}>
-															{NATO_CLASSES[item.natoClass as NATOSupplyClass]?.icon}
+															{NATO_CLASS_ICONS[item.natoClass as NATOSupplyClass]}
 														</span>
 														<span style={{ fontWeight: '500' }}>
-															{
-																NATO_CLASSES[item.natoClass as NATOSupplyClass]
-																	?.shortName
-															}
+															{t(`supplies.natoClasses.${item.natoClass}`)}
 														</span>
 													</span>
 												</td>
@@ -1404,7 +1411,7 @@ export default function LogisticalOrders() {
 											zIndex: 1,
 										}}
 									>
-										<h2 className="card-title">Add Item to Order</h2>
+										<h2 className="card-title">{t('orders.addItemToOrder')}</h2>
 										<button
 											type="button"
 											className="btn btn-small btn-secondary"
@@ -1416,7 +1423,7 @@ export default function LogisticalOrders() {
 
 									{/* Class Selector */}
 									<div style={{ marginBottom: '16px' }}>
-										<label className="form-label">Select NATO Class</label>
+										<label className="form-label">{t('orders.selectClass')}</label>
 										<select
 											className="form-select"
 											value={selectedClass}
@@ -1424,9 +1431,9 @@ export default function LogisticalOrders() {
 												setSelectedClass(e.target.value as NATOSupplyClass)
 											}
 										>
-											{Object.entries(NATO_CLASSES).map(([key, info]) => (
+											{NATO_CLASS_KEYS.map(key => (
 												<option key={key} value={key}>
-													{info.icon} {info.name}
+													{NATO_CLASS_ICONS[key]} {t(`supplies.natoClasses.${key}`)}
 												</option>
 											))}
 										</select>
@@ -1453,7 +1460,7 @@ export default function LogisticalOrders() {
 													gap: '6px',
 												}}
 											>
-												<Fuel size={14} /> Fuel Tankers (Trailers & Vehicles)
+												<Fuel size={14} /> {t('orders.fuelTankers')}
 											</h4>
 											{fuelSources.map(source => {
 												const available = getAvailableFuel(source.id);
@@ -1463,8 +1470,8 @@ export default function LogisticalOrders() {
 														: (source as Trailer).fuelCapacity || 0;
 												const sourceLabel =
 													source.sourceType === 'vehicle'
-														? 'Vehicle'
-														: 'Trailer';
+														? t('orders.vehicle')
+														: t('orders.trailer');
 												return (
 													<div
 														key={source.id}
@@ -1493,8 +1500,8 @@ export default function LogisticalOrders() {
 																</span>
 															</div>
 															<div style={{ fontSize: '12px', opacity: 0.8 }}>
-																Available: {available.toLocaleString()}L /{' '}
-																{capacity.toLocaleString()}L
+																{t('orders.available')}: {available.toLocaleString()}
+																L / {capacity.toLocaleString()}L
 															</div>
 														</div>
 														{available > 0 && (
@@ -1506,7 +1513,7 @@ export default function LogisticalOrders() {
 														)}
 														{available === 0 && (
 															<span style={{ fontSize: '12px', opacity: 0.6 }}>
-																Empty
+																{t('orders.empty')}
 															</span>
 														)}
 													</div>
@@ -1518,8 +1525,9 @@ export default function LogisticalOrders() {
 									{/* Supplies List */}
 									<div>
 										<h4 style={{ margin: '0 0 12px 0', fontSize: '13px' }}>
-											{NATO_CLASSES[selectedClass].icon}{' '}
-											{NATO_CLASSES[selectedClass].shortName} Items
+											{NATO_CLASS_ICONS[selectedClass]}{' '}
+											{t(`supplies.natoClasses.${selectedClass}`)} -{' '}
+											{t('orders.items')}
 										</h4>
 										{getSuppliesByClass(selectedClass).length === 0 ? (
 											<div
@@ -1529,7 +1537,7 @@ export default function LogisticalOrders() {
 													opacity: 0.6,
 												}}
 											>
-												No items available in this class.
+												{t('orders.noItemsInClass')}
 											</div>
 										) : (
 											<div
@@ -1570,8 +1578,8 @@ export default function LogisticalOrders() {
 																				: 'var(--text-muted)',
 																	}}
 																>
-																	Available: {available.toLocaleString()}{' '}
-																	{supply.unit}
+																	{t('orders.available')}:{' '}
+																	{available.toLocaleString()} {supply.unit}
 																</div>
 															</div>
 															{available > 0 && (
@@ -1588,7 +1596,8 @@ export default function LogisticalOrders() {
 																		color: 'var(--warning)',
 																	}}
 																>
-																	<AlertTriangle size={12} /> Out of stock
+																	<AlertTriangle size={12} />{' '}
+																	{t('orders.outOfStock')}
 																</span>
 															)}
 														</div>
@@ -1610,7 +1619,7 @@ export default function LogisticalOrders() {
 								className="btn btn-secondary"
 								onClick={resetForm}
 							>
-								Cancel
+								{t('common.cancel')}
 							</button>
 							<button
 								type="submit"
@@ -1618,7 +1627,7 @@ export default function LogisticalOrders() {
 								disabled={orderItems.length === 0}
 							>
 								<CheckCircle size={16} style={{ marginRight: '6px' }} />
-								Create Order
+								{t('orders.createOrder')}
 							</button>
 						</div>
 					</form>
@@ -1628,12 +1637,12 @@ export default function LogisticalOrders() {
 			{/* Orders History */}
 			<div className="card">
 				<div className="card-header">
-					<h2 className="card-title">Order History</h2>
+					<h2 className="card-title">{t('orders.orderHistory')}</h2>
 				</div>
 
 				{orders.length === 0 ? (
 					<div style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
-						No orders yet. Create your first logistical order above.
+						{t('orders.noOrdersYet')}
 					</div>
 				) : (
 					<div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -1663,7 +1672,7 @@ export default function LogisticalOrders() {
 								<Search size={16} color="var(--text-muted)" />
 								<input
 									type="text"
-									placeholder="Search by order #, platoon, company, or name..."
+									placeholder={t('orders.searchPlaceholder')}
 									value={searchTerm}
 									onChange={e => setSearchTerm(e.target.value)}
 									style={{
@@ -1681,13 +1690,13 @@ export default function LogisticalOrders() {
 										onClick={() => setSearchTerm('')}
 										style={{ padding: '4px 8px', fontSize: '11px' }}
 									>
-										Clear
+										{t('orders.clear')}
 									</button>
 								)}
 							</div>
 
 							<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-								<span style={{ fontWeight: 'bold' }}>Sort by:</span>
+								<span style={{ fontWeight: 'bold' }}>{t('orders.sortBy')}:</span>
 								<button
 									className="btn btn-small btn-secondary"
 									onClick={() => handleSort('date')}
@@ -1702,7 +1711,7 @@ export default function LogisticalOrders() {
 										color: sortConfig.key === 'date' ? 'white' : 'inherit',
 									}}
 								>
-									Date
+									{t('orders.date')}
 									{sortConfig.key === 'date' &&
 										(sortConfig.direction === 'asc' ? (
 											<ArrowUp size={14} />
@@ -1724,7 +1733,7 @@ export default function LogisticalOrders() {
 										color: sortConfig.key === 'platoon' ? 'white' : 'inherit',
 									}}
 								>
-									Platoon
+									{t('orders.platoon')}
 									{sortConfig.key === 'platoon' &&
 										(sortConfig.direction === 'asc' ? (
 											<ArrowUp size={14} />
@@ -1746,7 +1755,7 @@ export default function LogisticalOrders() {
 										color: sortConfig.key === 'company' ? 'white' : 'inherit',
 									}}
 								>
-									Company
+									{t('orders.company')}
 									{sortConfig.key === 'company' &&
 										(sortConfig.direction === 'asc' ? (
 											<ArrowUp size={14} />
@@ -1768,7 +1777,7 @@ export default function LogisticalOrders() {
 										color: sortConfig.key === 'status' ? 'white' : 'inherit',
 									}}
 								>
-									Status
+									{t('common.status')}
 									{sortConfig.key === 'status' &&
 										(sortConfig.direction === 'asc' ? (
 											<ArrowUp size={14} />
@@ -1836,7 +1845,7 @@ export default function LogisticalOrders() {
 												{order.platoon} - {order.company}
 											</div>
 											<div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-												{RANKS[order.personInChargeRank] || order.personInChargeRank}{' '}
+												{getRankAbbr(order.personInChargeRank, t)}{' '}
 												{order.personInChargeName}
 											</div>
 										</div>
@@ -1853,7 +1862,7 @@ export default function LogisticalOrders() {
 														borderRadius: '4px',
 													}}
 												>
-													{NATO_CLASSES[cls as NATOSupplyClass]?.icon} {count}
+													{NATO_CLASS_ICONS[cls as NATOSupplyClass]} {count}
 												</span>
 											))}
 										</div>
@@ -1880,11 +1889,13 @@ export default function LogisticalOrders() {
 											) : (
 												<Clock size={12} />
 											)}
-											{order.status === 'DELIVERED' ? 'Delivered' : 'Pending'}
+											{order.status === 'DELIVERED'
+												? t('orders.status.delivered')
+												: t('orders.status.pending')}
 										</span>
 
 										<div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-											{items.length} items
+											{items.length} {t('orders.items')}
 										</div>
 									</div>
 
@@ -1908,7 +1919,9 @@ export default function LogisticalOrders() {
 													borderRadius: '8px',
 												}}
 											>
-												<span style={{ fontWeight: 'bold' }}>Status:</span>
+												<span style={{ fontWeight: 'bold' }}>
+													{t('orders.statusLabel')}
+												</span>
 												<button
 													className={`btn btn-small ${
 														order.status === 'PENDING'
@@ -1925,7 +1938,7 @@ export default function LogisticalOrders() {
 														gap: '4px',
 													}}
 												>
-													<Clock size={14} /> Pending
+													<Clock size={14} /> {t('orders.status.pending')}
 												</button>
 												<button
 													className={`btn btn-small ${
@@ -1943,7 +1956,7 @@ export default function LogisticalOrders() {
 														gap: '4px',
 													}}
 												>
-													<CheckCircle size={14} /> Delivered
+													<CheckCircle size={14} /> {t('orders.status.delivered')}
 												</button>
 
 												<div
@@ -1961,7 +1974,7 @@ export default function LogisticalOrders() {
 															gap: '6px',
 														}}
 													>
-														<Printer size={14} /> Print
+														<Printer size={14} /> {t('common.print')}
 													</button>
 													<button
 														className="btn btn-small btn-secondary"
@@ -1975,7 +1988,7 @@ export default function LogisticalOrders() {
 															gap: '6px',
 														}}
 													>
-														<Undo2 size={14} /> Recipient Return
+														<Undo2 size={14} /> {t('orders.recipientReturn')}
 													</button>
 												</div>
 											</div>
@@ -1990,7 +2003,7 @@ export default function LogisticalOrders() {
 														fontSize: '13px',
 													}}
 												>
-													<strong>Notes:</strong> {order.notes}
+													<strong>{t('common.notes')}:</strong> {order.notes}
 												</div>
 											)}
 
@@ -2023,7 +2036,7 @@ export default function LogisticalOrders() {
 																	gap: '6px',
 																}}
 															>
-																Class
+																{t('orders.class')}
 																{itemSortConfigs[order.id]?.key === 'class' &&
 																	(itemSortConfigs[order.id].direction === 'asc' ? (
 																		<ArrowUp size={14} />
@@ -2050,7 +2063,7 @@ export default function LogisticalOrders() {
 																	gap: '6px',
 																}}
 															>
-																Item
+																{t('orders.item')}
 																{itemSortConfigs[order.id]?.key === 'item' &&
 																	(itemSortConfigs[order.id].direction === 'asc' ? (
 																		<ArrowUp size={14} />
@@ -2077,7 +2090,7 @@ export default function LogisticalOrders() {
 																	gap: '6px',
 																}}
 															>
-																Source
+																{t('orders.source')}
 																{itemSortConfigs[order.id]?.key === 'source' &&
 																	(itemSortConfigs[order.id].direction === 'asc' ? (
 																		<ArrowUp size={14} />
@@ -2106,7 +2119,7 @@ export default function LogisticalOrders() {
 																	gap: '6px',
 																}}
 															>
-																Ordered
+																{t('orders.ordered')}
 																{itemSortConfigs[order.id]?.key === 'ordered' &&
 																	(itemSortConfigs[order.id].direction === 'asc' ? (
 																		<ArrowUp size={14} />
@@ -2135,7 +2148,7 @@ export default function LogisticalOrders() {
 																	gap: '6px',
 																}}
 															>
-																Returned
+																{t('orders.returned')}
 																{itemSortConfigs[order.id]?.key === 'returned' &&
 																	(itemSortConfigs[order.id].direction === 'asc' ? (
 																		<ArrowUp size={14} />
@@ -2164,7 +2177,7 @@ export default function LogisticalOrders() {
 																	gap: '6px',
 																}}
 															>
-																Used
+																{t('orders.used')}
 																{itemSortConfigs[order.id]?.key === 'used' &&
 																	(itemSortConfigs[order.id].direction === 'asc' ? (
 																		<ArrowUp size={14} />
@@ -2197,17 +2210,13 @@ export default function LogisticalOrders() {
 																	>
 																		<span style={{ fontSize: '16px' }}>
 																			{
-																				NATO_CLASSES[
+																				NATO_CLASS_ICONS[
 																					item.natoClass as NATOSupplyClass
-																				]?.icon
+																				]
 																			}
 																		</span>
 																		<span style={{ fontWeight: '500' }}>
-																			{
-																				NATO_CLASSES[
-																					item.natoClass as NATOSupplyClass
-																				]?.shortName
-																			}
+																			{t(`supplies.natoClasses.${item.natoClass}`)}
 																		</span>
 																	</span>
 																</td>
@@ -2316,7 +2325,7 @@ export default function LogisticalOrders() {
 														gap: '6px',
 													}}
 												>
-													<RotateCcw size={14} /> Delete & Restore Inventory
+													<RotateCcw size={14} /> {t('orders.deleteAndRestore')}
 												</button>
 												<button
 													className="btn btn-small btn-danger"
@@ -2330,7 +2339,7 @@ export default function LogisticalOrders() {
 														gap: '6px',
 													}}
 												>
-													<Trash2 size={14} /> Delete
+													<Trash2 size={14} /> {t('common.delete')}
 												</button>
 											</div>
 										</div>
@@ -2358,7 +2367,7 @@ export default function LogisticalOrders() {
 								gap: '8px',
 							}}
 						>
-							<Undo2 size={20} /> Process Item Returns
+							<Undo2 size={20} /> {t('orders.processItemReturns')}
 						</h3>
 
 						<div
@@ -2370,7 +2379,7 @@ export default function LogisticalOrders() {
 							}}
 						>
 							<p style={{ margin: 0, fontSize: '14px' }}>
-								<strong>Order:</strong>{' '}
+								<strong>{t('orders.order')}:</strong>{' '}
 								{format(new Date(returningOrder.orderDate), 'dd MMM yyyy')} -{' '}
 								{returningOrder.platoon}, {returningOrder.company}
 							</p>
@@ -2393,8 +2402,7 @@ export default function LogisticalOrders() {
 								marginBottom: '16px',
 							}}
 						>
-							Enter the quantity returned for each item. Returned items will be added
-							back to inventory.
+							{t('orders.returnInstructions')}
 						</p>
 
 						<div
@@ -2421,7 +2429,7 @@ export default function LogisticalOrders() {
 												fontSize: '13px',
 											}}
 										>
-											Item
+											{t('orders.item')}
 										</th>
 										<th
 											style={{
@@ -2433,7 +2441,7 @@ export default function LogisticalOrders() {
 												width: '100px',
 											}}
 										>
-											Ordered
+											{t('orders.ordered')}
 										</th>
 										<th
 											style={{
@@ -2445,7 +2453,7 @@ export default function LogisticalOrders() {
 												width: '100px',
 											}}
 										>
-											Returned
+											{t('orders.returned')}
 										</th>
 										<th
 											style={{
@@ -2457,7 +2465,7 @@ export default function LogisticalOrders() {
 												width: '140px',
 											}}
 										>
-											Return Now
+											{t('orders.returnNow')}
 										</th>
 									</tr>
 								</thead>
@@ -2507,10 +2515,7 @@ export default function LogisticalOrders() {
 																	border: '1px solid var(--border-color)',
 																}}
 															>
-																{
-																	NATO_CLASSES[item.natoClass as NATOSupplyClass]
-																		?.icon
-																}
+																{NATO_CLASS_ICONS[item.natoClass as NATOSupplyClass]}
 															</span>
 															<div>
 																<div style={{ fontWeight: 500 }}>{item.name}</div>
@@ -2522,7 +2527,7 @@ export default function LogisticalOrders() {
 																			marginTop: '2px',
 																		}}
 																	>
-																		Source: {item.sourceName}
+																		{t('orders.source')}: {item.sourceName}
 																	</div>
 																)}
 															</div>
@@ -2638,7 +2643,7 @@ export default function LogisticalOrders() {
 																	fontWeight: 500,
 																}}
 															>
-																✓ All returned
+																✓ {t('orders.allReturned')}
 															</span>
 														)}
 													</td>
@@ -2657,7 +2662,7 @@ export default function LogisticalOrders() {
 								className="btn btn-secondary"
 								onClick={() => setShowReturnModal(false)}
 							>
-								Cancel
+								{t('common.cancel')}
 							</button>
 							<button
 								className="btn btn-primary"
@@ -2665,7 +2670,7 @@ export default function LogisticalOrders() {
 								disabled={Object.values(returnQuantities).every(v => !v || v === 0)}
 								style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
 							>
-								<CheckCircle size={16} /> Confirm Returns
+								<CheckCircle size={16} /> {t('orders.confirmReturns')}
 							</button>
 						</div>
 					</div>

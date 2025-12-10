@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getCurrentLocale } from '../i18n';
 import {
 	History,
 	Filter,
@@ -133,7 +134,7 @@ export default function ActivityLogViewer({
 			const hours = Math.floor(diff / 3600000);
 			return `${hours}h ago`;
 		} else {
-			return date.toLocaleDateString('de-CH', {
+			return date.toLocaleDateString(getCurrentLocale(), {
 				day: '2-digit',
 				month: '2-digit',
 				hour: '2-digit',
@@ -190,7 +191,7 @@ export default function ActivityLogViewer({
 							value={selectedModule}
 							onChange={e => setSelectedModule(e.target.value)}
 						>
-							<option value="">All Modules</option>
+							<option value="">{t('activity.allModules')}</option>
 							{modules.map(m => (
 								<option key={m} value={m}>
 									{m.replace('_', ' ')}
@@ -203,7 +204,7 @@ export default function ActivityLogViewer({
 							value={selectedAction}
 							onChange={e => setSelectedAction(e.target.value)}
 						>
-							<option value="">All Actions</option>
+							<option value="">{t('activity.allActions')}</option>
 							{actions.map(a => (
 								<option key={a} value={a}>
 									{a.replace('_', ' ')}
@@ -218,12 +219,12 @@ export default function ActivityLogViewer({
 				{loading && logs.length === 0 ? (
 					<div className="activity-log-loading">
 						<RefreshCw size={24} className="spinning" />
-						<span>Loading activity...</span>
+						<span>{t('activity.loading')}</span>
 					</div>
 				) : logs.length === 0 ? (
 					<div className="activity-log-empty">
 						<History size={32} />
-						<span>No activity recorded yet</span>
+						<span>{t('activity.noActivity')}</span>
 					</div>
 				) : (
 					logs.map(log => {

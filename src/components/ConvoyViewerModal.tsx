@@ -426,11 +426,11 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
           <div class="header">
             <h1>${convoy.name}</h1>
             <div class="meta">
-              <div>${t('convoy.document')}</div>
+              <div>${t('map.convoyViewer.document')}</div>
               <div>${format(new Date(), 'dd MMM yyyy HH:mm')}</div>
-              <div><strong>${t('map.totalDistance')}:</strong> ${convoy.totalDistance.toFixed(
-								1
-							)} km</div>
+              <div><strong>${t(
+								'map.convoyViewer.totalDistance'
+							)}:</strong> ${convoy.totalDistance.toFixed(1)} km</div>
             </div>
           </div>
           
@@ -440,34 +440,34 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
               <div class="legend">
                 <div class="legend-item">
                   <div class="legend-line" style="background: #2563eb;"></div>
-                  <span>ALPHA (Primary)</span>
+                  <span>ALPHA (${t('map.convoyViewer.primary')})</span>
                 </div>
                 <div class="legend-item">
                   <div class="legend-line" style="background: #ec4899;"></div>
-                  <span>BRAVO (Secondary)</span>
+                  <span>BRAVO (${t('map.convoyViewer.secondary')})</span>
                 </div>
                 <div class="legend-item">
                   <div class="legend-line" style="background: #8b5cf6; border-top: 2px dashed #8b5cf6; height: 0;"></div>
-                  <span>CHARLIE (Tertiary)</span>
+                  <span>CHARLIE (${t('map.convoyViewer.tertiary')})</span>
                 </div>
                 <div class="legend-item">
                   <div class="legend-line" style="background: #f59e0b;"></div>
-                  <span>Phase Lines</span>
+                  <span>${t('map.convoyViewer.phaseLines')}</span>
                 </div>
                 <div class="legend-item">
                   <div style="width: 12px; height: 12px; background: #0ea5e9; border-radius: 2px;"></div>
-                  <span>Rally Points</span>
+                  <span>${t('map.convoyViewer.rallyPoints')}</span>
                 </div>
                 <div class="legend-item">
                   <div style="width: 12px; height: 12px; background: rgba(239,68,68,0.3); border: 1px solid #ef4444;"></div>
-                  <span>Avoid Areas</span>
+                  <span>${t('map.convoyViewer.avoidAreas')}</span>
                 </div>
               </div>
             </div>
             
             <div class="info-section">
               <div class="info-box">
-                <h3>Start & End Points</h3>
+                <h3>${t('map.convoyViewer.startEndPoints')}</h3>
                 <div class="points-grid">
                   <div class="point-box pen">
                     <div class="point-label">PEN (Start)</div>
@@ -497,7 +497,9 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
               </div>
               
               <div class="info-box">
-                <h3>Rally Points (${convoy.rallyPoints.length})</h3>
+                <h3>${t('map.convoyViewer.rallyPoints')} (${
+			convoy.rallyPoints.length
+		})</h3>
                 <div class="rally-list">
                   ${
 										convoy.rallyPoints.length > 0
@@ -518,7 +520,9 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
                     `;
 													})
 													.join('')
-											: '<div style="color: #666; font-size: 8px;">No rally points defined</div>'
+											: `<div style="color: #666; font-size: 8px;">${t(
+													'map.convoyViewer.noRallyPointsDefined'
+											  )}</div>`
 									}
                 </div>
               </div>
@@ -527,7 +531,9 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 								convoy.avoidAreas.length > 0
 									? `
               <div class="info-box avoid-box">
-                <h3>Avoid Areas (${convoy.avoidAreas.length})</h3>
+                <h3>${t('map.convoyViewer.avoidAreas')} (${
+											convoy.avoidAreas.length
+									  })</h3>
                 ${convoy.avoidAreas
 									.map(area => {
 										const sw = wgs84ToSwiss(area.bounds[0][0], area.bounds[0][1]);
@@ -549,7 +555,9 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 							}
               
               <div class="info-box" style="flex: 1;">
-                <h3>Phase Lines (${convoy.phaseLines.length})</h3>
+                <h3>${t('map.convoyViewer.phaseLines')} (${
+			convoy.phaseLines.length
+		})</h3>
                 <div style="font-size: 8px;">
                   ${convoy.phaseLines
 										.map(
@@ -807,10 +815,11 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 							}}
 						>
 							<Navigation size={24} />
-							{convoy.name || 'Convoy Itinerary'}
+							{convoy.name || t('map.convoyViewer.convoyItinerary')}
 						</h2>
 						<p style={{ margin: '4px 0 0 0', color: '#94a3b8', fontSize: '13px' }}>
-							Created: {createdDate} • Total Distance:{' '}
+							{t('map.convoyViewer.created')}: {createdDate} •{' '}
+							{t('map.convoyViewer.totalDistance')}:{' '}
 							{convoy.totalDistance.toFixed(1)} km
 						</p>
 					</div>
@@ -820,14 +829,14 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 							onClick={exportToGeoJSON}
 							style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
 						>
-							<Download size={16} /> Export GeoJSON
+							<Download size={16} /> {t('map.convoyViewer.exportGeoJSON')}
 						</button>
 						<button
 							className="btn btn-secondary"
 							onClick={handlePrint}
 							style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
 						>
-							<Printer size={16} /> Print
+							<Printer size={16} /> {t('map.convoyViewer.print')}
 						</button>
 						<button
 							onClick={onClose}
@@ -867,7 +876,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 									gap: '8px',
 								}}
 							>
-								<MapPin size={16} /> Start & End Points
+								<MapPin size={16} /> {t('map.convoyViewer.startEndPoints')}
 							</h3>
 							<div
 								style={{
@@ -878,18 +887,14 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 								}}
 							>
 								<div style={{ marginBottom: '8px' }}>
-									<span style={{ color: '#16a34a', fontWeight: 'bold' }}>
-										PEN:
-									</span>
+									<span style={{ color: '#16a34a', fontWeight: 'bold' }}>PEN:</span>
 									<br />
 									<span style={{ fontSize: '12px', color: '#666' }}>
 										{convoy.pen.lat.toFixed(5)}, {convoy.pen.lng.toFixed(5)}
 									</span>
 								</div>
 								<div>
-									<span style={{ color: '#dc2626', fontWeight: 'bold' }}>
-										PEC:
-									</span>
+									<span style={{ color: '#dc2626', fontWeight: 'bold' }}>PEC:</span>
 									<br />
 									<span style={{ fontSize: '12px', color: '#666' }}>
 										{convoy.pec.lat.toFixed(5)}, {convoy.pec.lng.toFixed(5)}
@@ -909,7 +914,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 									gap: '8px',
 								}}
 							>
-								<Navigation size={16} /> Convoy Paths
+								<Navigation size={16} /> {t('map.convoyViewer.convoyPaths')}
 							</h3>
 							<div
 								style={{
@@ -962,7 +967,8 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 									gap: '8px',
 								}}
 							>
-								<Radio size={16} /> Phase Lines ({convoy.phaseLines.length})
+								<Radio size={16} /> {t('map.convoyViewer.phaseLines')} (
+								{convoy.phaseLines.length})
 							</h3>
 							<div
 								style={{
@@ -1003,7 +1009,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 											{pl.distanceFromStart.toFixed(1)} km
 										</span>
 										<span style={{ color: '#8b5cf6', marginLeft: '8px' }}>
-											{pl.checkpoints.length} checkpoints
+											{pl.checkpoints.length} {t('map.convoyViewer.checkpoints')}
 										</span>
 									</div>
 								))}
@@ -1021,7 +1027,8 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 									gap: '8px',
 								}}
 							>
-								<Users size={16} /> Rally Points ({convoy.rallyPoints.length})
+								<Users size={16} /> {t('map.convoyViewer.rallyPoints')} (
+								{convoy.rallyPoints.length})
 							</h3>
 							<div
 								style={{
@@ -1082,7 +1089,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 										color: '#dc2626',
 									}}
 								>
-									Avoid Areas ({convoy.avoidAreas.length})
+									{t('map.convoyViewer.avoidAreas')} ({convoy.avoidAreas.length})
 								</h3>
 								<div
 									style={{
@@ -1120,7 +1127,9 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 								zIndex: 1000,
 							}}
 						>
-							<div style={{ fontWeight: 'bold', marginBottom: '8px' }}>Legend</div>
+							<div style={{ fontWeight: 'bold', marginBottom: '8px' }}>
+								{t('map.convoyViewer.legend')}
+							</div>
 							<div
 								style={{
 									display: 'flex',
@@ -1136,7 +1145,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 										backgroundColor: '#2563eb',
 									}}
 								></div>
-								<span>Path ALPHA (Primary)</span>
+								<span>{t('map.convoyViewer.pathAlphaPrimary')}</span>
 							</div>
 							<div
 								style={{
@@ -1153,7 +1162,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 										backgroundColor: '#ec4899',
 									}}
 								></div>
-								<span>Path BRAVO (Secondary)</span>
+								<span>{t('map.convoyViewer.pathBravoSecondary')}</span>
 							</div>
 							<div
 								style={{
@@ -1171,7 +1180,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 										borderTop: '2px dashed #8b5cf6',
 									}}
 								></div>
-								<span>Path CHARLIE (Tertiary)</span>
+								<span>{t('map.convoyViewer.pathCharlieTertiary')}</span>
 							</div>
 							<div
 								style={{
@@ -1189,7 +1198,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 										borderTop: '2px dashed #f59e0b',
 									}}
 								></div>
-								<span>Phase Lines</span>
+								<span>{t('map.convoyViewer.phaseLines')}</span>
 							</div>
 							<div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
 								<div
@@ -1207,7 +1216,7 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
 								>
 									P
 								</div>
-								<span>Rally Points</span>
+								<span>{t('map.convoyViewer.rallyPoints')}</span>
 							</div>
 						</div>
 					</div>

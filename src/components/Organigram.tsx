@@ -77,6 +77,26 @@ const LICENSES: Record<string, string> = {
 	TRUCK: 'Truck',
 };
 
+// Translation-aware getters
+const getRankAbbr = (rank: string, t: (key: string) => string): string => {
+	return t(`personnel.rankAbbreviations.${rank}`) || RANKS[rank] || rank;
+};
+
+const getFunctionAbbr = (func: string, t: (key: string) => string): string => {
+	return t(`personnel.functionAbbreviations.${func}`) || FUNCTIONS[func] || func;
+};
+
+const getLicenseAbbr = (license: string, t: (key: string) => string): string => {
+	return t(`personnel.licenseTypes.${license}`) || LICENSES[license] || license;
+};
+
+const getRestrictionBadge = (
+	type: 'noWeapon' | 'medical',
+	t: (key: string) => string
+): string => {
+	return t(`personnel.restrictionBadges.${type}`);
+};
+
 export default function Organigram() {
 	const { t } = useTranslation();
 	const [organigram, setOrganigram] = useState<CommandSquad | null>(null);
@@ -189,12 +209,7 @@ export default function Organigram() {
 	};
 
 	const deleteSquad = async (squadId: string) => {
-		if (
-			!confirm(
-				'Are you sure you want to delete this squad? All members will be unassigned.'
-			)
-		)
-			return;
+		if (!confirm(t('organigram.deleteSquadConfirm'))) return;
 		try {
 			await fetch(`/api/squads/squads/${squadId}`, { method: 'DELETE' });
 			fetchOrganigram();
@@ -271,22 +286,24 @@ export default function Organigram() {
 	// Generate person HTML for print
 	const getPersonHTML = (person: Personnel, role?: string) => {
 		const restrictions = [];
-		if (person.weaponRestriction) restrictions.push('No Weapon');
-		if (person.medicalExemption) restrictions.push('Med');
+		if (person.weaponRestriction)
+			restrictions.push(getRestrictionBadge('noWeapon', t));
+		if (person.medicalExemption)
+			restrictions.push(getRestrictionBadge('medical', t));
 
 		return `
 			<div class="person-card">
 				<div class="person-main">
-					<span class="rank">${RANKS[person.rank]}</span>
+					<span class="rank">${getRankAbbr(person.rank, t)}</span>
 					<span class="name">${person.lastName} ${person.firstName}</span>
 					${role ? `<span class="role">${role}</span>` : ''}
 				</div>
 				<div class="person-details">
-					<span class="function">${FUNCTIONS[person.function]}</span>
+					<span class="function">${getFunctionAbbr(person.function, t)}</span>
 					${
 						person.licenses.length > 0
 							? `<span class="licenses">${person.licenses
-									.map(l => LICENSES[l])
+									.map(l => getLicenseAbbr(l, t))
 									.join(', ')}</span>`
 							: ''
 					}
@@ -574,10 +591,7 @@ export default function Organigram() {
 			<body>
 				<div class="header">
 					<h1>Platoon Organigram</h1>
-					<div class="meta">${format(
-						new Date(),
-						'dd MMM yyyy HH:mm'
-					)} • HERMES</div>
+					<div class="meta">${format(new Date(), 'dd MMM yyyy HH:mm')} • HERMES</div>
 				</div>
 				
 				<div class="organigram">
@@ -892,7 +906,7 @@ export default function Organigram() {
 									(m, idx) => `
 								<tr class="${m.role.includes('Leader') ? 'leader' : ''}">
 									<td>${idx + 1}</td>
-									<td class="rank-cell">${RANKS[m.person.rank]}</td>
+									<td class="rank-cell">${getRankAbbr(m.person.rank, t)}</td>
 									<td><strong>${m.person.lastName}</strong> ${m.person.firstName}</td>
 									<td>
 										<span class="role-badge ${
@@ -905,10 +919,16 @@ export default function Organigram() {
 											${m.role}
 										</span>
 									</td>
-									<td>${FUNCTIONS[m.person.function]}</td>
+									<td>${getFunctionAbbr(m.person.function, t)}</td>
 									<td>${
 										m.person.licenses
-											.map(l => `<span class="license-badge">${LICENSES[l]}</span>`)
+											.map(
+												l =>
+													`<span class="license-badge">${getLicenseAbbr(
+														l,
+														t
+													)}</span>`
+											)
 											.join('') || '-'
 									}</td>
 									<td>
@@ -1149,16 +1169,23 @@ export default function Organigram() {
 									const licenseBadges =
 										m.person.licenses
 											.map(
-												l => '<span class="license-badge">' + LICENSES[l] + '</span>'
+												l =>
+													'<span class="license-badge">' +
+													getLicenseAbbr(l, t) +
+													'</span>'
 											)
 											.join('') || '-';
 									const restrictions =
 										[
 											m.person.weaponRestriction
-												? '<span class="restriction">No Weapon</span>'
+												? '<span class="restriction">' +
+												  getRestrictionBadge('noWeapon', t) +
+												  '</span>'
 												: '',
 											m.person.medicalExemption
-												? '<span class="restriction">Medical</span>'
+												? '<span class="restriction">' +
+												  getRestrictionBadge('medical', t) +
+												  '</span>'
 												: '',
 										]
 											.filter(Boolean)
@@ -1172,7 +1199,7 @@ export default function Organigram() {
 										(idx + 1) +
 										'</td>' +
 										'<td class="rank-cell">' +
-										RANKS[m.person.rank] +
+										getRankAbbr(m.person.rank, t) +
 										'</td>' +
 										'<td><strong>' +
 										m.person.lastName +
@@ -1185,7 +1212,7 @@ export default function Organigram() {
 										m.role +
 										'</span></td>' +
 										'<td>' +
-										FUNCTIONS[m.person.function] +
+										getFunctionAbbr(m.person.function, t) +
 										'</td>' +
 										'<td>' +
 										licenseBadges +
@@ -1221,27 +1248,32 @@ export default function Organigram() {
 	}) => (
 		<div className="personnel-badge">
 			<div className="personnel-badge-main">
-				<span className="personnel-rank">{RANKS[person.rank]}</span>
+				<span className="personnel-rank">{getRankAbbr(person.rank, t)}</span>
 				<span className="personnel-name">
 					{person.lastName} {person.firstName}
 				</span>
 			</div>
 			{showDetails && (
 				<div className="personnel-badge-details">
-					<span className="personnel-function">{FUNCTIONS[person.function]}</span>
+					<span className="personnel-function">
+						{getFunctionAbbr(person.function, t)}
+					</span>
 					{person.licenses.length > 0 && (
 						<span className="personnel-licenses">
-							{person.licenses.map(l => LICENSES[l]).join(', ')}
+							{person.licenses.map(l => getLicenseAbbr(l, t)).join(', ')}
 						</span>
 					)}
 					{person.weaponRestriction && (
-						<span className="weapon-restriction-badge" title="Weapon Restriction">
-							<AlertTriangle size={12} /> No Weapon
+						<span
+							className="weapon-restriction-badge"
+							title={t('personnel.weaponRestriction')}
+						>
+							<AlertTriangle size={12} /> {getRestrictionBadge('noWeapon', t)}
 						</span>
 					)}
 					{person.medicalExemption && (
-						<span className="med-badge" title="Medical Exemption">
-							Med
+						<span className="med-badge" title={t('personnel.medicalExemption')}>
+							{getRestrictionBadge('medical', t)}
 						</span>
 					)}
 				</div>
@@ -1264,14 +1296,14 @@ export default function Organigram() {
 			<div className="personnel-selector-overlay" onClick={onCancel}>
 				<div className="personnel-selector" onClick={e => e.stopPropagation()}>
 					<div className="personnel-selector-header">
-						<h3>Select Personnel</h3>
+						<h3>{t('organigram.selectPersonnel')}</h3>
 						<button className="btn-icon" onClick={onCancel}>
 							<X size={18} />
 						</button>
 					</div>
 					<div className="personnel-selector-list">
 						{filtered.length === 0 ? (
-							<p className="no-personnel">No available personnel</p>
+							<p className="no-personnel">{t('organigram.noAvailablePersonnel')}</p>
 						) : (
 							filtered.map(person => (
 								<button
@@ -1280,30 +1312,36 @@ export default function Organigram() {
 									onClick={() => onSelect(person)}
 								>
 									<div className="personnel-option-main">
-										<span className="option-rank">{RANKS[person.rank]}</span>
+										<span className="option-rank">
+											{getRankAbbr(person.rank, t)}
+										</span>
 										<span className="option-name">
 											{person.lastName} {person.firstName}
 										</span>
 									</div>
 									<div className="personnel-option-details">
 										<span className="option-function">
-											{FUNCTIONS[person.function]}
+											{getFunctionAbbr(person.function, t)}
 										</span>
 										<span className="option-licenses">
-											{person.licenses.map(l => LICENSES[l]).join(', ') ||
-												'No licenses'}
+											{person.licenses.map(l => getLicenseAbbr(l, t)).join(', ') ||
+												t('personnel.noLicenses')}
 										</span>
 										{person.weaponRestriction && (
 											<span
 												className="weapon-restriction-indicator"
-												title="Weapon Restriction"
+												title={t('personnel.weaponRestriction')}
 											>
-												<AlertTriangle size={12} /> No Weapon
+												<AlertTriangle size={12} />{' '}
+												{getRestrictionBadge('noWeapon', t)}
 											</span>
 										)}
 										{person.medicalExemption && (
-											<span className="med-indicator" title="Medical Exemption">
-												Med
+											<span
+												className="med-indicator"
+												title={t('personnel.medicalExemption')}
+											>
+												{getRestrictionBadge('medical', t)}
 											</span>
 										)}
 									</div>
@@ -1317,11 +1355,11 @@ export default function Organigram() {
 	};
 
 	if (loading) {
-		return <div className="loading-state">Loading organigram...</div>;
+		return <div className="loading-state">{t('common.loading')}...</div>;
 	}
 
 	if (!organigram) {
-		return <div className="error-state">Failed to load organigram</div>;
+		return <div className="error-state">{t('errors.loadFailed')}</div>;
 	}
 
 	return (
@@ -1339,11 +1377,11 @@ export default function Organigram() {
 						style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
 					>
 						<Printer size={14} />
-						{t('common.print')} {t('common.all')}
+						{t('organigram.printAll')}
 					</button>
 					<div className="stat-badge">
 						<Shield size={14} />
-						{organigram.squads.length} {t('organigram.squad')}s
+						{organigram.squads.length} {t('organigram.groups')}
 					</div>
 					<div className="stat-badge">
 						<Users size={14} />
@@ -1353,11 +1391,11 @@ export default function Organigram() {
 						) +
 							(organigram.platoonLeader ? 1 : 0) +
 							organigram.helpers.length}{' '}
-						Assigned
+						{t('organigram.assigned')}
 					</div>
 					<div className="stat-badge available">
 						<User size={14} />
-						{availablePersonnel.length} Available
+						{availablePersonnel.length} {t('organigram.available')}
 					</div>
 				</div>
 			</div>
@@ -1367,12 +1405,12 @@ export default function Organigram() {
 				<div className="command-squad-header">
 					<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
 						<Crown size={20} />
-						<h2>Command Squad</h2>
+						<h2>{t('organigram.commandSquad')}</h2>
 					</div>
 					<button
 						className="btn-icon-small"
 						onClick={handlePrintCommandSquad}
-						title="Print Command Squad"
+						title={t('organigram.printOrganigram')}
 					>
 						<Printer size={14} />
 					</button>
@@ -1381,7 +1419,7 @@ export default function Organigram() {
 					{/* Platoon Leader */}
 					<div className="command-role">
 						<div className="role-header">
-							<span className="role-title">Platoon Leader</span>
+							<span className="role-title">{t('organigram.platoonLeader')}</span>
 						</div>
 						{organigram.platoonLeader ? (
 							<div className="role-person">
@@ -1389,7 +1427,7 @@ export default function Organigram() {
 								<button
 									className="btn-icon-small danger"
 									onClick={() => updateCommandSquad({ platoonLeaderId: '' })}
-									title="Remove"
+									title={t('common.remove')}
 								>
 									<X size={14} />
 								</button>
@@ -1400,7 +1438,7 @@ export default function Organigram() {
 								onClick={() => setSelectingFor({ type: 'platoonLeader' })}
 							>
 								<UserPlus size={14} />
-								Assign Platoon Leader
+								{t('organigram.assignSquadLeader')}
 							</button>
 						)}
 					</div>
@@ -1408,13 +1446,13 @@ export default function Organigram() {
 					{/* Helpers */}
 					<div className="command-role helpers-section">
 						<div className="role-header">
-							<span className="role-title">Helpers</span>
+							<span className="role-title">{t('organigram.helpers')}</span>
 							<button
 								className="btn-add-helper"
 								onClick={() => setSelectingFor({ type: 'helper' })}
 							>
 								<Plus size={14} />
-								Add Helper
+								{t('organigram.addHelper')}
 							</button>
 						</div>
 						{organigram.helpers.length > 0 ? (
@@ -1442,17 +1480,17 @@ export default function Organigram() {
 			{/* Squads */}
 			<div className="squads-section">
 				<div className="squads-header">
-					<h2>Squads</h2>
+					<h2>{t('organigram.squads')}</h2>
 					{!showAddSquad ? (
 						<button className="btn-primary" onClick={() => setShowAddSquad(true)}>
 							<Plus size={16} />
-							Add Squad
+							{t('organigram.addSquad')}
 						</button>
 					) : (
 						<div className="add-squad-form">
 							<input
 								type="text"
-								placeholder="Squad name..."
+								placeholder={t('organigram.squadNamePlaceholder')}
 								value={newSquadName}
 								onChange={e => setNewSquadName(e.target.value)}
 								onKeyDown={e => e.key === 'Enter' && createSquad()}
@@ -1509,7 +1547,8 @@ export default function Organigram() {
 										</h3>
 									)}
 									<span className="member-count">
-										{squad.members.length + (squad.squadLeader ? 1 : 0)} members
+										{squad.members.length + (squad.squadLeader ? 1 : 0)}{' '}
+										{t('organigram.members').toLowerCase()}
 									</span>
 								</div>
 								<div className="squad-actions">
@@ -1548,7 +1587,7 @@ export default function Organigram() {
 										<div className="role-header">
 											<span className="role-title">
 												<Star size={14} />
-												Squad Leader
+												{t('organigram.squadLeader')}
 											</span>
 											{squad.squadLeader && (
 												<label className="acting-checkbox">
@@ -1561,7 +1600,7 @@ export default function Organigram() {
 															})
 														}
 													/>
-													<span>Acting Plt Ldr</span>
+													<span>{t('organigram.actingPltLdr')}</span>
 												</label>
 											)}
 										</div>
@@ -1586,7 +1625,7 @@ export default function Organigram() {
 												}
 											>
 												<UserPlus size={14} />
-												Assign Squad Leader
+												{t('organigram.assignSquadLeader')}
 											</button>
 										)}
 									</div>
@@ -1594,7 +1633,7 @@ export default function Organigram() {
 									{/* Squad Members */}
 									<div className="squad-members-section">
 										<div className="members-header">
-											<span>Members</span>
+											<span>{t('organigram.members')}</span>
 											<button
 												className="btn-add-member"
 												onClick={() =>
@@ -1602,11 +1641,13 @@ export default function Organigram() {
 												}
 											>
 												<Plus size={14} />
-												Add
+												{t('organigram.add')}
 											</button>
 										</div>
 										{squad.members.length === 0 ? (
-											<p className="no-members">No members assigned</p>
+											<p className="no-members">
+												{t('organigram.noMembersAssigned')}
+											</p>
 										) : (
 											<div className="members-list">
 												{squad.members.map(
@@ -1628,12 +1669,12 @@ export default function Organigram() {
 																				})
 																			}
 																		/>
-																		<span>Act. Sqd Ldr</span>
+																		<span>{t('organigram.actSqdLdr')}</span>
 																	</label>
 																	<button
 																		className="btn-icon-small danger"
 																		onClick={() => removeMember(member.id)}
-																		title="Remove"
+																		title={t('common.remove')}
 																	>
 																		<X size={14} />
 																	</button>
@@ -1652,10 +1693,10 @@ export default function Organigram() {
 					{organigram.squads.length === 0 && (
 						<div className="no-squads">
 							<Shield size={48} />
-							<p>No squads created yet</p>
+							<p>{t('organigram.noSquadsYet')}</p>
 							<button className="btn-primary" onClick={() => setShowAddSquad(true)}>
 								<Plus size={16} />
-								Create First Squad
+								{t('organigram.createFirstSquad')}
 							</button>
 						</div>
 					)}

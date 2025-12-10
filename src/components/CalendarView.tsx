@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { getDateFnsLocale } from '../i18n';
 import {
 	Calendar as CalendarIcon,
 	ChevronLeft,
@@ -126,6 +127,31 @@ const EVENT_TYPE_CONFIG: Record<
 };
 
 const PRIORITY_COLOR = '#e74c3c';
+
+const RANKS: Record<string, string> = {
+	SOLDIER: 'Sdt',
+	CORPORAL: 'Cpl',
+	SERGEANT: 'Sgt',
+	STAFF_SERGEANT: 'SSgt',
+	LIEUTENANT: 'Lt',
+};
+
+// Translation-aware getters (fallback to hardcoded values)
+const getRankAbbr = (rank: string, t: (key: string) => string): string => {
+	const translated = t(`personnel.rankAbbreviations.${rank}`);
+	return translated && !translated.includes('rankAbbreviations')
+		? translated
+		: RANKS[rank] || rank;
+};
+
+const EVENT_TYPE_KEYS: Record<EventType, string> = {
+	INSTRUCTION: 'instruction',
+	SUPPLY_MISSION: 'supplyMission',
+	TRANSPORT: 'transport',
+	EXERCISE: 'exercise',
+	MEETING: 'meeting',
+	OTHER: 'other',
+};
 
 interface Personnel {
 	id: string;
@@ -845,7 +871,7 @@ export default function CalendarView() {
 	};
 
 	const handleDelete = async (eventId: string) => {
-		if (!confirm('Delete this event?')) return;
+		if (!confirm(t('calendar.deleteEventConfirm'))) return;
 
 		try {
 			// First delete any associated vehicle bookings
@@ -918,7 +944,7 @@ export default function CalendarView() {
 
 	const getPersonnelName = (id: string) => {
 		const person = personnel.find(p => p.id === id);
-		return person ? `${person.rank} ${person.lastName}` : '';
+		return person ? `${getRankAbbr(person.rank, t)} ${person.lastName}` : '';
 	};
 
 	// Helper functions for getting names
@@ -1334,10 +1360,17 @@ export default function CalendarView() {
 		// Build events HTML
 		let eventsHtml = '';
 		if (sortedEvents.length === 0) {
-			eventsHtml = '<div class="no-events">No events scheduled for this day</div>';
+			eventsHtml =
+				'<div class="no-events">' + t('calendar.noEventsScheduled') + '</div>';
 		} else {
 			eventsHtml =
-				'<table class="events-table"><thead><tr><th style="width: 80px;">Time</th><th>Event</th><th>Assignments</th></tr></thead><tbody>';
+				'<table class="events-table"><thead><tr><th style="width: 80px;">' +
+				t('calendar.eventTable.time') +
+				'</th><th>' +
+				t('calendar.eventTable.event') +
+				'</th><th>' +
+				t('calendar.eventTable.assignments') +
+				'</th></tr></thead><tbody>';
 
 			for (const event of sortedEvents) {
 				const typeConfig = EVENT_TYPE_CONFIG[event.eventType];
@@ -1352,53 +1385,73 @@ export default function CalendarView() {
 				let assignmentsHtml = '<div class="assignments">';
 				if (linkedPersonnelIds.length > 0) {
 					assignmentsHtml +=
-						'<div><strong>Personnel:</strong> ' +
+						'<div><strong>' +
+						t('calendar.personnelLabel') +
+						':</strong> ' +
 						linkedPersonnelIds.map(id => getPersonnelName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedSquadIds.length > 0) {
 					assignmentsHtml +=
-						'<div><strong>Groups:</strong> ' +
+						'<div><strong>' +
+						t('calendar.groupsLabel') +
+						':</strong> ' +
 						linkedSquadIds.map(id => getSquadName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedVehicleIds.length > 0) {
 					assignmentsHtml +=
-						'<div><strong>Vehicles:</strong> ' +
+						'<div><strong>' +
+						t('calendar.vehiclesLabel') +
+						':</strong> ' +
 						linkedVehicleIds.map(id => getVehicleName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedTrailerIds.length > 0) {
 					assignmentsHtml +=
-						'<div><strong>Trailers:</strong> ' +
+						'<div><strong>' +
+						t('calendar.trailersLabel') +
+						':</strong> ' +
 						linkedTrailerIds.map(id => getTrailerName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedRouteIds.length > 0) {
 					assignmentsHtml +=
-						'<div><strong>Routes:</strong> ' +
+						'<div><strong>' +
+						t('calendar.routesLabel') +
+						':</strong> ' +
 						linkedRouteIds.map(id => getRouteName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedConvoyIds.length > 0) {
 					assignmentsHtml +=
-						'<div><strong>Convoys:</strong> ' +
+						'<div><strong>' +
+						t('calendar.convoysLabel') +
+						':</strong> ' +
 						linkedConvoyIds.map(id => getConvoyName(id)).join(', ') +
 						'</div>';
 				}
 				if (linkedOrderIds.length > 0) {
 					assignmentsHtml +=
-						'<div><strong>Orders:</strong> ' +
+						'<div><strong>' +
+						t('calendar.ordersLabel') +
+						':</strong> ' +
 						linkedOrderIds.map(id => '#' + id.slice(-8).toUpperCase()).join(', ') +
 						'</div>';
 				}
 				assignmentsHtml += '</div>';
 
 				const notesHtml = event.notes
-					? '<div class="notes"><strong>Notes:</strong> ' + event.notes.replace(/\n/g, '<br>') + '</div>'
+					? '<div class="notes"><strong>' +
+					  t('calendar.notes') +
+					  ':</strong> ' +
+					  event.notes.replace(/\n/g, '<br>') +
+					  '</div>'
 					: '';
 				const priorityHtml = event.isPriorityMission
-					? '<span class="priority-badge">! PRIORITY</span>'
+					? '<span class="priority-badge">! ' +
+					  t('calendar.priorityLabel') +
+					  '</span>'
 					: '';
 
 				eventsHtml += '<tr>';
@@ -1413,7 +1466,7 @@ export default function CalendarView() {
 					'<span class="event-type" style="background: ' +
 					(typeConfig?.color || '#7f8c8d') +
 					'">' +
-					(typeConfig?.label || event.eventType) +
+					t(`calendar.eventTypes.${EVENT_TYPE_KEYS[event.eventType]}`) +
 					'</span>';
 				eventsHtml += priorityHtml + notesHtml + '</td>';
 				eventsHtml += '<td>' + assignmentsHtml + '</td>';
@@ -1424,7 +1477,9 @@ export default function CalendarView() {
 		}
 
 		const priorityCount = sortedEvents.filter(e => e.isPriorityMission).length;
-		const dateStr = format(currentDate, 'EEEE, dd MMMM yyyy');
+		const dateStr = format(currentDate, 'EEEE, dd MMMM yyyy', {
+			locale: getDateFnsLocale(),
+		});
 		const printedStr = format(new Date(), 'dd.MM.yyyy HH:mm');
 
 		const htmlContent =
@@ -1460,25 +1515,37 @@ export default function CalendarView() {
 			'</style></head><body>' +
 			'<div class="header">' +
 			'<h1>HERMES</h1>' +
-			'<h2>Mission Calendar - Daily Schedule</h2>' +
+			'<h2>' +
+			t('calendar.title') +
+			' - ' +
+			t('calendar.dailySchedule') +
+			'</h2>' +
 			'<p><strong>' +
 			dateStr +
 			'</strong></p>' +
 			'</div>' +
 			'<div class="summary">' +
-			'<div class="summary-item"><strong>Total Events:</strong> ' +
+			'<div class="summary-item"><strong>' +
+			t('calendar.totalEvents') +
+			':</strong> ' +
 			sortedEvents.length +
 			'</div>' +
-			'<div class="summary-item"><strong>Priority Missions:</strong> ' +
+			'<div class="summary-item"><strong>' +
+			t('calendar.priorityMissions') +
+			':</strong> ' +
 			priorityCount +
 			'</div>' +
 			'</div>' +
 			eventsHtml +
 			'<div class="footer">' +
-			'<p><strong>Printed:</strong> ' +
+			'<p><strong>' +
+			t('common.printed') +
+			':</strong> ' +
 			printedStr +
 			'</p>' +
-			'<p><strong>Platoon Leader:</strong> <span class="signature-line"></span></p>' +
+			'<p><strong>' +
+			t('calendar.platoonLeader') +
+			':</strong> <span class="signature-line"></span></p>' +
 			'</div>' +
 			'</body></html>';
 
@@ -1644,24 +1711,26 @@ export default function CalendarView() {
 					</head>
 					<body>
 						<div class="header">
-							<h1>HERMES - Mission Calendar</h1>
-							<h2>Week: ${format(weekStart, 'dd MMMM')} - ${format(weekEnd, 'dd MMMM yyyy')}</h2>
+							<h1>HERMES - ${t('calendar.title')}</h1>
+							<h2>${t('calendar.weekSchedule')}: ${format(weekStart, 'dd MMMM', {
+				locale: getDateFnsLocale(),
+			})} - ${format(weekEnd, 'dd MMMM yyyy', { locale: getDateFnsLocale() })}</h2>
 						</div>
 						
 						<div class="legend">
-							${Object.entries(EVENT_TYPE_CONFIG)
+							${(Object.keys(EVENT_TYPE_CONFIG) as EventType[])
 								.map(
-									([, config]) => `
+									type => `
 								<div class="legend-item">
-									<div class="legend-color" style="background: ${config.color}"></div>
-									<span>${config.label}</span>
+									<div class="legend-color" style="background: ${EVENT_TYPE_CONFIG[type].color}"></div>
+									<span>${t(`calendar.eventTypes.${EVENT_TYPE_KEYS[type]}`)}</span>
 								</div>
 							`
 								)
 								.join('')}
 							<div class="legend-item">
 								<div class="legend-color" style="background: #e74c3c"></div>
-								<span>Priority Mission</span>
+								<span>${t('calendar.priorityMissions')}</span>
 							</div>
 						</div>
 						
@@ -1677,14 +1746,14 @@ export default function CalendarView() {
 									return `
 									<div class="day-column">
 										<div class="day-header ${isToday ? 'today' : ''}">
-											<span class="day-name">${format(day, 'EEE')}</span>
+											<span class="day-name">${format(day, 'EEE', { locale: getDateFnsLocale() })}</span>
 											<span class="day-num">${format(day, 'd')}</span>
 										</div>
 										<div class="day-events">
 											${
 												sortedEvents.length === 0
 													? `
-												<div class="no-events">No events</div>
+												<div class="no-events">${t('calendar.noEvents')}</div>
 											`
 													: sortedEvents
 															.map(event => {
@@ -1744,7 +1813,10 @@ export default function CalendarView() {
 						</div>
 						
 						<div class="footer">
-							<p><strong>Printed:</strong> ${format(new Date(), 'dd.MM.yyyy HH:mm')}</p>
+							<p><strong>${t('common.printed')}:</strong> ${format(
+				new Date(),
+				'dd.MM.yyyy HH:mm'
+			)}</p>
 						</div>
 					</body>
 				</html>
@@ -1808,7 +1880,9 @@ export default function CalendarView() {
 						key={day.toISOString()}
 						className={`cal-day-header ${isSameDay(day, new Date()) ? 'today' : ''}`}
 					>
-						<div className="cal-day-name">{format(day, 'EEE')}</div>
+						<div className="cal-day-name">
+							{format(day, 'EEE', { locale: getDateFnsLocale() })}
+						</div>
 						<div className="cal-day-num">{format(day, 'd')}</div>
 						<button
 							className="cal-journal-btn"
@@ -1878,9 +1952,9 @@ export default function CalendarView() {
 			<div className="cal-day-view">
 				<div className="cal-day-header-bar">
 					<div className="cal-day-title">
-						<h2>{format(currentDate, 'EEEE')}</h2>
+						<h2>{format(currentDate, 'EEEE', { locale: getDateFnsLocale() })}</h2>
 						<span className="cal-day-full-date">
-							{format(currentDate, 'MMMM d, yyyy')}
+							{format(currentDate, 'MMMM d, yyyy', { locale: getDateFnsLocale() })}
 						</span>
 					</div>
 					<div className="cal-day-header-actions no-print">
@@ -2093,7 +2167,8 @@ export default function CalendarView() {
 																		openOrderDetail(order.id);
 																	}}
 																>
-																	<ClipboardList size={10} /> #{order.id.slice(-8).toUpperCase()}
+																	<ClipboardList size={10} /> #
+																	{order.id.slice(-8).toUpperCase()}
 																</button>
 															))}
 														</div>
@@ -2109,9 +2184,11 @@ export default function CalendarView() {
 
 					{/* Events List Sidebar */}
 					<div className="cal-events-sidebar">
-						<h3>Events ({dayEvents.length})</h3>
+						<h3>
+							{t('calendar.events')} ({dayEvents.length})
+						</h3>
 						{dayEvents.length === 0 ? (
-							<p className="cal-no-events">No events scheduled</p>
+							<p className="cal-no-events">{t('calendar.noEventsScheduled')}</p>
 						) : (
 							<div className="cal-events-list">
 								{dayEvents.map(event => {
@@ -2166,7 +2243,9 @@ export default function CalendarView() {
 											<div className="cal-event-content">
 												<div className="cal-card-type" style={{ color: eventColor }}>
 													<TypeIcon size={12} />{' '}
-													{typeConfig?.label || event.eventType}
+													{t(
+														`calendar.eventTypes.${EVENT_TYPE_KEYS[event.eventType]}`
+													)}
 												</div>
 
 												{/* Legacy single personnel */}
@@ -2396,7 +2475,7 @@ export default function CalendarView() {
 					</button>
 					<button className="btn btn-primary" onClick={() => openEventModal()}>
 						<Plus size={18} />
-						New Event
+						{t('calendar.newEvent')}
 					</button>
 				</div>
 			</div>
@@ -2407,14 +2486,18 @@ export default function CalendarView() {
 				</button>
 				<div className="cal-current-date">
 					{viewMode === 'week'
-						? `${format(weekStart, 'MMM d')} - ${format(weekEnd, 'MMM d, yyyy')}`
-						: format(currentDate, 'MMMM d, yyyy')}
+						? `${format(weekStart, 'MMM d', {
+								locale: getDateFnsLocale(),
+						  })} - ${format(weekEnd, 'MMM d, yyyy', {
+								locale: getDateFnsLocale(),
+						  })}`
+						: format(currentDate, 'MMMM d, yyyy', { locale: getDateFnsLocale() })}
 				</div>
 				<button onClick={() => handleNavigate('next')} className="cal-nav-btn">
 					<ChevronRight size={24} />
 				</button>
 				<button onClick={goToToday} className="cal-today-btn">
-					Today
+					{t('calendar.today')}
 				</button>
 			</div>
 
@@ -2430,26 +2513,30 @@ export default function CalendarView() {
 						onClick={e => e.stopPropagation()}
 					>
 						<div className="modal-header">
-							<h2>{editingEvent ? 'Edit Event' : 'New Event'}</h2>
+							<h2>
+								{editingEvent
+									? t('calendar.editEventTitle')
+									: t('calendar.newEvent')}
+							</h2>
 							<button onClick={() => setShowEventModal(false)} className="close-btn">
 								<X size={24} />
 							</button>
 						</div>
 						<form onSubmit={handleSubmit}>
 							<div className="cal-form-group">
-								<label>Title *</label>
+								<label>{t('calendar.titleLabel')} *</label>
 								<input
 									type="text"
 									value={formData.title}
 									onChange={e => setFormData({ ...formData, title: e.target.value })}
-									placeholder="Event title"
+									placeholder={t('calendar.eventTitlePlaceholder')}
 									required
 								/>
 							</div>
 
 							<div className="cal-form-row">
 								<div className="cal-form-group">
-									<label>Date *</label>
+									<label>{t('common.date')} *</label>
 									<input
 										type="date"
 										value={formData.date}
@@ -2460,7 +2547,7 @@ export default function CalendarView() {
 									/>
 								</div>
 								<div className="cal-form-group">
-									<label>Start Time *</label>
+									<label>{t('calendar.startTime')} *</label>
 									<input
 										type="time"
 										step="60"
@@ -2490,7 +2577,7 @@ export default function CalendarView() {
 									/>
 								</div>
 								<div className="cal-form-group">
-									<label>End Time</label>
+									<label>{t('calendar.endTime')}</label>
 									<input
 										type="time"
 										step="60"
@@ -2516,12 +2603,12 @@ export default function CalendarView() {
 											setFormData({ ...formData, endTime: newEndTime });
 										}}
 									/>
-									<small>Leave empty for a time marker</small>
+									<small>{t('calendar.leaveEmptyForMarker')}</small>
 								</div>
 							</div>
 
 							<div className="cal-form-group">
-								<label>Event Type *</label>
+								<label>{t('calendar.eventType')} *</label>
 								<div className="cal-event-type-select">
 									{(Object.keys(EVENT_TYPE_CONFIG) as EventType[]).map(type => {
 										const config = EVENT_TYPE_CONFIG[type];
@@ -2546,7 +2633,9 @@ export default function CalendarView() {
 													}
 												/>
 												<IconComponent size={16} />
-												<span>{config.label}</span>
+												<span>
+													{t(`calendar.eventTypes.${EVENT_TYPE_KEYS[type]}`)}
+												</span>
 											</label>
 										);
 									})}
@@ -2566,23 +2655,25 @@ export default function CalendarView() {
 										}
 									/>
 									<AlertTriangle size={16} />
-									<span>Priority Mission</span>
+									<span>{t('calendar.priorityMission')}</span>
 								</label>
 							</div>
 
 							{/* Routes & Convoys Section */}
 							<div className="cal-form-section">
 								<h3 className="cal-section-title">
-									<Route size={16} /> Routes & Convoys
+									<Route size={16} /> {t('calendar.routesAndConvoys')}
 								</h3>
 
 								<div className="cal-form-group">
 									<label>
-										<Route size={14} /> Assigned Routes
+										<Route size={14} /> {t('calendar.assignedRoutes')}
 									</label>
 									<div className="cal-multi-select">
 										{routes.length === 0 ? (
-											<p className="cal-no-items">No routes available</p>
+											<p className="cal-no-items">
+												{t('calendar.noRoutesAvailable')}
+											</p>
 										) : (
 											routes.map(r => (
 												<label
@@ -2621,11 +2712,13 @@ export default function CalendarView() {
 
 								<div className="cal-form-group">
 									<label>
-										<Navigation size={14} /> Assigned Convoys
+										<Navigation size={14} /> {t('calendar.assignedConvoys')}
 									</label>
 									<div className="cal-multi-select">
 										{convoys.length === 0 ? (
-											<p className="cal-no-items">No convoys available</p>
+											<p className="cal-no-items">
+												{t('calendar.noConvoysAvailable')}
+											</p>
 										) : (
 											convoys.map(c => (
 												<label
@@ -2663,7 +2756,7 @@ export default function CalendarView() {
 							{/* Assignment Mode Toggle */}
 							<div className="cal-form-section">
 								<h3 className="cal-section-title">
-									<Users size={16} /> Personnel / Groups Assignment
+									<Users size={16} /> {t('calendar.personnelGroupsAssignment')}
 								</h3>
 
 								<div className="cal-assignment-mode-toggle">
@@ -2681,7 +2774,7 @@ export default function CalendarView() {
 										}
 									>
 										<User size={16} />
-										Individual Personnel
+										{t('calendar.individualPersonnel')}
 									</button>
 									<button
 										type="button"
@@ -2697,16 +2790,18 @@ export default function CalendarView() {
 										}
 									>
 										<Users size={16} />
-										Groups / Squads
+										{t('calendar.groupsSquads')}
 									</button>
 								</div>
 
 								{formData.assignmentMode === 'PERSONNEL' ? (
 									<div className="cal-form-group">
-										<label>Select Personnel</label>
+										<label>{t('calendar.selectPersonnel')}</label>
 										<div className="cal-multi-select personnel-select">
 											{personnel.length === 0 ? (
-												<p className="cal-no-items">No personnel available</p>
+												<p className="cal-no-items">
+													{t('calendar.noPersonnelAvailable')}
+												</p>
 											) : (
 												personnel.map(p => (
 													<label
@@ -2737,7 +2832,9 @@ export default function CalendarView() {
 																}
 															}}
 														/>
-														<span className="cal-personnel-rank">{p.rank}</span>
+														<span className="cal-personnel-rank">
+															{getRankAbbr(p.rank, t)}
+														</span>
 														<span>
 															{p.lastName} {p.firstName}
 														</span>
@@ -2748,7 +2845,7 @@ export default function CalendarView() {
 									</div>
 								) : (
 									<div className="cal-form-group">
-										<label>Select Groups / Squads</label>
+										<label>{t('calendar.selectGroupsSquads')}</label>
 										<div className="cal-multi-select squads-select">
 											{/* Command Squad */}
 											{commandSquad && (
@@ -2787,7 +2884,9 @@ export default function CalendarView() {
 											)}
 											{/* Regular Squads */}
 											{squads.length === 0 && !commandSquad ? (
-												<p className="cal-no-items">No squads available</p>
+												<p className="cal-no-items">
+													{t('calendar.noSquadsAvailable')}
+												</p>
 											) : (
 												squads.map(s => (
 													<label
@@ -2833,22 +2932,23 @@ export default function CalendarView() {
 							{/* Vehicles & Trailers Section */}
 							<div className="cal-form-section">
 								<h3 className="cal-section-title">
-									<Car size={16} /> Vehicles & Trailers
+									<Car size={16} /> {t('calendar.vehiclesAndTrailers')}
 								</h3>
 								<p className="cal-section-hint">
-									Assign to{' '}
 									{formData.assignmentMode === 'PERSONNEL'
-										? 'selected personnel'
-										: 'selected groups'}
+										? t('calendar.assignToSelected')
+										: t('calendar.assignToSelectedGroups')}
 								</p>
 
 								<div className="cal-form-group">
 									<label>
-										<Truck size={14} /> Vehicles
+										<Truck size={14} /> {t('calendar.vehiclesLabel')}
 									</label>
 									<div className="cal-multi-select vehicles-select">
 										{vehicles.length === 0 ? (
-											<p className="cal-no-items">No vehicles available</p>
+											<p className="cal-no-items">
+												{t('calendar.noVehiclesAvailable')}
+											</p>
 										) : (
 											vehicles.map(v => {
 												const isBooked = isVehicleBookedDuringEvent(v.id);
@@ -2924,7 +3024,7 @@ export default function CalendarView() {
 																	className="cal-booked-badge"
 																	title={bookingInfo?.purpose || 'Reserved'}
 																>
-																	<AlertCircle size={12} /> Booked
+																	<AlertCircle size={12} /> {t('calendar.booked')}
 																</span>
 															)}
 														</label>
@@ -2945,7 +3045,7 @@ export default function CalendarView() {
 																		minWidth: '80px',
 																	}}
 																>
-																	Assign Driver:
+																	{t('calendar.assignDriver')}
 																</label>
 																<select
 																	value={vehicleDriverAssignments[v.id] || ''}
@@ -2964,7 +3064,9 @@ export default function CalendarView() {
 																		background: 'white',
 																	}}
 																>
-																	<option value="">LOG Platoon (default)</option>
+																	<option value="">
+																		{t('calendar.logPlatoonDefault')}
+																	</option>
 																	{personnel
 																		.filter(p =>
 																			formData.assignmentMode === 'PERSONNEL'
@@ -2973,7 +3075,8 @@ export default function CalendarView() {
 																		)
 																		.map(p => (
 																			<option key={p.id} value={p.id}>
-																				{p.rank} {p.lastName} {p.firstName}
+																				{getRankAbbr(p.rank, t)} {p.lastName}{' '}
+																				{p.firstName}
 																			</option>
 																		))}
 																</select>
@@ -2988,23 +3091,25 @@ export default function CalendarView() {
 
 								<div className="cal-form-group">
 									<label>
-										<Package size={14} /> Trailers
+										<Package size={14} /> {t('calendar.trailersLabel')}
 									</label>
 									<div className="cal-multi-select trailers-select">
 										{trailers.length === 0 ? (
-											<p className="cal-no-items">No trailers available</p>
+											<p className="cal-no-items">
+												{t('calendar.noTrailersAvailable')}
+											</p>
 										) : (
-											trailers.map(t => {
-												const isBooked = isTrailerBookedDuringEvent(t.id);
+											trailers.map(trailer => {
+												const isBooked = isTrailerBookedDuringEvent(trailer.id);
 												const bookingInfo = isBooked
-													? getTrailerBookingInfo(t.id)
+													? getTrailerBookingInfo(trailer.id)
 													: null;
 												const isAlreadySelected = formData.linkedTrailerIds.includes(
-													t.id
+													trailer.id
 												);
 
 												return (
-													<div key={t.id} style={{ width: '100%' }}>
+													<div key={trailer.id} style={{ width: '100%' }}>
 														<label
 															className={`cal-multi-option ${
 																isAlreadySelected ? 'selected' : ''
@@ -3025,33 +3130,33 @@ export default function CalendarView() {
 																onChange={() => {
 																	if (isBooked && !isAlreadySelected) return;
 																	const current = formData.linkedTrailerIds;
-																	if (current.includes(t.id)) {
+																	if (current.includes(trailer.id)) {
 																		// Remove trailer and its driver assignment
 																		setFormData({
 																			...formData,
 																			linkedTrailerIds: current.filter(
-																				id => id !== t.id
+																				id => id !== trailer.id
 																			),
 																		});
 																		setTrailerDriverAssignments(prev => {
 																			const newAssignments = { ...prev };
-																			delete newAssignments[t.id];
+																			delete newAssignments[trailer.id];
 																			return newAssignments;
 																		});
 																	} else {
 																		setFormData({
 																			...formData,
-																			linkedTrailerIds: [...current, t.id],
+																			linkedTrailerIds: [...current, trailer.id],
 																		});
 																	}
 																}}
 															/>
 															<span className="cal-trailer-type">
-																{t.trailerType}
+																{trailer.trailerType}
 															</span>
-															<span>{t.name}</span>
+															<span>{trailer.name}</span>
 															<span className="cal-license-plate">
-																{t.licensePlate}
+																{trailer.licensePlate}
 															</span>
 														</label>
 														{isAlreadySelected && (
@@ -3071,14 +3176,14 @@ export default function CalendarView() {
 																		minWidth: '80px',
 																	}}
 																>
-																	Assign Driver:
+																	{t('calendar.assignDriver')}
 																</label>
 																<select
-																	value={trailerDriverAssignments[t.id] || ''}
+																	value={trailerDriverAssignments[trailer.id] || ''}
 																	onChange={e => {
 																		setTrailerDriverAssignments(prev => ({
 																			...prev,
-																			[t.id]: e.target.value,
+																			[trailer.id]: e.target.value,
 																		}));
 																	}}
 																	style={{
@@ -3090,7 +3195,9 @@ export default function CalendarView() {
 																		background: 'white',
 																	}}
 																>
-																	<option value="">LOG Platoon (default)</option>
+																	<option value="">
+																		{t('calendar.logPlatoonDefault')}
+																	</option>
 																	{personnel
 																		.filter(p =>
 																			formData.assignmentMode === 'PERSONNEL'
@@ -3099,7 +3206,8 @@ export default function CalendarView() {
 																		)
 																		.map(p => (
 																			<option key={p.id} value={p.id}>
-																				{p.rank} {p.lastName} {p.firstName}
+																				{getRankAbbr(p.rank, t)} {p.lastName}{' '}
+																				{p.firstName}
 																			</option>
 																		))}
 																</select>
@@ -3116,7 +3224,7 @@ export default function CalendarView() {
 							{/* Legacy single personnel (for backward compatibility) */}
 							<div className="cal-form-group cal-legacy-field">
 								<label>
-									<User size={14} /> Primary Contact (Legacy)
+									<User size={14} /> {t('calendar.primaryContactLegacy')}
 								</label>
 								<select
 									value={formData.linkedPersonnelId}
@@ -3124,10 +3232,10 @@ export default function CalendarView() {
 										setFormData({ ...formData, linkedPersonnelId: e.target.value })
 									}
 								>
-									<option value="">-- None --</option>
+									<option value="">{t('calendar.noneOption')}</option>
 									{personnel.map(p => (
 										<option key={p.id} value={p.id}>
-											{p.rank} {p.lastName} {p.firstName}
+											{getRankAbbr(p.rank, t)} {p.lastName} {p.firstName}
 										</option>
 									))}
 								</select>
@@ -3135,7 +3243,7 @@ export default function CalendarView() {
 
 							<div className="cal-form-group">
 								<label>
-									<ClipboardList size={14} /> Linked Orders (Deadlines)
+									<ClipboardList size={14} /> {t('calendar.linkedOrders')}
 								</label>
 								<div className="cal-orders-select">
 									{(() => {
@@ -3145,7 +3253,9 @@ export default function CalendarView() {
 										});
 										if (filteredOrders.length === 0) {
 											return (
-												<p className="cal-no-orders">No orders for this date</p>
+												<p className="cal-no-orders">
+													{t('calendar.noOrdersForDate')}
+												</p>
 											);
 										}
 										return filteredOrders.map(o => (
@@ -3175,12 +3285,12 @@ export default function CalendarView() {
 							</div>
 
 							<div className="cal-form-group">
-								<label>Notes</label>
+								<label>{t('common.notes')}</label>
 								<textarea
 									value={formData.notes}
 									onChange={e => setFormData({ ...formData, notes: e.target.value })}
 									rows={3}
-									placeholder="Additional notes..."
+									placeholder={t('calendar.additionalNotesPlaceholder')}
 								/>
 							</div>
 
@@ -3190,10 +3300,12 @@ export default function CalendarView() {
 									onClick={() => setShowEventModal(false)}
 									className="btn-secondary"
 								>
-									Cancel
+									{t('common.cancel')}
 								</button>
 								<button type="submit" className="btn-primary">
-									{editingEvent ? 'Update Event' : 'Create Event'}
+									{editingEvent
+										? t('calendar.updateEvent')
+										: t('calendar.createEvent')}
 								</button>
 							</div>
 						</form>
@@ -3223,22 +3335,28 @@ export default function CalendarView() {
 							{/* Status badges */}
 							<div className="personnel-status-badges">
 								{selectedPersonnel.presence === false && (
-									<span className="status-badge absent">Absent</span>
+									<span className="status-badge absent">{t('common.absent')}</span>
 								)}
 								{selectedPersonnel.presence !== false && (
-									<span className="status-badge present">Present</span>
+									<span className="status-badge present">{t('common.present')}</span>
 								)}
 								{selectedPersonnel.weaponRestriction && (
-									<span className="status-badge weapon-restriction">No Weapon</span>
+									<span className="status-badge weapon-restriction">
+										{t('personnel.noWeapon')}
+									</span>
 								)}
 								{selectedPersonnel.medicalExemption && (
-									<span className="status-badge medical">Medical Exemption</span>
+									<span className="status-badge medical">
+										{t('personnel.medicalExemption')}
+									</span>
 								)}
 							</div>
 
 							<div className="cal-detail-row">
 								<span className="label">Rank:</span>
-								<span className="value">{selectedPersonnel.rank}</span>
+								<span className="value">
+									{getRankAbbr(selectedPersonnel.rank, t)}
+								</span>
 							</div>
 							<div className="cal-detail-row">
 								<span className="label">Name:</span>
@@ -3338,7 +3456,10 @@ export default function CalendarView() {
 										<div className="cal-detail-row">
 											<span className="label">Platoon Leader:</span>
 											<span className="value">
-												{(selectedSquad as CommandSquad).platoonLeader?.rank}{' '}
+												{getRankAbbr(
+													(selectedSquad as CommandSquad).platoonLeader?.rank || '',
+													t
+												)}{' '}
 												{(selectedSquad as CommandSquad).platoonLeader?.lastName}{' '}
 												{(selectedSquad as CommandSquad).platoonLeader?.firstName}
 											</span>
@@ -3351,7 +3472,7 @@ export default function CalendarView() {
 												<div className="cal-detail-list">
 													{(selectedSquad as CommandSquad).helpers!.map(h => (
 														<div key={h.id} className="cal-detail-person">
-															{h.rank} {h.lastName} {h.firstName}
+															{getRankAbbr(h.rank, t)} {h.lastName} {h.firstName}
 														</div>
 													))}
 												</div>
@@ -3368,7 +3489,10 @@ export default function CalendarView() {
 											<div className="cal-detail-row">
 												<span className="label">Squad Leader:</span>
 												<span className="value">
-													{(selectedSquad as Squad).squadLeader?.rank}{' '}
+													{getRankAbbr(
+														(selectedSquad as Squad).squadLeader?.rank || '',
+														t
+													)}{' '}
 													{(selectedSquad as Squad).squadLeader?.lastName}{' '}
 													{(selectedSquad as Squad).squadLeader?.firstName}
 												</span>
@@ -3381,8 +3505,8 @@ export default function CalendarView() {
 													<div className="cal-detail-list">
 														{(selectedSquad as Squad).members!.map(m => (
 															<div key={m.id} className="cal-detail-person">
-																{m.personnel?.rank} {m.personnel?.lastName}{' '}
-																{m.personnel?.firstName}
+																{getRankAbbr(m.personnel?.rank || '', t)}{' '}
+																{m.personnel?.lastName} {m.personnel?.firstName}
 															</div>
 														))}
 													</div>
@@ -3444,7 +3568,9 @@ export default function CalendarView() {
 									<div className="cal-detail-row">
 										<span className="label">Date:</span>
 										<span className="value">
-											{format(parseISO(selectedOrder.orderDate), 'dd MMM yyyy')}
+											{format(parseISO(selectedOrder.orderDate), 'dd MMM yyyy', {
+												locale: getDateFnsLocale(),
+											})}
 										</span>
 									</div>
 									<div className="cal-detail-row">
@@ -3458,7 +3584,7 @@ export default function CalendarView() {
 									<div className="cal-detail-row">
 										<span className="label">Person in Charge:</span>
 										<span className="value">
-											{selectedOrder.personInChargeRank}{' '}
+											{getRankAbbr(selectedOrder.personInChargeRank, t)}{' '}
 											{selectedOrder.personInChargeName}
 										</span>
 									</div>
@@ -3690,7 +3816,7 @@ export default function CalendarView() {
 									<span className="label">Assigned Driver:</span>
 									<span className="value">
 										{selectedVehicle.customDriverName
-											? `${selectedVehicle.customDriverRank || ''} ${
+											? `${getRankAbbr(selectedVehicle.customDriverRank || '', t)} ${
 													selectedVehicle.customDriverName
 											  }${
 													selectedVehicle.customDriverCompany
@@ -3702,7 +3828,9 @@ export default function CalendarView() {
 														p => p.id === selectedVehicle.assignedToId
 													);
 													return driver
-														? `${driver.rank} ${driver.lastName} ${driver.firstName}`
+														? `${getRankAbbr(driver.rank, t)} ${driver.lastName} ${
+																driver.firstName
+														  }`
 														: 'Unknown';
 											  })()}
 									</span>
@@ -3855,7 +3983,7 @@ export default function CalendarView() {
 									<span className="label">Assigned Driver:</span>
 									<span className="value">
 										{selectedTrailer.customDriverName
-											? `${selectedTrailer.customDriverRank || ''} ${
+											? `${getRankAbbr(selectedTrailer.customDriverRank || '', t)} ${
 													selectedTrailer.customDriverName
 											  }${
 													selectedTrailer.customDriverCompany
@@ -3867,7 +3995,9 @@ export default function CalendarView() {
 														p => p.id === selectedTrailer.assignedToId
 													);
 													return driver
-														? `${driver.rank} ${driver.lastName} ${driver.firstName}`
+														? `${getRankAbbr(driver.rank, t)} ${driver.lastName} ${
+																driver.firstName
+														  }`
 														: 'Unknown';
 											  })()}
 									</span>
@@ -3912,7 +4042,9 @@ export default function CalendarView() {
 						<div className="modal-header">
 							<h2>
 								<BookOpen size={20} /> Journal -{' '}
-								{format(journalModalDate, 'EEEE, dd MMMM yyyy')}
+								{format(journalModalDate, 'EEEE, dd MMMM yyyy', {
+									locale: getDateFnsLocale(),
+								})}
 							</h2>
 							<button
 								onClick={() => setShowJournalModal(false)}
@@ -3968,7 +4100,9 @@ export default function CalendarView() {
 												!selectedJournalEntry.retrospectiveInstruction &&
 												!selectedJournalEntry.retrospectiveLogistics &&
 												!selectedJournalEntry.retrospectiveConduct && (
-													<p className="no-data">No retrospective entries</p>
+													<p className="no-data">
+														{t('journal.noRetrospectiveEntries')}
+													</p>
 												)}
 										</div>
 
@@ -4002,21 +4136,23 @@ export default function CalendarView() {
 												!selectedJournalEntry.perspectiveInstruction &&
 												!selectedJournalEntry.perspectiveLogistics &&
 												!selectedJournalEntry.perspectiveConduct && (
-													<p className="no-data">No perspective entries</p>
+													<p className="no-data">
+														{t('journal.noPerspectiveEntries')}
+													</p>
 												)}
 										</div>
 									</div>
 
 									<div className="journal-meta">
 										<span>
-											Created:{' '}
+											{t('journal.created')}:{' '}
 											{format(
 												new Date(selectedJournalEntry.createdAt),
 												'dd.MM.yyyy HH:mm'
 											)}
 										</span>
 										<span>
-											Updated:{' '}
+											{t('journal.updated')}:{' '}
 											{format(
 												new Date(selectedJournalEntry.updatedAt),
 												'dd.MM.yyyy HH:mm'
@@ -4027,10 +4163,13 @@ export default function CalendarView() {
 							) : (
 								<div className="journal-empty">
 									<BookOpen size={48} strokeWidth={1} />
-									<h3>No Journal Entry</h3>
+									<h3>{t('journal.noJournalEntry')}</h3>
 									<p>
-										There is no journal entry for{' '}
-										{format(journalModalDate, 'EEEE, dd MMMM yyyy')}.
+										{t('journal.noJournalEntryFor')}{' '}
+										{format(journalModalDate, 'EEEE, dd MMMM yyyy', {
+											locale: getDateFnsLocale(),
+										})}
+										.
 									</p>
 								</div>
 							)}
@@ -4040,7 +4179,7 @@ export default function CalendarView() {
 								onClick={() => setShowJournalModal(false)}
 								className="btn-secondary"
 							>
-								Close
+								{t('common.close')}
 							</button>
 							<button
 								onClick={() => {
@@ -4051,7 +4190,9 @@ export default function CalendarView() {
 								}}
 								className="btn-primary"
 							>
-								{selectedJournalEntry ? 'Edit in Journal' : 'Create Entry'}
+								{selectedJournalEntry
+									? t('journal.editEntry')
+									: t('journal.createEntryButton')}
 							</button>
 						</div>
 					</div>

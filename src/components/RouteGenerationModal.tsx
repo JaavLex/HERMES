@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Terminal, X, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import { getCurrentLocale } from '../i18n';
 
 interface LogEntry {
 	timestamp: string;
@@ -127,7 +128,7 @@ function RouteGenerationModalContent({
 
 	const formatTime = (timestamp: string) => {
 		try {
-			return new Date(timestamp).toLocaleTimeString('de-CH', {
+			return new Date(timestamp).toLocaleTimeString(getCurrentLocale(), {
 				hour: '2-digit',
 				minute: '2-digit',
 				second: '2-digit',
@@ -156,12 +157,16 @@ function RouteGenerationModalContent({
 				<div className="route-gen-modal-header">
 					<div className="route-gen-modal-title">
 						<Terminal size={20} />
-						<span>Route Generation</span>
+						<span>{t('map.routeGeneration.title')}</span>
 						<span
 							className={`route-gen-status-dot ${
 								isConnected ? 'connected' : 'disconnected'
 							}`}
-							title={isConnected ? 'Connected to log stream' : 'Disconnected'}
+							title={
+								isConnected
+									? t('map.routeGeneration.connected')
+									: t('map.routeGeneration.disconnected')
+							}
 						/>
 					</div>
 					<button className="route-gen-close-btn" onClick={handleClose}>
@@ -179,18 +184,18 @@ function RouteGenerationModalContent({
 						hasError ? (
 							<>
 								<AlertCircle size={20} />
-								<span>Route generation encountered errors</span>
+								<span>{t('map.routeGeneration.encounteredErrors')}</span>
 							</>
 						) : (
 							<>
 								<CheckCircle2 size={20} />
-								<span>Route generation complete!</span>
+								<span>{t('map.routeGeneration.complete')}</span>
 							</>
 						)
 					) : (
 						<>
 							<Loader2 size={20} className="spinning" />
-							<span>Generating routes...</span>
+							<span>{t('map.routeGeneration.generating')}</span>
 						</>
 					)}
 				</div>
@@ -199,7 +204,7 @@ function RouteGenerationModalContent({
 				<div className="route-gen-logs">
 					{logs.length === 0 ? (
 						<div className="route-gen-logs-empty">
-							Waiting for route generation to start...
+							{t('map.routeGeneration.waiting')}
 						</div>
 					) : (
 						logs.map((log, index) => (
@@ -234,11 +239,11 @@ function RouteGenerationModalContent({
 							onClick={handleConfirm}
 						>
 							<CheckCircle2 size={18} />
-							{hasError ? 'Close' : 'Done'}
+							{hasError ? t('common.close') : t('common.done')}
 						</button>
 					) : (
 						<button className="route-gen-cancel-btn" onClick={handleClose}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 					)}
 				</div>

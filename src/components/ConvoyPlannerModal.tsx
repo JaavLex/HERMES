@@ -2,6 +2,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getCurrentLocale } from '../i18n';
 import {
 	X,
 	Route,
@@ -564,7 +565,7 @@ export default function ConvoyPlannerModal({
 	const addLog = (message: string) => {
 		setGenerationLog(prev => [
 			...prev,
-			`[${new Date().toLocaleTimeString()}] ${message}`,
+			`[${new Date().toLocaleTimeString(getCurrentLocale())}] ${message}`,
 		]);
 	};
 
@@ -602,7 +603,9 @@ export default function ConvoyPlannerModal({
 
 			const itinerary: ConvoyItinerary = {
 				id: `convoy_${Date.now()}`,
-				name: itineraryName || `Convoy ${new Date().toLocaleDateString()}`,
+				name:
+					itineraryName ||
+					`Convoy ${new Date().toLocaleDateString(getCurrentLocale())}`,
 				pen: penPoint,
 				pec: pecPoint,
 				paths,
@@ -706,10 +709,10 @@ export default function ConvoyPlannerModal({
 						<Navigation size={24} />
 						<div>
 							<h2 style={{ margin: 0, fontSize: '20px' }}>
-								Convoy Itinerary Planner
+								{t('map.convoyPlanner.title')}
 							</h2>
 							<p style={{ margin: 0, fontSize: '12px', opacity: 0.8 }}>
-								Plan multi-path convoy routes with phase lines and rally points
+								{t('map.convoyPlanner.subtitle')}
 							</p>
 						</div>
 					</div>
@@ -798,7 +801,12 @@ export default function ConvoyPlannerModal({
 									].indexOf(planningStep);
 									const isCompleted = idx < stepIndex;
 									const isCurrent = step === planningStep;
-									const stepLabels = ['Points', 'Avoid', 'Generate', 'Review'];
+									const stepLabels = [
+										t('map.convoyPlanner.step1'),
+										t('map.convoyPlanner.step2'),
+										t('map.convoyPlanner.step3'),
+										t('map.convoyPlanner.step4'),
+									];
 
 									return (
 										<div
@@ -867,7 +875,7 @@ export default function ConvoyPlannerModal({
 								<div>
 									<h3 style={{ margin: '0 0 16px 0', fontSize: '16px' }}>
 										<MapPin size={18} style={{ marginRight: '8px' }} />
-										Set Start & End Points
+										{t('map.convoyPlanner.setStartEndPoints')}
 									</h3>
 
 									<div style={{ marginBottom: '16px' }}>
@@ -878,13 +886,13 @@ export default function ConvoyPlannerModal({
 												fontWeight: 'bold',
 											}}
 										>
-											Itinerary Name
+											{t('map.convoyPlanner.itineraryName')}
 										</label>
 										<input
 											type="text"
 											value={itineraryName}
 											onChange={e => setItineraryName(e.target.value)}
-											placeholder="e.g., Convoy Alpha - Thun to Bern"
+											placeholder={t('map.convoyPlanner.itineraryNamePlaceholder')}
 											className="form-input"
 											style={{ width: '100%' }}
 										/>
@@ -898,7 +906,7 @@ export default function ConvoyPlannerModal({
 												fontWeight: 'bold',
 											}}
 										>
-											PEN (Point d'Encolonnement - Start)
+											{t('map.convoyPlanner.penLabel')}
 										</label>
 										<button
 											className={`btn ${
@@ -910,10 +918,10 @@ export default function ConvoyPlannerModal({
 											style={{ width: '100%', marginBottom: '8px' }}
 										>
 											{selectingPoint === 'pen'
-												? 'Click on map...'
+												? t('map.convoyPlanner.clickOnMap')
 												: penPoint
-												? 'Change PEN'
-												: 'Set PEN on Map'}
+												? t('map.convoyPlanner.changePEN')
+												: t('map.convoyPlanner.setPENOnMap')}
 										</button>
 										{penPoint && (
 											<div
@@ -938,7 +946,7 @@ export default function ConvoyPlannerModal({
 												fontWeight: 'bold',
 											}}
 										>
-											PEC (Point d'Éclatement - End)
+											{t('map.convoyPlanner.pecLabel')}
 										</label>
 										<button
 											className={`btn ${
@@ -950,10 +958,10 @@ export default function ConvoyPlannerModal({
 											style={{ width: '100%', marginBottom: '8px' }}
 										>
 											{selectingPoint === 'pec'
-												? 'Click on map...'
+												? t('map.convoyPlanner.clickOnMap')
 												: pecPoint
-												? 'Change PEC'
-												: 'Set PEC on Map'}
+												? t('map.convoyPlanner.changePEC')
+												: t('map.convoyPlanner.setPECOnMap')}
 										</button>
 										{pecPoint && (
 											<div
@@ -976,7 +984,7 @@ export default function ConvoyPlannerModal({
 										disabled={!penPoint || !pecPoint}
 										style={{ width: '100%' }}
 									>
-										Next: Define Avoid Areas →
+										{t('map.convoyPlanner.nextDefineAvoidAreas')} →
 									</button>
 								</div>
 							)}
@@ -985,7 +993,7 @@ export default function ConvoyPlannerModal({
 								<div>
 									<h3 style={{ margin: '0 0 16px 0', fontSize: '16px' }}>
 										<AlertTriangle size={18} style={{ marginRight: '8px' }} />
-										Define Avoid Areas
+										{t('map.convoyPlanner.defineAvoidAreas')}
 									</h3>
 
 									<div style={{ marginBottom: '16px' }}>
@@ -993,7 +1001,7 @@ export default function ConvoyPlannerModal({
 											type="text"
 											value={newAvoidAreaName}
 											onChange={e => setNewAvoidAreaName(e.target.value)}
-											placeholder="Area name (e.g., City Center)"
+											placeholder={t('map.convoyPlanner.areaNamePlaceholder')}
 											className="form-input"
 											style={{ width: '100%', marginBottom: '8px' }}
 										/>
@@ -1001,7 +1009,7 @@ export default function ConvoyPlannerModal({
 											type="text"
 											value={newAvoidAreaReason}
 											onChange={e => setNewAvoidAreaReason(e.target.value)}
-											placeholder="Reason (e.g., High traffic)"
+											placeholder={t('map.convoyPlanner.reasonPlaceholder')}
 											className="form-input"
 											style={{ width: '100%', marginBottom: '8px' }}
 										/>
@@ -1028,15 +1036,15 @@ export default function ConvoyPlannerModal({
 										>
 											<Plus size={16} />
 											{isDrawingAvoidArea
-												? 'Drag on map to draw area... (click to cancel)'
-												: '+ Draw Avoid Area'}
+												? t('map.convoyPlanner.dragToDrawArea')
+												: t('map.routePlanner.drawAvoidArea')}
 										</button>
 									</div>
 
 									{avoidAreas.length > 0 && (
 										<div style={{ marginBottom: '16px' }}>
 											<h4 style={{ fontSize: '14px', marginBottom: '8px' }}>
-												Defined Areas ({avoidAreas.length})
+												{t('map.convoyPlanner.definedAreas')} ({avoidAreas.length})
 											</h4>
 											{avoidAreas.map(area => (
 												<div
@@ -1078,14 +1086,14 @@ export default function ConvoyPlannerModal({
 											onClick={() => setPlanningStep('points')}
 											style={{ flex: 1 }}
 										>
-											← Back
+											← {t('common.back')}
 										</button>
 										<button
 											className="btn btn-success"
 											onClick={generateItinerary}
 											style={{ flex: 1 }}
 										>
-											Generate Itinerary →
+											{t('map.convoyPlanner.generateItinerary')} →
 										</button>
 									</div>
 								</div>
@@ -1095,7 +1103,7 @@ export default function ConvoyPlannerModal({
 								<div>
 									<h3 style={{ margin: '0 0 16px 0', fontSize: '16px' }}>
 										<Route size={18} style={{ marginRight: '8px' }} />
-										Generating Itinerary...
+										{t('map.convoyPlanner.generatingItinerary')}
 									</h3>
 
 									<div
@@ -1114,7 +1122,9 @@ export default function ConvoyPlannerModal({
 											<div key={idx}>{log}</div>
 										))}
 										{isGenerating && (
-											<div style={{ opacity: 0.5 }}>Processing...</div>
+											<div style={{ opacity: 0.5 }}>
+												{t('map.convoyPlanner.processing')}
+											</div>
 										)}
 									</div>
 								</div>
@@ -1124,7 +1134,7 @@ export default function ConvoyPlannerModal({
 								<div>
 									<h3 style={{ margin: '0 0 16px 0', fontSize: '16px' }}>
 										<Users size={18} style={{ marginRight: '8px' }} />
-										Review Itinerary
+										{t('map.convoyPlanner.reviewItinerary')}
 									</h3>
 
 									<div
@@ -1140,15 +1150,19 @@ export default function ConvoyPlannerModal({
 										</div>
 										<div style={{ fontSize: '12px', color: '#666' }}>
 											<div>
-												Total Distance:{' '}
+												{t('map.distance')}:{' '}
 												{generatedItinerary.totalDistance.toFixed(1)} km
 											</div>
-											<div>Paths: 3 (ALPHA, BRAVO, CHARLIE)</div>
 											<div>
-												Phase Lines: {generatedItinerary.phaseLines.length}
+												{t('map.convoyPlanner.pathsCount')}: 3 (ALPHA, BRAVO,
+												CHARLIE)
 											</div>
 											<div>
-												Rally Points: {generatedItinerary.rallyPoints.length}
+												{t('map.phaseLines')}: {generatedItinerary.phaseLines.length}
+											</div>
+											<div>
+												{t('map.rallyPoints')}:{' '}
+												{generatedItinerary.rallyPoints.length}
 											</div>
 										</div>
 									</div>
@@ -1156,7 +1170,7 @@ export default function ConvoyPlannerModal({
 									{/* Paths legend */}
 									<div style={{ marginBottom: '16px' }}>
 										<h4 style={{ fontSize: '14px', marginBottom: '8px' }}>
-											Convoy Paths
+											{t('map.convoyPlanner.convoyPaths')}
 										</h4>
 										{generatedItinerary.paths.map(path => (
 											<div
@@ -1172,7 +1186,9 @@ export default function ConvoyPlannerModal({
 													borderLeft: `4px solid ${path.color}`,
 												}}
 											>
-												<div style={{ fontWeight: 'bold' }}>Path {path.name}</div>
+												<div style={{ fontWeight: 'bold' }}>
+													{t('map.convoyPlanner.path')} {path.name}
+												</div>
 												<div style={{ fontSize: '11px', color: '#666' }}>
 													{path.description}
 												</div>
@@ -1184,7 +1200,7 @@ export default function ConvoyPlannerModal({
 									<div style={{ marginBottom: '16px' }}>
 										<h4 style={{ fontSize: '14px', marginBottom: '8px' }}>
 											<Radio size={14} style={{ marginRight: '4px' }} />
-											Phase Lines (Radio Checkpoints)
+											{t('map.convoyPlanner.phaseLinesRadio')}
 										</h4>
 										<div style={{ maxHeight: '120px', overflow: 'auto' }}>
 											{generatedItinerary.phaseLines.map(pl => (
@@ -1208,7 +1224,7 @@ export default function ConvoyPlannerModal({
 									{/* Rally points */}
 									<div style={{ marginBottom: '16px' }}>
 										<h4 style={{ fontSize: '14px', marginBottom: '8px' }}>
-											Rally Points
+											{t('map.rallyPoints')}
 										</h4>
 										<div style={{ maxHeight: '120px', overflow: 'auto' }}>
 											{generatedItinerary.rallyPoints.map(rp => (
@@ -1235,14 +1251,14 @@ export default function ConvoyPlannerModal({
 											onClick={() => setPlanningStep('avoid')}
 											style={{ flex: 1 }}
 										>
-											← Modify
+											← {t('map.convoyPlanner.modify')}
 										</button>
 										<button
 											className="btn btn-success"
 											onClick={saveItinerary}
 											style={{ flex: 1 }}
 										>
-											Save Itinerary ✓
+											{t('map.convoyPlanner.saveItinerary')} ✓
 										</button>
 									</div>
 								</div>
@@ -1289,10 +1305,8 @@ export default function ConvoyPlannerModal({
 									zIndex: 1000,
 								}}
 							>
-								{selectingPoint === 'pen' &&
-									'Click on map to set PEN (Start Point)'}
-								{selectingPoint === 'pec' &&
-									'Click on map to set PEC (End Point)'}
+								{selectingPoint === 'pen' && 'Click on map to set PEN (Start Point)'}
+								{selectingPoint === 'pec' && 'Click on map to set PEC (End Point)'}
 								{isDrawingAvoidArea && 'Drag on map to draw avoid area'}
 							</div>
 						)}

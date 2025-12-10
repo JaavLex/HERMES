@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getCurrentLocale } from '../i18n';
 import {
 	Plus,
 	Edit2,
@@ -52,62 +53,32 @@ type NATOSupplyClass =
 	| 'CLASS_IX'
 	| 'CLASS_X';
 
-// NATO Supply Class definitions
-const NATO_CLASSES: Record<
-	NATOSupplyClass,
-	{ name: string; description: string; icon: string }
-> = {
-	CLASS_I: {
-		name: 'Class I - Subsistence',
-		description: 'Food, rations, water, and beverages',
-		icon: '[I]',
-	},
-	CLASS_II: {
-		name: 'Class II - Clothing & Equipment',
-		description: 'Clothing, individual equipment, tools, hand tools, admin supplies',
-		icon: '[II]',
-	},
-	CLASS_III: {
-		name: 'Class III - POL',
-		description: 'Petroleum, oils, lubricants, fuels',
-		icon: '[III]',
-	},
-	CLASS_IV: {
-		name: 'Class IV - Construction',
-		description: 'Construction and fortification materials, barrier materials',
-		icon: '[IV]',
-	},
-	CLASS_V: {
-		name: 'Class V - Ammunition',
-		description: 'Ammunition, explosives, chemical agents',
-		icon: '[V]',
-	},
-	CLASS_VI: {
-		name: 'Class VI - Personal Demand',
-		description: 'Personal demand items, hygiene products, snacks',
-		icon: '[VI]',
-	},
-	CLASS_VII: {
-		name: 'Class VII - Major End Items',
-		description: 'Major end items like vehicles, aircraft, weapons systems',
-		icon: '[VII]',
-	},
-	CLASS_VIII: {
-		name: 'Class VIII - Medical',
-		description: 'Medical material, pharmaceuticals, blood',
-		icon: '[VIII]',
-	},
-	CLASS_IX: {
-		name: 'Class IX - Repair Parts',
-		description: 'Repair parts and components for equipment maintenance',
-		icon: '[IX]',
-	},
-	CLASS_X: {
-		name: 'Class X - Miscellaneous',
-		description: 'Non-military programs, agriculture, economic development',
-		icon: '[X]',
-	},
+// NATO Supply Class icons only (names/descriptions come from translations)
+const NATO_CLASS_ICONS: Record<NATOSupplyClass, string> = {
+	CLASS_I: '[I]',
+	CLASS_II: '[II]',
+	CLASS_III: '[III]',
+	CLASS_IV: '[IV]',
+	CLASS_V: '[V]',
+	CLASS_VI: '[VI]',
+	CLASS_VII: '[VII]',
+	CLASS_VIII: '[VIII]',
+	CLASS_IX: '[IX]',
+	CLASS_X: '[X]',
 };
+
+const NATO_CLASSES: NATOSupplyClass[] = [
+	'CLASS_I',
+	'CLASS_II',
+	'CLASS_III',
+	'CLASS_IV',
+	'CLASS_V',
+	'CLASS_VI',
+	'CLASS_VII',
+	'CLASS_VIII',
+	'CLASS_IX',
+	'CLASS_X',
+];
 
 const UNITS = [
 	'pcs',
@@ -339,7 +310,7 @@ export default function SuppliesManager() {
 	};
 
 	const handleDelete = async (id: string) => {
-		if (!confirm('Are you sure you want to delete this supply item?')) return;
+		if (!confirm(t('supplies.confirmDelete'))) return;
 		try {
 			await fetch(`/api/supplies/${id}`, { method: 'DELETE' });
 			setSupplies(prev => prev.filter(s => s.id !== id));
@@ -407,14 +378,11 @@ export default function SuppliesManager() {
 	const classesWithItems = Object.keys(suppliesByClass).length;
 
 	// Filter supplies for display
-	const filteredClasses =
-		filterClass === 'ALL'
-			? (Object.keys(NATO_CLASSES) as NATOSupplyClass[])
-			: [filterClass];
+	const filteredClasses = filterClass === 'ALL' ? NATO_CLASSES : [filterClass];
 
 	// Print inventory function
 	const printInventory = () => {
-		const printDate = new Date().toLocaleDateString('de-CH', {
+		const printDate = new Date().toLocaleDateString(getCurrentLocale(), {
 			day: '2-digit',
 			month: '2-digit',
 			year: 'numeric',
@@ -424,15 +392,14 @@ export default function SuppliesManager() {
 
 		// Generate rows for each NATO class
 		const generateClassRows = () => {
-			return (Object.keys(NATO_CLASSES) as NATOSupplyClass[])
-				.map(cls => {
-					const classSupplies = suppliesByClass[cls] || [];
-					if (classSupplies.length === 0) return '';
+			return NATO_CLASSES.map(cls => {
+				const classSupplies = suppliesByClass[cls] || [];
+				if (classSupplies.length === 0) return '';
 
-					const classInfo = NATO_CLASSES[cls];
-					const classRows = classSupplies
-						.map(
-							(s, idx) => `
+				const className = t(`supplies.natoClasses.${cls}`);
+				const classRows = classSupplies
+					.map(
+						(s, idx) => `
 						<tr>
 							<td style="padding: 8px; border: 1px solid #ccc;">${idx + 1}</td>
 							<td style="padding: 8px; border: 1px solid #ccc;">${s.name}</td>
@@ -444,25 +411,26 @@ export default function SuppliesManager() {
 							<td style="padding: 8px; border: 1px solid #ccc; text-align: center;">
 								${
 									s.minLevel && s.quantity < s.minLevel
-										? '<span style="color: #e74c3c; font-weight: bold;">! LOW</span>'
-										: '<span style="color: #27ae60;">OK</span>'
+										? `<span style="color: #e74c3c; font-weight: bold;">! ${t(
+												'supplies.low'
+										  )}</span>`
+										: `<span style="color: #27ae60;">${t('supplies.ok')}</span>`
 								}
 							</td>
 						</tr>
 					`
-						)
-						.join('');
+					)
+					.join('');
 
-					return `
+				return `
 						<tr style="background: #4a5d23; color: white;">
 							<td colspan="6" style="padding: 12px; font-weight: bold; font-size: 14px;">
-								${classInfo.name}
+								${className}
 							</td>
 						</tr>
 						${classRows}
 					`;
-				})
-				.join('');
+			}).join('');
 		};
 
 		const printContent = `
@@ -578,7 +546,7 @@ export default function SuppliesManager() {
 									? Math.round(((totalItems - lowStockItems) / totalItems) * 100)
 									: 100
 							}%</div>
-							<div class="stat-label">Stock Level OK</div>
+							<div class="stat-label">${t('supplies.stockLevelOK')}</div>
 						</div>
 					</div>
 
@@ -586,11 +554,11 @@ export default function SuppliesManager() {
 						<thead>
 							<tr>
 								<th style="width: 40px;">#</th>
-								<th>Item Name</th>
-								<th style="width: 100px; text-align: right;">Quantity</th>
-								<th style="width: 60px;">Unit</th>
-								<th style="width: 80px; text-align: right;">Min Level</th>
-								<th style="width: 70px; text-align: center;">Status</th>
+								<th>${t('supplies.itemName')}</th>
+								<th style="width: 100px; text-align: right;">${t('supplies.quantity')}</th>
+								<th style="width: 60px;">${t('supplies.unit')}</th>
+								<th style="width: 80px; text-align: right;">${t('supplies.minLevel')}</th>
+								<th style="width: 70px; text-align: center;">${t('common.status')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -645,7 +613,7 @@ export default function SuppliesManager() {
 						style={{ marginBottom: '16px' }}
 					/>
 					<div className="stat-value">{classesWithItems}/10</div>
-					<div className="stat-label">Active NATO Classes</div>
+					<div className="stat-label">{t('supplies.activeClasses')}</div>
 				</div>
 				<div
 					className="stat-card"
@@ -662,7 +630,7 @@ export default function SuppliesManager() {
 					>
 						{lowStockItems}
 					</div>
-					<div className="stat-label">Low Stock Alerts</div>
+					<div className="stat-label">{t('supplies.lowStockAlerts')}</div>
 				</div>
 				<div className="stat-card">
 					<Target
@@ -676,7 +644,7 @@ export default function SuppliesManager() {
 							: 100}
 						%
 					</div>
-					<div className="stat-label">Stock Level OK</div>
+					<div className="stat-label">{t('supplies.stockLevelOK')}</div>
 				</div>
 			</div>
 
@@ -690,7 +658,7 @@ export default function SuppliesManager() {
 				}}
 			>
 				<button className="btn btn-primary" onClick={() => setShowForm(true)}>
-					<Plus size={16} /> Add Supply Item
+					<Plus size={16} /> {t('supplies.addSupplyItem')}
 				</button>
 				<select
 					className="form-select"
@@ -698,35 +666,31 @@ export default function SuppliesManager() {
 					onChange={e => setFilterClass(e.target.value as NATOSupplyClass | 'ALL')}
 					style={{ width: '250px' }}
 				>
-					<option value="ALL">All NATO Classes</option>
-					{(Object.keys(NATO_CLASSES) as NATOSupplyClass[]).map(cls => (
+					<option value="ALL">{t('supplies.allClasses')}</option>
+					{NATO_CLASSES.map(cls => (
 						<option key={cls} value={cls}>
-							{NATO_CLASSES[cls].icon} {NATO_CLASSES[cls].name}
+							{NATO_CLASS_ICONS[cls]} {t(`supplies.natoClasses.${cls}`)}
 						</option>
 					))}
 				</select>
 				<button
 					className="btn btn-secondary"
-					onClick={() =>
-						setExpandedClasses(
-							new Set(Object.keys(NATO_CLASSES) as NATOSupplyClass[])
-						)
-					}
+					onClick={() => setExpandedClasses(new Set(NATO_CLASSES))}
 				>
-					Expand All
+					{t('common.expandAll')}
 				</button>
 				<button
 					className="btn btn-secondary"
 					onClick={() => setExpandedClasses(new Set())}
 				>
-					Collapse All
+					{t('common.collapseAll')}
 				</button>
 				<button
 					className="btn btn-secondary"
 					onClick={printInventory}
 					style={{ marginLeft: 'auto' }}
 				>
-					<Printer size={16} /> Print Inventory
+					<Printer size={16} /> {t('supplies.printInventory')}
 				</button>
 			</div>
 
@@ -759,9 +723,9 @@ export default function SuppliesManager() {
 									}
 									required
 								>
-									{(Object.keys(NATO_CLASSES) as NATOSupplyClass[]).map(cls => (
+									{NATO_CLASSES.map(cls => (
 										<option key={cls} value={cls}>
-											{NATO_CLASSES[cls].icon} {NATO_CLASSES[cls].name}
+											{NATO_CLASS_ICONS[cls]} {t(`supplies.natoClasses.${cls}`)}
 										</option>
 									))}
 								</select>
@@ -900,14 +864,14 @@ export default function SuppliesManager() {
 							<div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
 								{isExpanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
 								<span style={{ fontSize: '24px' }}>
-									{NATO_CLASSES[natoClass].icon}
+									{NATO_CLASS_ICONS[natoClass]}
 								</span>
 								<div>
 									<h3 className="card-title" style={{ margin: 0 }}>
-										{NATO_CLASSES[natoClass].name}
+										{t(`supplies.natoClasses.${natoClass}`)}
 									</h3>
 									<div style={{ fontSize: '12px', opacity: 0.7 }}>
-										{NATO_CLASSES[natoClass].description}
+										{t(`supplies.natoClassDescriptions.${natoClass}`)}
 									</div>
 								</div>
 							</div>
@@ -936,12 +900,12 @@ export default function SuppliesManager() {
 									<table className="table" style={{ marginBottom: 0 }}>
 										<thead>
 											<tr>
-												<th>Item Name</th>
-												<th>Quantity</th>
-												<th>Min Level</th>
-												<th>Description</th>
-												<th>Quick Update</th>
-												<th>Actions</th>
+												<th>{t('supplies.itemName')}</th>
+												<th>{t('supplies.quantity')}</th>
+												<th>{t('supplies.minLevel')}</th>
+												<th>{t('common.description')}</th>
+												<th>{t('supplies.quickUpdate')}</th>
+												<th>{t('common.actions')}</th>
 											</tr>
 										</thead>
 										<tbody>
@@ -1116,7 +1080,7 @@ export default function SuppliesManager() {
 									<div
 										style={{ padding: '24px', textAlign: 'center', opacity: 0.6 }}
 									>
-										No items in this class. Click "Add Supply Item" to add one.
+										{t('supplies.noItemsInClass')}
 									</div>
 								)}
 							</div>
@@ -1137,7 +1101,7 @@ export default function SuppliesManager() {
 							style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
 						>
 							<AlertTriangle color="var(--warning)" size={20} />
-							Low Stock Alerts ({lowStockItems})
+							{t('supplies.lowStockAlerts')} ({lowStockItems})
 						</h2>
 					</div>
 					<div
@@ -1167,7 +1131,7 @@ export default function SuppliesManager() {
 											marginBottom: '4px',
 										}}
 									>
-										<span>{NATO_CLASSES[supply.natoClass].icon}</span>
+										<span>{NATO_CLASS_ICONS[supply.natoClass]}</span>
 										<strong>{supply.name}</strong>
 									</div>
 									<div style={{ fontSize: '12px', color: 'var(--warning)' }}>

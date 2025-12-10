@@ -1068,10 +1068,11 @@ export default function RoutePlannerModal({
 					>
 						<div>
 							<h2 style={{ margin: 0, fontSize: '20px', fontWeight: 'bold' }}>
-								Route Planner
+								{t('map.routePlanner.title')}
 							</h2>
 							<p style={{ margin: '4px 0 0 0', color: '#6b7280' }}>
-								Plan routes from {logPoint?.name} to {iltPoint?.name}
+								{t('map.routePlanner.from')} {logPoint?.name}{' '}
+								{t('map.routePlanner.to')} {iltPoint?.name}
 							</p>
 						</div>
 						<button
@@ -1188,7 +1189,7 @@ export default function RoutePlannerModal({
 											fontWeight: 'bold',
 										}}
 									>
-										Drawing Tools
+										{t('map.routePlanner.drawingTools')}
 									</h3>
 									<div
 										style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
@@ -1262,8 +1263,8 @@ export default function RoutePlannerModal({
 										>
 											<AlertTriangle size={16} />
 											{drawingMode === 'avoid-area'
-												? 'Cancel Drawing'
-												: 'Draw Avoid Area'}
+												? t('map.routePlanner.cancelDrawing')
+												: t('map.routePlanner.drawAvoidArea')}
 										</button>
 										<button
 											className={`btn ${
@@ -1341,8 +1342,8 @@ export default function RoutePlannerModal({
 										>
 											<Navigation size={16} />
 											{drawingMode === 'must-go-point'
-												? 'Cancel Placing'
-												: 'Add Must-Go Point'}
+												? t('map.routePlanner.cancelPlacing')
+												: t('map.routePlanner.addMustGoPoint')}
 										</button>
 									</div>
 
@@ -1364,7 +1365,7 @@ export default function RoutePlannerModal({
 													fontWeight: 'bold',
 												}}
 											>
-												Draw Avoid Area
+												{t('map.routePlanner.drawAvoidArea')}
 											</p>
 											<p
 												style={{
@@ -1373,16 +1374,16 @@ export default function RoutePlannerModal({
 													color: '#6b7280',
 												}}
 											>
-												Click and drag to draw a rectangular area to avoid.{' '}
+												{t('map.routePlanner.clickAndDragToDraw')}{' '}
 												{isDrawingArea
-													? 'Drawing in progress...'
+													? t('map.routePlanner.drawingInProgress')
 													: currentDrawingRect
-													? 'Area drawn! Enter details below.'
-													: 'Click and drag on the map to start.'}
+													? t('map.routePlanner.areaDrawnEnterDetails')
+													: t('map.routePlanner.clickAndDragToStart')}
 											</p>
 											<input
 												type="text"
-												placeholder="Area name (e.g., Enemy Zone Alpha)"
+												placeholder={t('map.routePlanner.areaNamePlaceholder')}
 												value={newAreaName}
 												onChange={e => setNewAreaName(e.target.value)}
 												className="form-input"
@@ -1394,7 +1395,7 @@ export default function RoutePlannerModal({
 											/>
 											<input
 												type="text"
-												placeholder="Reason (e.g., Minefield, Enemy patrol)"
+												placeholder={t('map.routePlanner.reasonPlaceholder')}
 												value={newAreaReason}
 												onChange={e => setNewAreaReason(e.target.value)}
 												className="form-input"
@@ -1410,7 +1411,7 @@ export default function RoutePlannerModal({
 													className="btn btn-danger"
 													style={{ width: '100%', fontSize: '12px' }}
 												>
-													Add Avoid Area
+													{t('map.routePlanner.addAvoidArea')}
 												</button>
 											)}
 										</div>
@@ -1434,7 +1435,7 @@ export default function RoutePlannerModal({
 													fontWeight: 'bold',
 												}}
 											>
-												📍 Add Must-Go Point
+												📍 {t('map.routePlanner.addMustGoPoint')}
 											</p>
 											<p
 												style={{
@@ -1443,14 +1444,14 @@ export default function RoutePlannerModal({
 													color: '#6b7280',
 												}}
 											>
-												Click on the map to place a checkpoint.{' '}
+												{t('map.routePlanner.clickToPlaceCheckpoint')}{' '}
 												{previewMarker
-													? 'Point preview placed - enter name and confirm.'
+													? t('map.routePlanner.pointPreviewPlaced')
 													: ''}
 											</p>
 											<input
 												type="text"
-												placeholder="Point name (e.g., Checkpoint Alpha)"
+												placeholder={t('map.routePlanner.pointNamePlaceholder')}
 												value={newPointName}
 												onChange={e => setNewPointName(e.target.value)}
 												className="form-input"
@@ -1466,7 +1467,7 @@ export default function RoutePlannerModal({
 													className="btn btn-primary"
 													style={{ width: '100%', fontSize: '12px' }}
 												>
-													Add Must-Go Point
+													{t('map.routePlanner.addMustGoPoint')}
 												</button>
 											)}
 
@@ -1496,7 +1497,7 @@ export default function RoutePlannerModal({
 											fontWeight: 'bold',
 										}}
 									>
-										Avoid Areas ({avoidAreas.length})
+										{t('map.avoidAreas')} ({avoidAreas.length})
 									</h3>
 									<div style={{ maxHeight: '150px', overflowY: 'auto' }}>
 										{avoidAreas.map(area => (
@@ -1544,7 +1545,7 @@ export default function RoutePlannerModal({
 													fontStyle: 'italic',
 												}}
 											>
-												No avoid areas set. Use the drawing tool above.
+												{t('map.routePlanner.noAvoidAreasSet')}
 											</p>
 										)}
 									</div>
@@ -1559,7 +1560,7 @@ export default function RoutePlannerModal({
 											fontWeight: 'bold',
 										}}
 									>
-										Must-Go Points ({mustGoPoints.length})
+										{t('map.routePlanner.mustGoPointsTitle')} ({mustGoPoints.length})
 									</h3>
 									<div style={{ maxHeight: '150px', overflowY: 'auto' }}>
 										{mustGoPoints.map((point, index) => (
@@ -1595,7 +1596,7 @@ export default function RoutePlannerModal({
 													</button>
 												</div>
 												<div style={{ color: '#6b7280', marginTop: '2px' }}>
-													Priority: {index + 1}
+													{t('map.routeViewer.priority')}: {index + 1}
 												</div>
 											</div>
 										))}
@@ -1607,7 +1608,7 @@ export default function RoutePlannerModal({
 													fontStyle: 'italic',
 												}}
 											>
-												No must-go points set. Use the tool above to add checkpoints.
+												{t('map.routePlanner.noMustGoPointsSet')}
 											</p>
 										)}
 									</div>
@@ -1636,7 +1637,7 @@ export default function RoutePlannerModal({
 									}}
 								>
 									<RouteIcon size={16} />
-									Generate Smart Routes
+									{t('map.routePlanner.generateSmartRoutes')}
 								</button>
 								<p
 									style={{
@@ -1646,7 +1647,7 @@ export default function RoutePlannerModal({
 										textAlign: 'center',
 									}}
 								>
-									Routes will avoid red areas and pass through blue points
+									{t('map.routePlanner.routesExplanation')}
 								</p>
 							</div>
 						</div>

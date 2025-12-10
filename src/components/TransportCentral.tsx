@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getCurrentLocale } from '../i18n';
 import {
 	Plus,
 	Edit2,
@@ -140,20 +141,20 @@ interface ActivityLog {
 }
 
 // Labels
-const TRAILER_TYPES: Record<TrailerType, string> = {
-	FUEL_TANKER: 'Fuel Tanker',
-	CARGO: 'Cargo Trailer',
-	KITCHEN: 'Field Kitchen',
-	GENERATOR: 'Generator',
-	OTHER: 'Other',
-};
-
 const RANKS: Record<string, string> = {
 	SOLDIER: 'Sdt',
 	CORPORAL: 'Cpl',
 	SERGEANT: 'Sgt',
 	STAFF_SERGEANT: 'Sgt-Chef',
 	LIEUTENANT: 'Lt',
+};
+
+// Translation-aware getter
+const getRankAbbr = (rank: string, t: (key: string) => string): string => {
+	const translated = t(`personnel.rankAbbreviations.${rank}`);
+	return translated && !translated.includes('rankAbbreviations')
+		? translated
+		: RANKS[rank] || rank;
 };
 
 export default function TransportCentral() {
@@ -523,7 +524,7 @@ export default function TransportCentral() {
 		if (trailer.trailerType === 'OTHER' && trailer.customTrailerType) {
 			return trailer.customTrailerType;
 		}
-		return TRAILER_TYPES[trailer.trailerType] || trailer.trailerType;
+		return t(`transport.trailerTypes.${trailer.trailerType}`) || trailer.trailerType;
 	};
 
 	const handleVehicleSubmit = async (e: React.FormEvent) => {
@@ -663,7 +664,7 @@ export default function TransportCentral() {
 	};
 
 	const deleteVehicle = async (id: string) => {
-		if (!confirm('Are you sure you want to delete this vehicle?')) return;
+		if (!confirm(t('transport.deleteVehicleConfirm'))) return;
 		try {
 			await fetch(`/api/vehicles/${id}`, { method: 'DELETE' });
 			setVehicles(prev => prev.filter(v => v.id !== id));
@@ -674,7 +675,7 @@ export default function TransportCentral() {
 	};
 
 	const deleteTrailer = async (id: string) => {
-		if (!confirm('Are you sure you want to delete this trailer?')) return;
+		if (!confirm(t('transport.deleteTrailerConfirm'))) return;
 		try {
 			await fetch(`/api/trailers/${id}`, { method: 'DELETE' });
 			setTrailers(prev => prev.filter(t => t.id !== id));
@@ -776,11 +777,11 @@ export default function TransportCentral() {
 
 		// Validate that a vehicle or trailer is selected
 		if (bookingForm.bookingType === 'vehicle' && !bookingForm.vehicleId) {
-			alert('Please select a vehicle.');
+			alert(t('transport.pleaseSelectVehicle'));
 			return;
 		}
 		if (bookingForm.bookingType === 'trailer' && !bookingForm.trailerId) {
-			alert('Please select a trailer.');
+			alert(t('transport.pleaseSelectTrailer'));
 			return;
 		}
 
@@ -790,7 +791,7 @@ export default function TransportCentral() {
 		);
 		const endDateTime = new Date(`${bookingForm.endDate}T${bookingForm.endTime}`);
 		if (endDateTime < startDateTime) {
-			alert('End date/time cannot be before start date/time.');
+			alert(t('transport.endDateTimeBeforeStart'));
 			return;
 		}
 
@@ -865,7 +866,7 @@ export default function TransportCentral() {
 	};
 
 	const deleteBooking = async (id: string) => {
-		if (!confirm('Are you sure you want to cancel this booking?')) return;
+		if (!confirm(t('transport.cancelBookingConfirm'))) return;
 		try {
 			await fetch(`/api/bookings/${id}`, { method: 'DELETE' });
 			fetchBookings();
@@ -930,7 +931,7 @@ export default function TransportCentral() {
 			`${trailerBookingForm.endDate}T${trailerBookingForm.endTime}`
 		);
 		if (endDateTime < startDateTime) {
-			alert('End date/time cannot be before start date/time.');
+			alert(t('transport.endDateTimeBeforeStart'));
 			return;
 		}
 
@@ -972,7 +973,7 @@ export default function TransportCentral() {
 	};
 
 	const deleteTrailerBooking = async (id: string) => {
-		if (!confirm('Are you sure you want to cancel this trailer booking?')) return;
+		if (!confirm(t('transport.cancelTrailerBookingConfirm'))) return;
 		try {
 			await fetch(`/api/trailer-bookings/${id}`, { method: 'DELETE' });
 			fetchTrailerBookings();
@@ -1021,7 +1022,7 @@ export default function TransportCentral() {
 			<!DOCTYPE html>
 			<html>
 			<head>
-				<title>Bookings - ${selectedDay}</title>
+				<title>${t('transport.bookings')} - ${selectedDay}</title>
 				<style>
 					body { font-family: Arial, sans-serif; padding: 20px; }
 					h1 { color: #556b2f; border-bottom: 2px solid #556b2f; padding-bottom: 10px; }
@@ -1033,24 +1034,28 @@ export default function TransportCentral() {
 				</style>
 			</head>
 			<body>
-				<h1>Bookings - ${selectedDay}</h1>
-				<p><strong>Total Bookings:</strong> ${selectedDayBookings.length}</p>
+				<h1>${t('transport.bookings')} - ${selectedDay}</h1>
+				<p><strong>${t('transport.totalBookings')}:</strong> ${
+			selectedDayBookings.length
+		}</p>
 				<table>
 					<thead>
 						<tr>
-							<th>Type</th>
-							<th>Name</th>
-							<th>License Plate</th>
-							<th>Booked By</th>
-							<th>Time</th>
-							<th>Purpose</th>
+							<th>${t('common.type')}</th>
+							<th>${t('common.name')}</th>
+							<th>${t('transport.licensePlate')}</th>
+							<th>${t('transport.bookedBy')}</th>
+							<th>${t('common.time')}</th>
+							<th>${t('transport.purpose')}</th>
 						</tr>
 					</thead>
 					<tbody>
 						${bookingsHTML}
 					</tbody>
 				</table>
-				<p style="margin-top: 30px; font-size: 12px; color: #666;">Printed: ${new Date().toLocaleString()}</p>
+				<p style="margin-top: 30px; font-size: 12px; color: #666;">${t(
+					'common.printed'
+				)}: ${new Date().toLocaleString(getCurrentLocale())}</p>
 			</body>
 			</html>
 		`);
@@ -1482,11 +1487,11 @@ export default function TransportCentral() {
 		if (item.assignedToId) {
 			const person = personnel.find(p => p.id === item.assignedToId);
 			return person
-				? `${RANKS[person.rank] || person.rank} ${person.lastName}`
-				: 'Unknown';
+				? `${getRankAbbr(person.rank, t)} ${person.lastName}`
+				: t('common.unknown');
 		}
 		if (item.customDriverName) {
-			return `${RANKS[item.customDriverRank || ''] || item.customDriverRank} ${
+			return `${getRankAbbr(item.customDriverRank || '', t)} ${
 				item.customDriverName
 			}${item.customDriverCompany ? ` (${item.customDriverCompany})` : ''}`;
 		}
@@ -1502,21 +1507,24 @@ export default function TransportCentral() {
 			if (currentBooking.assignedDriverId) {
 				const person = personnel.find(p => p.id === currentBooking.assignedDriverId);
 				return person
-					? `${RANKS[person.rank] || person.rank} ${person.lastName} (Booked)`
-					: 'Unknown (Booked)';
+					? `${getRankAbbr(person.rank, t)} ${person.lastName} (${t(
+							'transport.booked'
+					  )})`
+					: `${t('common.unknown')} (${t('transport.booked')})`;
 			}
 			if (currentBooking.customDriverName) {
-				return `${
-					RANKS[currentBooking.customDriverRank || ''] ||
-					currentBooking.customDriverRank
-				} ${currentBooking.customDriverName}${
+				return `${getRankAbbr(currentBooking.customDriverRank || '', t)} ${
+					currentBooking.customDriverName
+				}${
 					currentBooking.customDriverCompany
 						? ` (${currentBooking.customDriverCompany})`
 						: ''
-				} (Booked)`;
+				} (${t('transport.booked')})`;
 			}
 			// Booking exists but no driver assigned
-			return `${currentBooking.customName || 'Reserved'} (Booked)`;
+			return `${currentBooking.customName || t('transport.reserved')} (${t(
+				'transport.booked'
+			)})`;
 		}
 
 		return null;
@@ -1745,11 +1753,11 @@ export default function TransportCentral() {
 			</head>
 			<body>
 				<div class="header">
-					<h1>Transport Overview</h1>
+					<h1>${t('transport.overview')}</h1>
 					<div class="meta">
-						<div>Printed: ${new Date().toLocaleDateString(
-							'de-CH'
-						)} ${new Date().toLocaleTimeString('de-CH', {
+						<div>${t('common.printed')}: ${new Date().toLocaleDateString(
+			getCurrentLocale()
+		)} ${new Date().toLocaleTimeString(getCurrentLocale(), {
 			hour: '2-digit',
 			minute: '2-digit',
 		})}</div>
@@ -1759,30 +1767,30 @@ export default function TransportCentral() {
 				<div class="stats-row">
 					<div class="stat-box success">
 						<div class="value">${availableVehicles}</div>
-						<div class="label">Vehicles Available</div>
+						<div class="label">${t('transport.vehiclesAvailable')}</div>
 					</div>
 					<div class="stat-box success">
 						<div class="value">${availableTrailers}</div>
-						<div class="label">Trailers Available</div>
+						<div class="label">${t('transport.trailersAvailable')}</div>
 					</div>
 					<div class="stat-box">
 						<div class="value">${functionalVehicles}/${vehicles.length}</div>
-						<div class="label">Vehicles Operational</div>
+						<div class="label">${t('transport.vehiclesOperational')}</div>
 					</div>
 					<div class="stat-box">
 						<div class="value">${functionalTrailers}/${trailers.length}</div>
-						<div class="label">Trailers Operational</div>
+						<div class="label">${t('transport.trailersOperational')}</div>
 					</div>
 					<div class="stat-box">
 						<div class="value">${usedVehicles + usedTrailers}</div>
-						<div class="label">In Use</div>
+						<div class="label">${t('transport.inUse')}</div>
 					</div>
 				</div>
 				
 				<!-- Available Section -->
 				<div class="section">
 					<div class="section-title">
-						✓ Available
+						✓ ${t('common.available')}
 						<span class="count">${
 							availableVehiclesList.length + availableTrailersList.length
 						}</span>
@@ -1793,14 +1801,14 @@ export default function TransportCentral() {
 						<table>
 							<thead>
 								<tr>
-									<th>Type</th>
-									<th>Name</th>
-									<th>License Plate</th>
-									<th>Category</th>
-									<th>LOG</th>
-									<th>Fuel</th>
-									<th>Fuel Supply</th>
-									<th>Notes</th>
+									<th>${t('transport.type')}</th>
+									<th>${t('common.name')}</th>
+									<th>${t('transport.licensePlate')}</th>
+									<th>${t('supplies.category')}</th>
+									<th>${t('transport.logPlt')}</th>
+									<th>${t('transport.fuelLevel')}</th>
+									<th>${t('transport.fuelSupply')}</th>
+									<th>${t('common.notes')}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -1808,13 +1816,15 @@ export default function TransportCentral() {
 									.map(
 										v => `
 									<tr>
-										<td>Vehicle</td>
+										<td>${t('orders.vehicle')}</td>
 										<td><strong>${v.name}</strong></td>
 										<td style="font-family: monospace;">${v.licensePlate}</td>
 										<td>${v.vehicleType}</td>
 										<td>${
 											v.isLogisticPlatoon
-												? '<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">LOG PLT</span>'
+												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
+														'transport.logPlt'
+												  )}</span>`
 												: ''
 										}</td>
 										<td>
@@ -1839,30 +1849,32 @@ export default function TransportCentral() {
 									.join('')}
 								${availableTrailersList
 									.map(
-										t => `
+										tr => `
 									<tr>
-										<td>Trailer</td>
-										<td><strong>${t.name}</strong></td>
-										<td style="font-family: monospace;">${t.licensePlate}</td>
+										<td>${t('orders.trailer')}</td>
+										<td><strong>${tr.name}</strong></td>
+										<td style="font-family: monospace;">${tr.licensePlate}</td>
 										<td>${
-											t.trailerType === 'OTHER' && t.customTrailerType
-												? t.customTrailerType
-												: TRAILER_TYPES[t.trailerType]
+											tr.trailerType === 'OTHER' && tr.customTrailerType
+												? tr.customTrailerType
+												: t(`transport.trailerTypes.${tr.trailerType}`)
 										}</td>
 										<td>${
-											t.isLogisticPlatoon
-												? '<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">LOG PLT</span>'
+											tr.isLogisticPlatoon
+												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
+														'transport.logPlt'
+												  )}</span>`
 												: ''
 										}</td>
 										<td>${
-											t.trailerType === 'FUEL_TANKER' && t.fuelCapacity
+											tr.trailerType === 'FUEL_TANKER' && tr.fuelCapacity
 												? `${Math.round(
-														((t.currentFuel || 0) / t.fuelCapacity) * 100
+														((tr.currentFuel || 0) / tr.fuelCapacity) * 100
 												  )}%`
 												: '-'
 										}</td>
 										<td>-</td>
-										<td style="font-size: 9px;">${t.notes || '-'}</td>
+										<td style="font-size: 9px;">${tr.notes || '-'}</td>
 									</tr>
 								`
 									)
@@ -1870,14 +1882,16 @@ export default function TransportCentral() {
 							</tbody>
 						</table>
 					`
-							: '<div class="empty-message">No vehicles or trailers available</div>'
+							: `<div class="empty-message">${t(
+									'transport.noVehiclesOrTrailers'
+							  )}</div>`
 					}
 				</div>
 				
 				<!-- In Use Section -->
 				<div class="section">
 					<div class="section-title">
-						👤 In Use
+						👤 ${t('transport.inUse')}
 						<span class="count">${inUseVehiclesList.length + inUseTrailersList.length}</span>
 					</div>
 					${
@@ -1886,14 +1900,14 @@ export default function TransportCentral() {
 						<table>
 							<thead>
 								<tr>
-									<th>Type</th>
-									<th>Name</th>
-									<th>License Plate</th>
-									<th>Category</th>
-									<th>LOG</th>
-									<th>Fuel Supply</th>
-									<th>Assigned To</th>
-									<th>Notes</th>
+									<th>${t('transport.type')}</th>
+									<th>${t('common.name')}</th>
+									<th>${t('transport.licensePlate')}</th>
+									<th>${t('supplies.category')}</th>
+									<th>${t('transport.logPlt')}</th>
+									<th>${t('transport.fuelSupply')}</th>
+									<th>${t('transport.assignedTo')}</th>
+									<th>${t('common.notes')}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -1901,13 +1915,15 @@ export default function TransportCentral() {
 									.map(
 										v => `
 									<tr>
-										<td>Vehicle</td>
+										<td>${t('orders.vehicle')}</td>
 										<td><strong>${v.name}</strong></td>
 										<td style="font-family: monospace;">${v.licensePlate}</td>
 										<td>${v.vehicleType}</td>
 										<td>${
 											v.isLogisticPlatoon
-												? '<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">LOG PLT</span>'
+												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
+														'transport.logPlt'
+												  )}</span>`
 												: ''
 										}</td>
 										<td>${
@@ -1923,24 +1939,26 @@ export default function TransportCentral() {
 									.join('')}
 								${inUseTrailersList
 									.map(
-										t => `
+										tr => `
 									<tr>
-										<td>Trailer</td>
-										<td><strong>${t.name}</strong></td>
-										<td style="font-family: monospace;">${t.licensePlate}</td>
+										<td>${t('orders.trailer')}</td>
+										<td><strong>${tr.name}</strong></td>
+										<td style="font-family: monospace;">${tr.licensePlate}</td>
 										<td>${
-											t.trailerType === 'OTHER' && t.customTrailerType
-												? t.customTrailerType
-												: TRAILER_TYPES[t.trailerType]
+											tr.trailerType === 'OTHER' && tr.customTrailerType
+												? tr.customTrailerType
+												: t(`transport.trailerTypes.${tr.trailerType}`)
 										}</td>
 										<td>${
-											t.isLogisticPlatoon
-												? '<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">LOG PLT</span>'
+											tr.isLogisticPlatoon
+												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
+														'transport.logPlt'
+												  )}</span>`
 												: ''
 										}</td>
 										<td>-</td>
-										<td><strong>${getAssignedName(t)}</strong></td>
-										<td style="font-size: 9px;">${t.notes || '-'}</td>
+										<td><strong>${getAssignedName(tr)}</strong></td>
+										<td style="font-size: 9px;">${tr.notes || '-'}</td>
 									</tr>
 								`
 									)
@@ -1948,7 +1966,9 @@ export default function TransportCentral() {
 							</tbody>
 						</table>
 					`
-							: '<div class="empty-message">No vehicles or trailers in use</div>'
+							: `<div class="empty-message">${t(
+									'transport.noVehiclesOrTrailersInUse'
+							  )}</div>`
 					}
 				</div>
 				
@@ -1958,19 +1978,19 @@ export default function TransportCentral() {
 						? `
 					<div class="section">
 						<div class="section-title">
-							🔧 In Repair
+							🔧 ${t('transport.inRepair')}
 							<span class="count">${inRepairVehicles.length + inRepairTrailers.length}</span>
 						</div>
 						<table>
 							<thead>
 								<tr>
-									<th>Type</th>
-									<th>Name</th>
-									<th>License Plate</th>
-									<th>Category</th>
-									<th>LOG</th>
-									<th>Fuel Supply</th>
-									<th>Notes</th>
+									<th>${t('transport.type')}</th>
+									<th>${t('common.name')}</th>
+									<th>${t('transport.licensePlate')}</th>
+									<th>${t('supplies.category')}</th>
+									<th>${t('transport.logPlt')}</th>
+									<th>${t('transport.fuelSupply')}</th>
+									<th>${t('common.notes')}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -1978,13 +1998,15 @@ export default function TransportCentral() {
 									.map(
 										v => `
 									<tr>
-										<td>Vehicle</td>
+										<td>${t('orders.vehicle')}</td>
 										<td><strong>${v.name}</strong></td>
 										<td style="font-family: monospace;">${v.licensePlate}</td>
 										<td>${v.vehicleType}</td>
 										<td>${
 											v.isLogisticPlatoon
-												? '<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">LOG PLT</span>'
+												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
+														'transport.logPlt'
+												  )}</span>`
 												: ''
 										}</td>
 										<td>${
@@ -1999,23 +2021,25 @@ export default function TransportCentral() {
 									.join('')}
 								${inRepairTrailers
 									.map(
-										t => `
+										tr => `
 									<tr>
-										<td>Trailer</td>
-										<td><strong>${t.name}</strong></td>
-										<td style="font-family: monospace;">${t.licensePlate}</td>
+										<td>${t('orders.trailer')}</td>
+										<td><strong>${tr.name}</strong></td>
+										<td style="font-family: monospace;">${tr.licensePlate}</td>
 										<td>${
-											t.trailerType === 'OTHER' && t.customTrailerType
-												? t.customTrailerType
-												: TRAILER_TYPES[t.trailerType]
+											tr.trailerType === 'OTHER' && tr.customTrailerType
+												? tr.customTrailerType
+												: t(`transport.trailerTypes.${tr.trailerType}`)
 										}</td>
 										<td>${
-											t.isLogisticPlatoon
-												? '<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">LOG PLT</span>'
+											tr.isLogisticPlatoon
+												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
+														'transport.logPlt'
+												  )}</span>`
 												: ''
 										}</td>
 										<td>-</td>
-										<td>${t.notes || '-'}</td>
+										<td>${tr.notes || '-'}</td>
 									</tr>
 								`
 									)
@@ -2169,10 +2193,10 @@ export default function TransportCentral() {
 			</head>
 			<body>
 				<div class="header">
-					<h1>Assignment History</h1>
-					<div class="meta">Printed: ${new Date().toLocaleDateString(
-						'de-CH'
-					)} ${new Date().toLocaleTimeString('de-CH', {
+					<h1>${t('transport.assignmentHistory')}</h1>
+					<div class="meta">${t('common.printed')}: ${new Date().toLocaleDateString(
+			getCurrentLocale()
+		)} ${new Date().toLocaleTimeString(getCurrentLocale(), {
 			hour: '2-digit',
 			minute: '2-digit',
 		})}</div>
@@ -2189,9 +2213,9 @@ export default function TransportCentral() {
 				<table>
 					<thead>
 						<tr>
-							<th style="width: 100px;">Action</th>
-							<th style="width: 140px;">Date & Time</th>
-							<th>Driver</th>
+							<th style="width: 100px;">${t('transport.action')}</th>
+							<th style="width: 140px;">${t('transport.dateTime')}</th>
+							<th>${t('transport.driver')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -2208,18 +2232,21 @@ export default function TransportCentral() {
 									// ignore
 								}
 								const driverName = isAssign
-									? details.assignee || 'Unknown'
-									: details.previousAssignee || 'Unknown';
+									? details.assignee || t('transport.unknown')
+									: details.previousAssignee || t('transport.unknown');
 
 								return `
 								<tr>
 									<td><span class="badge ${isAssign ? 'badge-assign' : 'badge-release'}">${
-									isAssign ? 'ASSIGNED' : 'RELEASED'
+									isAssign ? t('transport.assigned') : t('transport.released')
 								}</span></td>
-									<td>${date.toLocaleDateString('de-CH')} ${date.toLocaleTimeString('de-CH', {
-									hour: '2-digit',
-									minute: '2-digit',
-								})}</td>
+									<td>${date.toLocaleDateString(getCurrentLocale())} ${date.toLocaleTimeString(
+									getCurrentLocale(),
+									{
+										hour: '2-digit',
+										minute: '2-digit',
+									}
+								)}</td>
 									<td><strong>${driverName}</strong></td>
 								</tr>
 							`;
@@ -2229,11 +2256,13 @@ export default function TransportCentral() {
 				</table>
 				
 				<div class="summary">
-					<strong>Total entries:</strong> ${historyLogs.length} | 
-					<strong>Assignments:</strong> ${
-						historyLogs.filter(l => l.action === 'ASSIGN').length
-					} | 
-					<strong>Releases:</strong> ${historyLogs.filter(l => l.action === 'RELEASE').length}
+					<strong>${t('transport.totalEntries')}:</strong> ${historyLogs.length} | 
+					<strong>${t('transport.assignments')}:</strong> ${
+			historyLogs.filter(l => l.action === 'ASSIGN').length
+		} | 
+					<strong>${t('transport.releases')}:</strong> ${
+			historyLogs.filter(l => l.action === 'RELEASE').length
+		}
 				</div>
 			</body>
 			</html>
@@ -2281,7 +2310,7 @@ export default function TransportCentral() {
 					>
 						{availableVehicles}
 					</div>
-					<div className="stat-label">Vehicles Available</div>
+					<div className="stat-label">{t('transport.vehiclesAvailableLabel')}</div>
 				</div>
 				{/* 2. Trailers Available */}
 				<div
@@ -2302,7 +2331,7 @@ export default function TransportCentral() {
 					>
 						{availableTrailers}
 					</div>
-					<div className="stat-label">Trailers Available</div>
+					<div className="stat-label">{t('transport.trailersAvailableLabel')}</div>
 				</div>
 				{/* 3. Log Platoon Available */}
 				<div
@@ -2321,7 +2350,9 @@ export default function TransportCentral() {
 					>
 						{logPlatoonAvailable}/{logPlatoonTotal}
 					</div>
-					<div className="stat-label">Log Plt Available</div>
+					<div className="stat-label">
+						{t('transport.logPlt')} {t('common.available')}
+					</div>
 				</div>
 				{/* 4. Vehicles Operational */}
 				<div className="stat-card compact">
@@ -2329,7 +2360,7 @@ export default function TransportCentral() {
 					<div className="stat-value">
 						{functionalVehicles}/{vehicles.length}
 					</div>
-					<div className="stat-label">Vehicles Operational</div>
+					<div className="stat-label">{t('transport.vehiclesOperational')}</div>
 				</div>
 				{/* 4. Trailers Operational */}
 				<div className="stat-card compact">
@@ -2337,13 +2368,13 @@ export default function TransportCentral() {
 					<div className="stat-value">
 						{functionalTrailers}/{trailers.length}
 					</div>
-					<div className="stat-label">Trailers Operational</div>
+					<div className="stat-label">{t('transport.trailersOperational')}</div>
 				</div>
 				{/* 5. In Use */}
 				<div className="stat-card compact">
 					<User size={20} color="var(--olive-dark)" />
 					<div className="stat-value">{usedVehicles + usedTrailers}</div>
-					<div className="stat-label">In Use</div>
+					<div className="stat-label">{t('transport.inUse')}</div>
 				</div>
 				{/* 6. Fleet Fuel */}
 				<div className="stat-card compact">
@@ -2354,7 +2385,7 @@ export default function TransportCentral() {
 							: 0}
 						%
 					</div>
-					<div className="stat-label">Fleet Fuel</div>
+					<div className="stat-label">{t('transport.fleetFuel')}</div>
 				</div>
 			</div>
 
@@ -2383,7 +2414,7 @@ export default function TransportCentral() {
 						}}
 					>
 						<Eye size={16} style={{ marginRight: '8px' }} />
-						Overview
+						{t('transport.overview')}
 					</button>
 					<button
 						className={`btn ${
@@ -2401,7 +2432,7 @@ export default function TransportCentral() {
 						}}
 					>
 						<Truck size={16} style={{ marginRight: '8px' }} />
-						Vehicles ({vehicles.length})
+						{t('nav.vehicles')} ({vehicles.length})
 					</button>
 					<button
 						className={`btn ${
@@ -2419,7 +2450,7 @@ export default function TransportCentral() {
 						}}
 					>
 						<Caravan size={16} style={{ marginRight: '8px' }} />
-						Trailers ({trailers.length})
+						{t('nav.trailers')} ({trailers.length})
 					</button>
 					<button
 						className={`btn ${
@@ -2437,7 +2468,7 @@ export default function TransportCentral() {
 						}}
 					>
 						<CalendarCheck size={16} style={{ marginRight: '8px' }} />
-						Bookings ({allBookings.length})
+						{t('transport.bookings')} ({allBookings.length})
 					</button>
 					<button
 						className={`btn ${
@@ -2455,7 +2486,7 @@ export default function TransportCentral() {
 						}}
 					>
 						<History size={16} style={{ marginRight: '8px' }} />
-						Activity
+						{t('common.activity')}
 					</button>
 				</div>
 			</div>
@@ -2467,7 +2498,10 @@ export default function TransportCentral() {
 					onClick={() => setShowForm(true)}
 					style={{ marginBottom: '20px' }}
 				>
-					<Plus size={16} /> Add {activeTab === 'vehicles' ? 'Vehicle' : 'Trailer'}
+					<Plus size={16} />{' '}
+					{activeTab === 'vehicles'
+						? t('transport.addVehicle')
+						: t('transport.addTrailer')}
 				</button>
 			)}
 
@@ -2476,7 +2510,9 @@ export default function TransportCentral() {
 				<div className="card" style={{ marginBottom: '20px' }}>
 					<div className="card-header">
 						<h2 className="card-title">
-							{editingItem ? 'Edit' : 'Add New'} Vehicle
+							{editingItem
+								? t('transport.editVehicle')
+								: t('transport.addNewVehicle')}
 						</h2>
 					</div>
 					<form onSubmit={handleVehicleSubmit}>
@@ -2488,7 +2524,7 @@ export default function TransportCentral() {
 							}}
 						>
 							<div className="form-group">
-								<label className="form-label">License Plate *</label>
+								<label className="form-label">{t('transport.licensePlate')} *</label>
 								<input
 									type="text"
 									className="form-input"
@@ -2504,7 +2540,7 @@ export default function TransportCentral() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Vehicle Name *</label>
+								<label className="form-label">{t('transport.vehicleName')} *</label>
 								<input
 									type="text"
 									className="form-input"
@@ -2517,7 +2553,7 @@ export default function TransportCentral() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Vehicle Type *</label>
+								<label className="form-label">{t('transport.vehicleType')} *</label>
 								<input
 									type="text"
 									className="form-input"
@@ -2528,7 +2564,7 @@ export default function TransportCentral() {
 											vehicleType: e.target.value,
 										}))
 									}
-									placeholder="e.g., Duro, Steyr, Eagle, Piranha..."
+									placeholder={t('transport.vehicleTypePlaceholder')}
 									required
 								/>
 							</div>
@@ -2542,7 +2578,9 @@ export default function TransportCentral() {
 							}}
 						>
 							<div className="form-group">
-								<label className="form-label">Fuel Capacity (L) *</label>
+								<label className="form-label">
+									{t('transport.fuelCapacity')} (L) *
+								</label>
 								<input
 									type="number"
 									className="form-input"
@@ -2558,7 +2596,9 @@ export default function TransportCentral() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Current Fuel (L)</label>
+								<label className="form-label">
+									{t('transport.currentFuel')} (L)
+								</label>
 								<input
 									type="number"
 									className="form-input"
@@ -2573,7 +2613,7 @@ export default function TransportCentral() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Status</label>
+								<label className="form-label">{t('common.status')}</label>
 								<select
 									className="form-select"
 									value={vehicleForm.isFunctional ? 'true' : 'false'}
@@ -2584,8 +2624,8 @@ export default function TransportCentral() {
 										}))
 									}
 								>
-									<option value="true">Operational</option>
-									<option value="false">In Repair</option>
+									<option value="true">{t('transport.operational')}</option>
+									<option value="false">{t('transport.inRepair')}</option>
 								</select>
 							</div>
 						</div>
@@ -2606,7 +2646,7 @@ export default function TransportCentral() {
 							<div className="form-group" style={{ marginBottom: 0 }}>
 								<label className="form-label">
 									<Building2 size={14} style={{ marginRight: '6px' }} />
-									Owner Unit / Company
+									{t('transport.ownerUnit')}
 								</label>
 								<input
 									type="text"
@@ -2618,13 +2658,13 @@ export default function TransportCentral() {
 											ownerUnit: e.target.value,
 										}))
 									}
-									placeholder="e.g., Cp Log 1, Plt 2, External Unit..."
+									placeholder={t('transport.ownerUnitPlaceholder')}
 								/>
 							</div>
 							<div className="form-group" style={{ marginBottom: 0 }}>
 								<label className="form-label">
 									<Shield size={14} style={{ marginRight: '6px' }} />
-									Log Platoon Vehicle
+									{t('transport.logPlatoonVehicle')}
 								</label>
 								<div
 									style={{
@@ -2653,10 +2693,7 @@ export default function TransportCentral() {
 											}
 											style={{ width: '18px', height: '18px' }}
 										/>
-										<span>
-											Mark as Log Platoon vehicle (always shown as available for
-											booking)
-										</span>
+										<span>{t('transport.markAsLogPlatoon')}</span>
 									</label>
 								</div>
 							</div>
@@ -2693,7 +2730,7 @@ export default function TransportCentral() {
 										style={{ width: '18px', height: '18px' }}
 									/>
 									<Fuel size={14} style={{ marginRight: '6px' }} />
-									<span>This vehicle is a Fuel Tanker</span>
+									<span>{t('transport.isFuelTanker')}</span>
 								</label>
 							</div>
 
@@ -2707,7 +2744,7 @@ export default function TransportCentral() {
 								>
 									<div className="form-group" style={{ marginBottom: 0 }}>
 										<label className="form-label">
-											Fuel Supply Capacity (liters)
+											{t('transport.fuelSupplyCapacity')}
 										</label>
 										<input
 											type="number"
@@ -2725,7 +2762,7 @@ export default function TransportCentral() {
 									</div>
 									<div className="form-group" style={{ marginBottom: 0 }}>
 										<label className="form-label">
-											Current Fuel Supply (liters)
+											{t('transport.currentFuelSupply')}
 										</label>
 										<input
 											type="number"
@@ -2746,14 +2783,14 @@ export default function TransportCentral() {
 						</div>
 
 						<div className="form-group" style={{ marginTop: '16px' }}>
-							<label className="form-label">Notes</label>
+							<label className="form-label">{t('common.notes')}</label>
 							<textarea
 								className="form-textarea"
 								value={vehicleForm.notes || ''}
 								onChange={e =>
 									setVehicleForm(prev => ({ ...prev, notes: e.target.value }))
 								}
-								placeholder="Maintenance info, special equipment, etc."
+								placeholder={t('transport.notesPlaceholder')}
 							/>
 						</div>
 
@@ -2765,10 +2802,12 @@ export default function TransportCentral() {
 								className="btn btn-secondary"
 								onClick={resetForm}
 							>
-								Cancel
+								{t('common.cancel')}
 							</button>
 							<button type="submit" className="btn btn-primary">
-								{editingItem ? 'Update' : 'Add'} Vehicle
+								{editingItem
+									? t('transport.updateVehicle')
+									: t('transport.addVehicle')}
 							</button>
 						</div>
 					</form>
@@ -2780,7 +2819,7 @@ export default function TransportCentral() {
 				<div className="card" style={{ marginBottom: '20px' }}>
 					<div className="card-header">
 						<h2 className="card-title">
-							{editingItem ? 'Edit' : 'Add New'} Trailer
+							{editingItem ? t('transport.editTrailer') : t('transport.addTrailer')}
 						</h2>
 					</div>
 					<form onSubmit={handleTrailerSubmit}>
@@ -2792,7 +2831,7 @@ export default function TransportCentral() {
 							}}
 						>
 							<div className="form-group">
-								<label className="form-label">License Plate *</label>
+								<label className="form-label">{t('transport.licensePlate')} *</label>
 								<input
 									type="text"
 									className="form-input"
@@ -2808,7 +2847,7 @@ export default function TransportCentral() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Trailer Name *</label>
+								<label className="form-label">{t('transport.trailerName')} *</label>
 								<input
 									type="text"
 									className="form-input"
@@ -2816,12 +2855,12 @@ export default function TransportCentral() {
 									onChange={e =>
 										setTrailerForm(prev => ({ ...prev, name: e.target.value }))
 									}
-									placeholder="Fuel Tanker Alpha"
+									placeholder={t('transport.trailerNamePlaceholder')}
 									required
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">Trailer Type *</label>
+								<label className="form-label">{t('transport.trailerType')} *</label>
 								<select
 									className="form-select"
 									value={trailerForm.trailerType || 'CARGO'}
@@ -2843,16 +2882,24 @@ export default function TransportCentral() {
 									}}
 									required
 								>
-									{Object.entries(TRAILER_TYPES).map(([key, label]) => (
+									{(
+										[
+											'FUEL_TANKER',
+											'CARGO',
+											'KITCHEN',
+											'GENERATOR',
+											'OTHER',
+										] as const
+									).map(key => (
 										<option key={key} value={key}>
-											{label}
+											{t(`transport.trailerTypes.${key}`)}
 										</option>
 									))}
 								</select>
 							</div>
 							{trailerForm.trailerType === 'OTHER' && (
 								<div className="form-group">
-									<label className="form-label">Custom Type *</label>
+									<label className="form-label">{t('transport.customType')} *</label>
 									<input
 										type="text"
 										className="form-input"
@@ -2863,7 +2910,7 @@ export default function TransportCentral() {
 												customTrailerType: e.target.value,
 											}))
 										}
-										placeholder="e.g., Water Tank, Generator, etc."
+										placeholder={t('transport.customTypePlaceholder')}
 										required
 									/>
 								</div>
@@ -2895,14 +2942,16 @@ export default function TransportCentral() {
 								>
 									<Droplets size={20} color="var(--success)" />
 									<strong style={{ color: 'var(--success)' }}>
-										Fuel Tanker Configuration
+										{t('transport.fuelTankerConfiguration')}
 									</strong>
 									<span style={{ fontSize: '12px', opacity: 0.7 }}>
-										(Creates linked Class III Supply item)
+										({t('transport.createsLinkedSupplyItem')})
 									</span>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Fuel Capacity (L) *</label>
+									<label className="form-label">
+										{t('transport.fuelCapacityLabel')} *
+									</label>
 									<input
 										type="number"
 										className="form-input"
@@ -2918,7 +2967,9 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Current Fuel Level (L)</label>
+									<label className="form-label">
+										{t('transport.currentFuelLabel')}
+									</label>
 									<input
 										type="number"
 										className="form-input"
@@ -2934,7 +2985,9 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Fill Percentage</label>
+									<label className="form-label">
+										{t('transport.fillPercentage')}
+									</label>
 									<div
 										style={{
 											padding: '10px',
@@ -2995,7 +3048,7 @@ export default function TransportCentral() {
 							}}
 						>
 							<div className="form-group">
-								<label className="form-label">Status</label>
+								<label className="form-label">{t('common.status')}</label>
 								<select
 									className="form-select"
 									value={trailerForm.isFunctional ? 'true' : 'false'}
@@ -3006,14 +3059,14 @@ export default function TransportCentral() {
 										}))
 									}
 								>
-									<option value="true">Operational</option>
-									<option value="false">In Repair</option>
+									<option value="true">{t('transport.operational')}</option>
+									<option value="false">{t('transport.inRepair')}</option>
 								</select>
 							</div>
 							<div className="form-group">
 								<label className="form-label">
 									<Shield size={14} style={{ marginRight: '6px' }} />
-									Log Platoon Trailer
+									{t('transport.logPlatoonTrailer')}
 								</label>
 								<div
 									style={{
@@ -3042,14 +3095,14 @@ export default function TransportCentral() {
 											}
 											style={{ width: '18px', height: '18px' }}
 										/>
-										<span>Mark as Log Platoon trailer</span>
+										<span>{t('transport.markAsLogPlatoonTrailer')}</span>
 									</label>
 								</div>
 							</div>
 						</div>
 
 						<div className="form-group" style={{ marginTop: '16px' }}>
-							<label className="form-label">Notes</label>
+							<label className="form-label">{t('common.notes')}</label>
 							<input
 								type="text"
 								className="form-input"
@@ -3057,7 +3110,7 @@ export default function TransportCentral() {
 								onChange={e =>
 									setTrailerForm(prev => ({ ...prev, notes: e.target.value }))
 								}
-								placeholder="Capacity, special info..."
+								placeholder={t('transport.trailerNotesPlaceholder')}
 							/>
 						</div>
 
@@ -3069,10 +3122,12 @@ export default function TransportCentral() {
 								className="btn btn-secondary"
 								onClick={resetForm}
 							>
-								Cancel
+								{t('common.cancel')}
 							</button>
 							<button type="submit" className="btn btn-primary">
-								{editingItem ? 'Update' : 'Add'} Trailer
+								{editingItem
+									? t('transport.updateTrailer')
+									: t('transport.addTrailer')}
 							</button>
 						</div>
 					</form>
@@ -3090,7 +3145,7 @@ export default function TransportCentral() {
 							style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
 						>
 							<Printer size={16} />
-							Print Overview
+							{t('transport.printOverview')}
 						</button>
 					</div>
 
@@ -3102,7 +3157,7 @@ export default function TransportCentral() {
 								style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
 							>
 								<CheckCircle color="var(--success)" size={20} />
-								Available ({availableVehicles + availableTrailers})
+								{t('transport.available')} ({availableVehicles + availableTrailers})
 							</h2>
 						</div>
 
@@ -3126,7 +3181,7 @@ export default function TransportCentral() {
 									}}
 								>
 									<Truck size={14} />
-									Vehicles (
+									{t('nav.vehicles')} (
 									{
 										vehicles.filter(
 											v =>
@@ -3250,7 +3305,7 @@ export default function TransportCentral() {
 														padding: '6px',
 													}}
 												>
-													<Link size={12} /> Assign
+													<Link size={12} /> {t('transport.assign')}
 												</button>
 											</div>
 										))}
@@ -3278,7 +3333,7 @@ export default function TransportCentral() {
 									}}
 								>
 									<Caravan size={14} />
-									Trailers (
+									{t('nav.trailers')} (
 									{
 										trailers.filter(
 											t =>
@@ -3376,7 +3431,7 @@ export default function TransportCentral() {
 														padding: '6px',
 													}}
 												>
-													<Link size={12} /> Assign
+													<Link size={12} /> {t('transport.assign')}
 												</button>
 											</div>
 										))}
@@ -3407,7 +3462,7 @@ export default function TransportCentral() {
 								style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
 							>
 								<User color="var(--olive-dark)" size={20} />
-								In Use ({usedVehicles + usedTrailers})
+								{t('transport.inUse')} ({usedVehicles + usedTrailers})
 							</h2>
 						</div>
 
@@ -3543,7 +3598,7 @@ export default function TransportCentral() {
 															padding: '6px',
 														}}
 													>
-														<Unlink size={12} /> Release
+														<Unlink size={12} /> {t('transport.release')}
 													</button>
 												)}
 											</div>
@@ -3655,7 +3710,7 @@ export default function TransportCentral() {
 															padding: '6px',
 														}}
 													>
-														<Unlink size={12} /> Release
+														<Unlink size={12} /> {t('transport.release')}
 													</button>
 												)}
 											</div>
@@ -3673,7 +3728,7 @@ export default function TransportCentral() {
 									fontSize: '14px',
 								}}
 							>
-								No vehicles or trailers currently in use.
+								{t('transport.noVehiclesOrTrailersCurrentlyInUse')}
 							</div>
 						)}
 					</div>
@@ -3689,7 +3744,7 @@ export default function TransportCentral() {
 									style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
 								>
 									<Wrench color="var(--warning)" size={20} />
-									In Repair (
+									{t('transport.inRepair')} (
 									{vehicles.filter(v => !v.isFunctional).length +
 										trailers.filter(t => !t.isFunctional).length}
 									)
@@ -3883,7 +3938,7 @@ export default function TransportCentral() {
 								<th>{t('transport.licensePlate')}</th>
 								<th>{t('common.name')}</th>
 								<th>{t('transport.type')}</th>
-								<th>LOG</th>
+								<th>{t('transport.logPlt')}</th>
 								<th>{t('common.status')}</th>
 								<th>{t('transport.fuelLevel')}</th>
 								<th>{t('transport.quickFuel')}</th>
@@ -3943,7 +3998,9 @@ export default function TransportCentral() {
 											) : (
 												<Wrench size={12} />
 											)}
-											{vehicle.isFunctional ? 'Operational' : 'In Repair'}
+											{vehicle.isFunctional
+												? t('transport.operational')
+												: t('transport.inRepair')}
 										</button>
 									</td>
 									<td>
@@ -3991,7 +4048,7 @@ export default function TransportCentral() {
 													border: '1px solid var(--border-color)',
 													borderRadius: '4px',
 												}}
-												placeholder="Level"
+												placeholder={t('transport.level')}
 												max={vehicle.fuelCapacity}
 												onBlur={e => {
 													const value = parseFloat(e.target.value);
@@ -4077,7 +4134,7 @@ export default function TransportCentral() {
 										colSpan={10}
 										style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}
 									>
-										No vehicles registered. Click "Add Vehicle" to get started.
+										{t('transport.noVehiclesRegistered')}
 									</td>
 								</tr>
 							)}
@@ -4098,7 +4155,7 @@ export default function TransportCentral() {
 								<th>{t('transport.licensePlate')}</th>
 								<th>{t('common.name')}</th>
 								<th>{t('transport.type')}</th>
-								<th>LOG</th>
+								<th>{t('transport.logPlt')}</th>
 								<th>{t('common.status')}</th>
 								<th>{t('transport.fuelLevel')}</th>
 								<th>{t('transport.quickUpdate')}</th>
@@ -4166,7 +4223,9 @@ export default function TransportCentral() {
 											) : (
 												<Wrench size={12} />
 											)}
-											{trailer.isFunctional ? 'Operational' : 'In Repair'}
+											{trailer.isFunctional
+												? t('transport.operational')
+												: t('transport.inRepair')}
 										</button>
 									</td>
 									<td>
@@ -4225,7 +4284,7 @@ export default function TransportCentral() {
 															border: '1px solid var(--border-color)',
 															borderRadius: '4px',
 														}}
-														placeholder="Liters"
+														placeholder={t('common.liters')}
 														max={trailer.fuelCapacity}
 														onBlur={e => {
 															const value = parseFloat(e.target.value);
@@ -4257,7 +4316,7 @@ export default function TransportCentral() {
 											<button
 												className="btn btn-small btn-secondary"
 												onClick={() => openAvailabilityCheck(trailer)}
-												title="Check Availability"
+												title={t('transport.checkAvailability')}
 											>
 												<Search size={12} />
 											</button>
@@ -4283,7 +4342,7 @@ export default function TransportCentral() {
 										colSpan={9}
 										style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}
 									>
-										No trailers registered. Click "Add Trailer" to get started.
+										{t('transport.noTrailersRegistered')}
 									</td>
 								</tr>
 							)}
@@ -4305,7 +4364,7 @@ export default function TransportCentral() {
 					>
 						<h2 className="card-title">
 							<CalendarCheck size={20} style={{ marginRight: '8px' }} />
-							All Bookings
+							{t('transport.allBookings')}
 						</h2>
 						<div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
 							<div
@@ -4359,7 +4418,7 @@ export default function TransportCentral() {
 								style={{ width: '180px' }}
 							/>
 							<button className="btn btn-primary" onClick={() => openBookingModal()}>
-								<Plus size={16} /> New Booking
+								<Plus size={16} /> {t('transport.newBooking')}
 							</button>
 						</div>
 					</div>
@@ -4423,7 +4482,15 @@ export default function TransportCentral() {
 											marginBottom: '4px',
 										}}
 									>
-										{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+										{[
+											t('calendar.weekdaysShort.monday'),
+											t('calendar.weekdaysShort.tuesday'),
+											t('calendar.weekdaysShort.wednesday'),
+											t('calendar.weekdaysShort.thursday'),
+											t('calendar.weekdaysShort.friday'),
+											t('calendar.weekdaysShort.saturday'),
+											t('calendar.weekdaysShort.sunday'),
+										].map(day => (
 											<div
 												key={day}
 												style={{
@@ -4482,12 +4549,15 @@ export default function TransportCentral() {
 															'0'
 														)}-${String(day).padStart(2, '0')}`;
 														setSelectedDay(
-															new Date(dateStr).toLocaleDateString('en-GB', {
-																weekday: 'long',
-																day: '2-digit',
-																month: 'long',
-																year: 'numeric',
-															})
+															new Date(dateStr).toLocaleDateString(
+																getCurrentLocale(),
+																{
+																	weekday: 'long',
+																	day: '2-digit',
+																	month: 'long',
+																	year: 'numeric',
+																}
+															)
 														);
 														// Map the combined bookings with vehicle/trailer info
 														const bookingsWithInfo = dayBookings.map(b => {
@@ -4644,7 +4714,7 @@ export default function TransportCentral() {
 								}}
 							>
 								<Search size={18} style={{ marginRight: '8px' }} />
-								Check Vehicle & Trailer Availability
+								{t('transport.checkVehicleTrailerAvailability')}
 							</h3>
 
 							<div
@@ -4656,7 +4726,7 @@ export default function TransportCentral() {
 								}}
 							>
 								<div className="form-group" style={{ margin: 0 }}>
-									<label className="form-label">Date</label>
+									<label className="form-label">{t('common.date')}</label>
 									<input
 										type="date"
 										className="form-input"
@@ -4671,7 +4741,7 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group" style={{ margin: 0 }}>
-									<label className="form-label">Start Time</label>
+									<label className="form-label">{t('transport.startTime')}</label>
 									<input
 										type="time"
 										step="60"
@@ -4703,7 +4773,7 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group" style={{ margin: 0 }}>
-									<label className="form-label">End Time</label>
+									<label className="form-label">{t('transport.endTime')}</label>
 									<input
 										type="time"
 										step="60"
@@ -4720,9 +4790,7 @@ export default function TransportCentral() {
 													parseInt(newEndTime.split(':')[0]) * 60 +
 													parseInt(newEndTime.split(':')[1]);
 												if (endMinutes <= startMinutes) {
-													alert(
-														'End time must be after start time. Please select a later time.'
-													);
+													alert(t('transport.endTimeAfterStartTime'));
 													e.target.value = availabilityForm.endTime;
 													return;
 												}
@@ -4735,7 +4803,7 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group" style={{ margin: 0 }}>
-									<label className="form-label">Show</label>
+									<label className="form-label">{t('common.show')}</label>
 									<select
 										className="form-select"
 										value={availabilityForm.showAll || 'available'}
@@ -4746,8 +4814,8 @@ export default function TransportCentral() {
 											}))
 										}
 									>
-										<option value="available">Available Only</option>
-										<option value="all">All Vehicles</option>
+										<option value="available">{t('transport.availableOnly')}</option>
+										<option value="all">{t('transport.allVehicles')}</option>
 									</select>
 								</div>
 								<button
@@ -4761,7 +4829,7 @@ export default function TransportCentral() {
 									style={{ marginBottom: 0 }}
 								>
 									<Search size={16} style={{ marginRight: '6px' }} />
-									Check
+									{t('common.check')}
 								</button>
 							</div>
 
@@ -4812,7 +4880,7 @@ export default function TransportCentral() {
 														>
 															{new Date(
 																availabilityForm.startDate
-															).toLocaleDateString('en-GB')}{' '}
+															).toLocaleDateString(getCurrentLocale())}{' '}
 															• {availabilityForm.startTime} -{' '}
 															{availabilityForm.endTime}
 														</div>
@@ -5228,7 +5296,7 @@ export default function TransportCentral() {
 						<h3
 							style={{ marginBottom: '20px', fontSize: '18px', fontWeight: 'bold' }}
 						>
-							Upcoming Bookings
+							{t('transport.upcomingBookings')}
 						</h3>
 						{(() => {
 							// Combine vehicle and trailer bookings
@@ -5255,7 +5323,7 @@ export default function TransportCentral() {
 											border: '1px dashed var(--border-color)',
 										}}
 									>
-										No upcoming bookings
+										{t('transport.noUpcomingBookings')}
 									</p>
 								);
 							}
@@ -5376,7 +5444,9 @@ export default function TransportCentral() {
 															width: 'fit-content',
 														}}
 													>
-														{isVehicle ? 'Vehicle' : 'Trailer'}
+														{isVehicle
+															? t('transport.vehicle')
+															: t('transport.trailer')}
 													</span>
 												</div>
 
@@ -5394,7 +5464,7 @@ export default function TransportCentral() {
 															color: 'var(--text-secondary)',
 														}}
 													>
-														<strong>Booked by:</strong> {bookerName}
+														<strong>{t('transport.bookedBy')}:</strong> {bookerName}
 													</div>
 													{booking.purpose && (
 														<div
@@ -5422,19 +5492,19 @@ export default function TransportCentral() {
 															<>
 																<div>
 																	{new Date(booking.startDate).toLocaleDateString(
-																		'en-GB'
+																		getCurrentLocale()
 																	)}
 																</div>
 																<div style={{ color: 'var(--text-muted)' }}>
-																	to{' '}
+																	{t('common.to')}{' '}
 																	{new Date(booking.endDate).toLocaleDateString(
-																		'en-GB'
+																		getCurrentLocale()
 																	)}
 																</div>
 															</>
 														) : (
 															new Date(booking.startDate).toLocaleDateString(
-																'en-GB',
+																getCurrentLocale(),
 																{
 																	weekday: 'short',
 																	day: '2-digit',
@@ -5480,7 +5550,7 @@ export default function TransportCentral() {
 															}
 														}}
 														style={{ padding: '8px 12px' }}
-														title="Edit booking"
+														title={t('transport.editBooking')}
 													>
 														<Edit2 size={16} />
 													</button>
@@ -5494,7 +5564,7 @@ export default function TransportCentral() {
 															}
 														}}
 														style={{ padding: '8px 12px' }}
-														title="Delete booking"
+														title={t('transport.deleteBooking')}
 													>
 														<Trash2 size={16} />
 													</button>
@@ -5516,7 +5586,7 @@ export default function TransportCentral() {
 						moduleFilter="TRANSPORT"
 						showFilters={false}
 						limit={50}
-						title="Transport Activity"
+						title={t('transport.transportActivity')}
 						compact={false}
 					/>
 				</div>
@@ -5536,7 +5606,7 @@ export default function TransportCentral() {
 								style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
 							>
 								<AlertTriangle color="var(--warning)" size={20} />
-								Vehicles Requiring Attention
+								{t('transport.vehiclesRequiringAttention')}
 							</h2>
 						</div>
 						<div
@@ -5575,7 +5645,7 @@ export default function TransportCentral() {
 													gap: '4px',
 												}}
 											>
-												<Wrench size={12} /> In Repair
+												<Wrench size={12} /> {t('transport.inRepairSection')}
 											</div>
 										)}
 										{vehicle.isFunctional && getFuelPercentage(vehicle) < 25 && (
@@ -5589,7 +5659,8 @@ export default function TransportCentral() {
 													gap: '4px',
 												}}
 											>
-												<Fuel size={12} /> Low Fuel ({getFuelPercentage(vehicle)}%)
+												<Fuel size={12} /> {t('transport.lowFuel')} (
+												{getFuelPercentage(vehicle)}%)
 											</div>
 										)}
 									</div>
@@ -5638,7 +5709,12 @@ export default function TransportCentral() {
 								style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
 							>
 								<Link size={20} color="var(--olive-dark)" />
-								Assign {assigningItem.type === 'vehicle' ? 'Vehicle' : 'Trailer'}
+								{t('transport.assignItem', {
+									type:
+										assigningItem.type === 'vehicle'
+											? t('transport.vehicle')
+											: t('transport.trailer'),
+								})}
 							</h2>
 							<button
 								className="btn btn-small btn-secondary"
@@ -5680,7 +5756,7 @@ export default function TransportCentral() {
 								style={{ flex: 1 }}
 							>
 								<User size={16} style={{ marginRight: '8px' }} />
-								From Personnel
+								{t('transport.fromPersonnel')}
 							</button>
 							<button
 								className={`btn ${
@@ -5690,20 +5766,22 @@ export default function TransportCentral() {
 								style={{ flex: 1 }}
 							>
 								<UserX size={16} style={{ marginRight: '8px' }} />
-								Custom Driver
+								{t('transport.customDriver')}
 							</button>
 						</div>
 
 						{/* Personnel Selection */}
 						{assignmentType === 'personnel' && (
 							<div className="form-group">
-								<label className="form-label">Select Personnel</label>
+								<label className="form-label">
+									{t('transport.selectPersonnel')}
+								</label>
 								<select
 									className="form-select"
 									value={selectedPersonnelId}
 									onChange={e => setSelectedPersonnelId(e.target.value)}
 								>
-									<option value="">-- Select a person --</option>
+									<option value="">-- {t('transport.selectAPerson')} --</option>
 									{personnel
 										.filter(
 											p =>
@@ -5712,7 +5790,7 @@ export default function TransportCentral() {
 										)
 										.map(person => (
 											<option key={person.id} value={person.id}>
-												{RANKS[person.rank] || person.rank} {person.firstName}{' '}
+												{getRankAbbr(person.rank, t)} {person.firstName}{' '}
 												{person.lastName}
 											</option>
 										))}
@@ -5730,7 +5808,7 @@ export default function TransportCentral() {
 												)
 												.map(person => (
 													<option key={person.id} value={person.id}>
-														{RANKS[person.rank] || person.rank} {person.firstName}{' '}
+														{getRankAbbr(person.rank, t)} {person.firstName}{' '}
 														{person.lastName}
 													</option>
 												))}
@@ -5745,8 +5823,7 @@ export default function TransportCentral() {
 											marginTop: '8px',
 										}}
 									>
-										No personnel available. Add personnel in the Personnel tab or use
-										a custom driver.
+										{t('transport.noPersonnelAvailable')}
 									</p>
 								)}
 							</div>
@@ -5756,7 +5833,7 @@ export default function TransportCentral() {
 						{assignmentType === 'custom' && (
 							<div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
 								<div className="form-group">
-									<label className="form-label">Rank</label>
+									<label className="form-label">{t('personnel.rank')}</label>
 									<select
 										className="form-select"
 										value={customDriver.rank}
@@ -5772,7 +5849,7 @@ export default function TransportCentral() {
 									</select>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Name *</label>
+									<label className="form-label">{t('common.name')} *</label>
 									<input
 										type="text"
 										className="form-input"
@@ -5780,11 +5857,13 @@ export default function TransportCentral() {
 										onChange={e =>
 											setCustomDriver(prev => ({ ...prev, name: e.target.value }))
 										}
-										placeholder="Last name"
+										placeholder={t('personnel.lastName')}
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Company Number (optional)</label>
+									<label className="form-label">
+										{t('transport.companyNumberOptional')}
+									</label>
 									<input
 										type="text"
 										className="form-input"
@@ -5792,7 +5871,7 @@ export default function TransportCentral() {
 										onChange={e =>
 											setCustomDriver(prev => ({ ...prev, company: e.target.value }))
 										}
-										placeholder="e.g., Cp log 1"
+										placeholder={t('transport.companyNumberPlaceholder')}
 									/>
 								</div>
 							</div>
@@ -5808,7 +5887,7 @@ export default function TransportCentral() {
 							}}
 						>
 							<button className="btn btn-secondary" onClick={closeAssignModal}>
-								Cancel
+								{t('common.cancel')}
 							</button>
 							<button
 								className="btn btn-primary"
@@ -5870,12 +5949,12 @@ export default function TransportCentral() {
 								style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
 							>
 								<History size={20} color="var(--olive-dark)" />
-								Assignment History
+								{t('transport.assignmentHistory')}
 							</h2>
 							<button
 								className="btn-icon-small"
 								onClick={closeHistoryModal}
-								title="Close"
+								title={t('common.close')}
 							>
 								<X size={16} />
 							</button>
@@ -5916,11 +5995,11 @@ export default function TransportCentral() {
 						<div style={{ flex: 1, overflowY: 'auto', marginBottom: '8px' }}>
 							{historyLoading ? (
 								<div style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
-									Loading history...
+									{t('transport.loadingHistory')}
 								</div>
 							) : historyLogs.length === 0 ? (
 								<div style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
-									No assignment history found for this {historyItem.type}.
+									{t('transport.noAssignmentHistory', { type: historyItem.type })}
 								</div>
 							) : (
 								<div
@@ -6002,8 +6081,8 @@ export default function TransportCentral() {
 														}}
 													>
 														<Clock size={12} />
-														{date.toLocaleDateString('de-CH')}{' '}
-														{date.toLocaleTimeString('de-CH', {
+														{date.toLocaleDateString(getCurrentLocale())}{' '}
+														{date.toLocaleTimeString(getCurrentLocale(), {
 															hour: '2-digit',
 															minute: '2-digit',
 														})}
@@ -6011,7 +6090,9 @@ export default function TransportCentral() {
 												</div>
 												<div style={{ fontSize: '13px', marginLeft: '22px' }}>
 													<span style={{ opacity: 0.7 }}>
-														{isAssign ? 'To:' : 'From:'}
+														{isAssign
+															? t('common.to') + ':'
+															: t('common.from') + ':'}
 													</span>{' '}
 													<strong>{driverName}</strong>
 												</div>
@@ -6098,10 +6179,10 @@ export default function TransportCentral() {
 							<h2>
 								<CalendarCheck size={20} style={{ marginRight: '8px' }} />
 								{editingBooking
-									? 'Edit Booking'
+									? t('transport.editBooking')
 									: bookingForm.bookingType === 'trailer'
-									? 'New Trailer Booking'
-									: 'New Vehicle Booking'}
+									? t('transport.newTrailerBooking')
+									: t('transport.newVehicleBooking')}
 							</h2>
 							<button className="btn btn-icon" onClick={closeBookingModal}>
 								<X size={20} />
@@ -6112,7 +6193,9 @@ export default function TransportCentral() {
 							{/* Booking Type Toggle */}
 							{!editingBooking && (
 								<div className="form-group">
-									<label className="form-label">Booking Type *</label>
+									<label className="form-label">
+										{t('transport.bookingType')} *
+									</label>
 									<div style={{ display: 'flex', gap: '12px' }}>
 										<button
 											type="button"
@@ -6138,7 +6221,7 @@ export default function TransportCentral() {
 											}}
 										>
 											<Truck size={16} />
-											Vehicle
+											{t('transport.vehicle')}
 										</button>
 										<button
 											type="button"
@@ -6164,7 +6247,7 @@ export default function TransportCentral() {
 											}}
 										>
 											<Caravan size={16} />
-											Trailer
+											{t('transport.trailer')}
 										</button>
 									</div>
 								</div>
@@ -6172,7 +6255,7 @@ export default function TransportCentral() {
 							{/* Vehicle Selection */}
 							{bookingForm.bookingType === 'vehicle' && (
 								<div className="form-group">
-									<label className="form-label">Vehicle *</label>
+									<label className="form-label">{t('transport.vehicle')} *</label>
 									<select
 										className="form-select"
 										value={bookingForm.vehicleId}
@@ -6185,7 +6268,7 @@ export default function TransportCentral() {
 										required
 										disabled={!!editingBooking}
 									>
-										<option value="">Select a vehicle</option>
+										<option value="">{t('transport.selectAVehicle')}</option>
 										{getAvailableVehicles(
 											bookingForm.startDate,
 											bookingForm.endDate,
@@ -6204,7 +6287,7 @@ export default function TransportCentral() {
 							{/* Trailer Selection */}
 							{bookingForm.bookingType === 'trailer' && (
 								<div className="form-group">
-									<label className="form-label">Trailer *</label>
+									<label className="form-label">{t('transport.trailer')} *</label>
 									<select
 										className="form-select"
 										value={bookingForm.trailerId}
@@ -6216,7 +6299,7 @@ export default function TransportCentral() {
 										}
 										required
 									>
-										<option value="">Select a trailer</option>
+										<option value="">{t('transport.selectATrailer')}</option>
 										{getAvailableTrailers(
 											bookingForm.startDate,
 											bookingForm.endDate,
@@ -6239,7 +6322,7 @@ export default function TransportCentral() {
 								}}
 							>
 								<div className="form-group">
-									<label className="form-label">Start Date *</label>
+									<label className="form-label">{t('transport.startDate')} *</label>
 									<input
 										type="date"
 										className="form-input"
@@ -6258,7 +6341,7 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">End Date *</label>
+									<label className="form-label">{t('transport.endDate')} *</label>
 									<input
 										type="date"
 										className="form-input"
@@ -6280,7 +6363,7 @@ export default function TransportCentral() {
 								}}
 							>
 								<div className="form-group">
-									<label className="form-label">Start Time *</label>
+									<label className="form-label">{t('transport.startTime')} *</label>
 									<input
 										type="time"
 										step="60"
@@ -6317,7 +6400,7 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">End Time *</label>
+									<label className="form-label">{t('transport.endTime')} *</label>
 									<input
 										type="time"
 										step="60"
@@ -6353,7 +6436,9 @@ export default function TransportCentral() {
 							</div>
 							{/* External Booker Info */}
 							<div className="form-group">
-								<label className="form-label">External Unit / Person *</label>
+								<label className="form-label">
+									{t('transport.externalUnitPerson')} *
+								</label>
 								<div
 									style={{
 										fontSize: '13px',
@@ -6361,8 +6446,7 @@ export default function TransportCentral() {
 										marginBottom: '8px',
 									}}
 								>
-									Bookings are for external units only. Internal personnel
-									assignments are managed via the Mission Calendar.
+									{t('transport.externalBookingsNote')}
 								</div>
 								<div
 									style={{
@@ -6374,7 +6458,7 @@ export default function TransportCentral() {
 									<input
 										type="text"
 										className="form-input"
-										placeholder="Name / Unit *"
+										placeholder={t('transport.nameUnitPlaceholder')}
 										value={bookingForm.customName}
 										onChange={e =>
 											setBookingForm(prev => ({
@@ -6387,7 +6471,7 @@ export default function TransportCentral() {
 									<input
 										type="text"
 										className="form-input"
-										placeholder="Company / Unit"
+										placeholder={t('transport.companyUnitPlaceholder')}
 										value={bookingForm.customUnit}
 										onChange={e =>
 											setBookingForm(prev => ({
@@ -6400,7 +6484,7 @@ export default function TransportCentral() {
 							</div>{' '}
 							{/* Purpose */}
 							<div className="form-group">
-								<label className="form-label">Purpose</label>
+								<label className="form-label">{t('transport.purpose')}</label>
 								<input
 									type="text"
 									className="form-input"
@@ -6408,19 +6492,19 @@ export default function TransportCentral() {
 									onChange={e =>
 										setBookingForm(prev => ({ ...prev, purpose: e.target.value }))
 									}
-									placeholder="e.g., Transport mission, Training exercise..."
+									placeholder={t('transport.purposePlaceholder')}
 								/>
 							</div>
 							{/* Notes */}
 							<div className="form-group">
-								<label className="form-label">Notes</label>
+								<label className="form-label">{t('common.notes')}</label>
 								<textarea
 									className="form-textarea"
 									value={bookingForm.notes}
 									onChange={e =>
 										setBookingForm(prev => ({ ...prev, notes: e.target.value }))
 									}
-									placeholder="Additional notes..."
+									placeholder={t('transport.additionalNotesPlaceholder')}
 								/>
 							</div>
 							{/* Conflict Warning */}
@@ -6444,10 +6528,10 @@ export default function TransportCentral() {
 										}}
 									>
 										<AlertTriangle size={16} />
-										Booking Conflict!
+										{t('transport.bookingConflict')}
 									</div>
 									<p style={{ marginTop: '8px', fontSize: '14px' }}>
-										This vehicle is already booked during the selected time:
+										{t('transport.vehicleAlreadyBooked')}
 									</p>
 									<ul
 										style={{
@@ -6458,9 +6542,12 @@ export default function TransportCentral() {
 									>
 										{bookingConflicts.map(c => (
 											<li key={c.id}>
-												{new Date(c.startDate).toLocaleDateString()} -{' '}
-												{new Date(c.endDate).toLocaleDateString()},{c.startTime} -{' '}
-												{c.endTime}
+												{new Date(c.startDate).toLocaleDateString(
+													getCurrentLocale()
+												)}{' '}
+												-{' '}
+												{new Date(c.endDate).toLocaleDateString(getCurrentLocale())},
+												{c.startTime} - {c.endTime}
 											</li>
 										))}
 									</ul>
@@ -6475,7 +6562,7 @@ export default function TransportCentral() {
 									className="btn btn-secondary"
 									onClick={closeBookingModal}
 								>
-									Cancel
+									{t('common.cancel')}
 								</button>
 								{editingBooking && (
 									<button
@@ -6486,11 +6573,13 @@ export default function TransportCentral() {
 											closeBookingModal();
 										}}
 									>
-										Delete
+										{t('common.delete')}
 									</button>
 								)}
 								<button type="submit" className="btn btn-primary">
-									{editingBooking ? 'Update' : 'Create'} Booking
+									{editingBooking
+										? t('transport.updateBooking')
+										: t('transport.createBooking')}
 								</button>
 							</div>
 						</form>
@@ -6510,8 +6599,8 @@ export default function TransportCentral() {
 							<h2>
 								<CalendarCheck size={20} style={{ marginRight: '8px' }} />
 								{editingTrailerBooking
-									? 'Edit Trailer Booking'
-									: 'New Trailer Booking'}
+									? t('transport.editTrailerBooking')
+									: t('transport.newTrailerBooking')}
 							</h2>
 							<button className="btn btn-icon" onClick={closeTrailerBookingModal}>
 								<X size={20} />
@@ -6521,7 +6610,7 @@ export default function TransportCentral() {
 						<form onSubmit={handleTrailerBookingSubmit}>
 							{/* Trailer Selection */}
 							<div className="form-group">
-								<label className="form-label">Trailer *</label>
+								<label className="form-label">{t('transport.trailer')} *</label>
 								<select
 									className="form-select"
 									value={trailerBookingForm.trailerId}
@@ -6534,7 +6623,7 @@ export default function TransportCentral() {
 									required
 									disabled={!!editingTrailerBooking}
 								>
-									<option value="">Select a trailer</option>
+									<option value="">{t('transport.selectATrailer')}</option>
 									{getAvailableTrailers(
 										trailerBookingForm.startDate,
 										trailerBookingForm.endDate,
@@ -6557,7 +6646,7 @@ export default function TransportCentral() {
 								}}
 							>
 								<div className="form-group">
-									<label className="form-label">Start Date *</label>
+									<label className="form-label">{t('transport.startDate')} *</label>
 									<input
 										type="date"
 										className="form-input"
@@ -6576,7 +6665,7 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">End Date *</label>
+									<label className="form-label">{t('transport.endDate')} *</label>
 									<input
 										type="date"
 										className="form-input"
@@ -6601,7 +6690,7 @@ export default function TransportCentral() {
 								}}
 							>
 								<div className="form-group">
-									<label className="form-label">Start Time *</label>
+									<label className="form-label">{t('transport.startTime')} *</label>
 									<input
 										type="time"
 										step="60"
@@ -6617,7 +6706,7 @@ export default function TransportCentral() {
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">End Time *</label>
+									<label className="form-label">{t('transport.endTime')} *</label>
 									<input
 										type="time"
 										step="60"
@@ -6635,7 +6724,9 @@ export default function TransportCentral() {
 							</div>
 							{/* External Booker Info */}
 							<div className="form-group">
-								<label className="form-label">External Unit / Person *</label>
+								<label className="form-label">
+									{t('transport.externalUnitPerson')} *
+								</label>
 								<div
 									style={{
 										fontSize: '13px',
@@ -6643,8 +6734,7 @@ export default function TransportCentral() {
 										marginBottom: '8px',
 									}}
 								>
-									Bookings are for external units only. Internal personnel
-									assignments are managed via the Mission Calendar.
+									{t('transport.externalBookingsNote')}
 								</div>
 								<div
 									style={{
@@ -6663,7 +6753,7 @@ export default function TransportCentral() {
 												customName: e.target.value,
 											}))
 										}
-										placeholder="Name / Unit *"
+										placeholder={t('transport.nameUnitPlaceholder')}
 										required
 									/>
 									<input
@@ -6676,13 +6766,13 @@ export default function TransportCentral() {
 												customUnit: e.target.value,
 											}))
 										}
-										placeholder="Company / Unit"
+										placeholder={t('transport.companyUnitPlaceholder')}
 									/>
 								</div>
 							</div>
 							{/* Purpose */}
 							<div className="form-group">
-								<label className="form-label">Purpose</label>
+								<label className="form-label">{t('transport.purpose')}</label>
 								<input
 									type="text"
 									className="form-input"
@@ -6693,12 +6783,12 @@ export default function TransportCentral() {
 											purpose: e.target.value,
 										}))
 									}
-									placeholder="e.g., Transport mission, Training exercise..."
+									placeholder={t('transport.purposePlaceholder')}
 								/>
 							</div>
 							{/* Notes */}
 							<div className="form-group">
-								<label className="form-label">Notes</label>
+								<label className="form-label">{t('common.notes')}</label>
 								<textarea
 									className="form-input"
 									value={trailerBookingForm.notes}
@@ -6708,7 +6798,7 @@ export default function TransportCentral() {
 											notes: e.target.value,
 										}))
 									}
-									placeholder="Additional notes..."
+									placeholder={t('transport.additionalNotesPlaceholder')}
 								/>
 							</div>
 							{/* Actions */}
@@ -6720,7 +6810,7 @@ export default function TransportCentral() {
 									className="btn btn-secondary"
 									onClick={closeTrailerBookingModal}
 								>
-									Cancel
+									{t('common.cancel')}
 								</button>
 								{editingTrailerBooking && (
 									<button
@@ -6731,11 +6821,13 @@ export default function TransportCentral() {
 											closeTrailerBookingModal();
 										}}
 									>
-										Delete
+										{t('common.delete')}
 									</button>
 								)}
 								<button type="submit" className="btn btn-primary">
-									{editingTrailerBooking ? 'Update' : 'Create'} Booking
+									{editingTrailerBooking
+										? t('transport.updateBooking')
+										: t('transport.createBooking')}
 								</button>
 							</div>
 						</form>
@@ -6757,7 +6849,7 @@ export default function TransportCentral() {
 						<div className="modal-header">
 							<h2>
 								<Search size={20} style={{ marginRight: '8px' }} />
-								Check Availability
+								{t('transport.checkAvailability')}
 							</h2>
 							<button
 								className="btn btn-icon"
@@ -6769,7 +6861,10 @@ export default function TransportCentral() {
 
 						<div style={{ marginBottom: '16px' }}>
 							<strong>
-								{'vehicleType' in availabilityCheckVehicle ? 'Vehicle' : 'Trailer'}:
+								{'vehicleType' in availabilityCheckVehicle
+									? t('transport.vehicle')
+									: t('transport.trailer')}
+								:
 							</strong>{' '}
 							{availabilityCheckVehicle.name} (
 							{availabilityCheckVehicle.licensePlate})
@@ -6784,7 +6879,7 @@ export default function TransportCentral() {
 							}}
 						>
 							<div className="form-group">
-								<label className="form-label">Start Date</label>
+								<label className="form-label">{t('transport.startDate')}</label>
 								<input
 									type="date"
 									className="form-input"
@@ -6798,7 +6893,7 @@ export default function TransportCentral() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">End Date</label>
+								<label className="form-label">{t('transport.endDate')}</label>
 								<input
 									type="date"
 									className="form-input"
@@ -6823,7 +6918,7 @@ export default function TransportCentral() {
 							}}
 						>
 							<div className="form-group">
-								<label className="form-label">Start Time</label>
+								<label className="form-label">{t('transport.startTime')}</label>
 								<input
 									type="time"
 									step="60"
@@ -6859,7 +6954,7 @@ export default function TransportCentral() {
 								/>
 							</div>
 							<div className="form-group">
-								<label className="form-label">End Time</label>
+								<label className="form-label">{t('transport.endTime')}</label>
 								<input
 									type="time"
 									step="60"
@@ -6880,9 +6975,7 @@ export default function TransportCentral() {
 												parseInt(newEndTime.split(':')[0]) * 60 +
 												parseInt(newEndTime.split(':')[1]);
 											if (endMinutes <= startMinutes) {
-												alert(
-													'End time must be after start time when checking availability on the same day.'
-												);
+												alert(t('transport.endTimeAfterStartTime'));
 												e.target.value = availabilityForm.endTime;
 												return;
 											}
@@ -6902,7 +6995,7 @@ export default function TransportCentral() {
 							style={{ width: '100%', marginBottom: '16px' }}
 						>
 							<Search size={16} style={{ marginRight: '8px' }} />
-							Check Availability
+							{t('transport.checkAvailability')}
 						</button>
 
 						{/* Result */}
@@ -6929,7 +7022,7 @@ export default function TransportCentral() {
 										}}
 									>
 										<CheckCircle size={20} />
-										<strong>Vehicle is available for this time period!</strong>
+										<strong>{t('transport.vehicleAvailable')}</strong>
 									</div>
 								) : (
 									<div>
@@ -6942,7 +7035,7 @@ export default function TransportCentral() {
 											}}
 										>
 											<AlertTriangle size={20} />
-											<strong>Vehicle has conflicting bookings</strong>
+											<strong>{t('transport.vehicleHasConflicts')}</strong>
 										</div>
 										<ul
 											style={{
@@ -6959,16 +7052,22 @@ export default function TransportCentral() {
 												return (
 													<li key={c.id} style={{ marginBottom: '8px' }}>
 														<strong>
-															{new Date(c.startDate).toLocaleDateString()}
+															{new Date(c.startDate).toLocaleDateString(
+																getCurrentLocale()
+															)}
 														</strong>
 														{c.startDate !== c.endDate &&
-															` - ${new Date(c.endDate).toLocaleDateString()}`}
+															` - ${new Date(c.endDate).toLocaleDateString(
+																getCurrentLocale()
+															)}`}
 														<br />
-														{c.startTime} - {c.endTime} by {bookerName}
+														{c.startTime} - {c.endTime} {t('common.by')} {bookerName}
 														{c.purpose && (
 															<>
 																<br />
-																<em>Purpose: {c.purpose}</em>
+																<em>
+																	{t('transport.purpose')}: {c.purpose}
+																</em>
 															</>
 														)}
 													</li>
@@ -6993,7 +7092,7 @@ export default function TransportCentral() {
 								className="btn btn-secondary"
 								onClick={() => setShowAvailabilityModal(false)}
 							>
-								Close
+								{t('common.close')}
 							</button>
 							{availabilityResult?.available &&
 								'vehicleType' in availabilityCheckVehicle && (
@@ -7040,20 +7139,22 @@ export default function TransportCentral() {
 									flex: 1,
 								}}
 							>
-								<h2 style={{ margin: 0 }}>Bookings for {selectedDay}</h2>
+								<h2 style={{ margin: 0 }}>
+									{t('transport.bookingsForDate', { date: selectedDay })}
+								</h2>
 								<button
 									className="btn btn-small btn-secondary"
 									onClick={printDayBookings}
-									title="Print bookings for this day"
+									title={t('transport.printBookingsForDay')}
 								>
 									<Printer size={16} style={{ marginRight: '6px' }} />
-									Print Bookings
+									{t('transport.printBookings')}
 								</button>
 							</div>
 							<button
 								className="modal-close"
 								onClick={() => setShowDayBookingsModal(false)}
-								aria-label="Close"
+								aria-label={t('common.close')}
 							>
 								×
 							</button>
@@ -7167,7 +7268,9 @@ export default function TransportCentral() {
 															width: 'fit-content',
 														}}
 													>
-														{isVehicleBooking ? 'Vehicle' : 'Trailer'}
+														{isVehicleBooking
+															? t('transport.vehicle')
+															: t('transport.trailer')}
 													</span>
 												</div>
 
@@ -7185,7 +7288,7 @@ export default function TransportCentral() {
 															color: 'var(--text-secondary)',
 														}}
 													>
-														<strong>Booked by:</strong> {bookerName}
+														<strong>{t('transport.bookedBy')}:</strong> {bookerName}
 													</div>
 													{booking.purpose && (
 														<div
@@ -7235,14 +7338,14 @@ export default function TransportCentral() {
 															}
 														}}
 														style={{ padding: '8px 12px' }}
-														title="Edit booking"
+														title={t('transport.editBooking')}
 													>
 														<Edit2 size={16} />
 													</button>
 													<button
 														className="btn btn-small btn-danger"
 														onClick={async () => {
-															if (confirm('Delete this booking?')) {
+															if (confirm(t('transport.deleteBookingConfirm'))) {
 																if (isVehicleBooking) {
 																	await deleteBooking(booking.id);
 																} else {
@@ -7263,7 +7366,7 @@ export default function TransportCentral() {
 															}
 														}}
 														style={{ padding: '8px 12px' }}
-														title="Delete booking"
+														title={t('transport.deleteBooking')}
 													>
 														<Trash2 size={16} />
 													</button>

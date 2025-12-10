@@ -201,7 +201,7 @@ export default function MapView() {
 	};
 
 	const deleteConvoy = (id: string) => {
-		if (!confirm('Delete this convoy itinerary?')) return;
+		if (!confirm(t('map.confirmDeleteConvoy'))) return;
 		setConvoys(prev => {
 			const updated = prev.filter(c => c.id !== id);
 			localStorage.setItem('convoyItineraries', JSON.stringify(updated));
@@ -222,7 +222,7 @@ export default function MapView() {
 
 	const handleAddPoint = async (lat: number, lng: number) => {
 		if (!newPointName.trim()) {
-			alert('Please enter a point name');
+			alert(t('map.enterPointName'));
 			return;
 		}
 
@@ -231,7 +231,7 @@ export default function MapView() {
 			const existingEARL = points.find(p => p.type === 'EARL');
 			if (existingEARL) {
 				const replace = confirm(
-					`An EARL already exists (${existingEARL.name}). Only one EARL can exist.\n\nDo you want to replace it with the new one?`
+					`${t('map.earlExists')} (${existingEARL.name}).\n\n${t('map.replaceEarl')}`
 				);
 				if (!replace) return;
 
@@ -281,7 +281,7 @@ export default function MapView() {
 
 	const handleAddSwissPoint = async () => {
 		if (!newPointName.trim() || !swissEast.trim() || !swissNorth.trim()) {
-			alert('Please enter point name and both Swiss coordinates');
+			alert(t('map.enterPointAndCoords'));
 			return;
 		}
 
@@ -296,7 +296,7 @@ export default function MapView() {
 		const north = parseSwissCoord(swissNorth);
 
 		if (isNaN(east) || isNaN(north)) {
-			alert('Please enter valid numeric coordinates');
+			alert(t('map.enterValidCoords'));
 			return;
 		}
 
@@ -332,7 +332,7 @@ export default function MapView() {
 	};
 
 	const deletePoint = async (pointId: string) => {
-		if (!confirm('Are you sure you want to delete this point?')) return;
+		if (!confirm(t('map.confirmDeletePoint'))) return;
 
 		try {
 			const response = await fetch(`/api/points/${pointId}`, {
@@ -354,7 +354,7 @@ export default function MapView() {
 
 	const generateRoutes = async () => {
 		if (!selectedLogPoint || !selectedILT) {
-			alert('Please select both a LOG Point and an ILT');
+			alert(t('map.selectBothPoints'));
 			return;
 		}
 
@@ -393,7 +393,7 @@ export default function MapView() {
 			} else {
 				const errorData = await response
 					.json()
-					.catch(() => ({ error: 'Unknown error' }));
+					.catch(() => ({ error: t('map.unknownError') }));
 				console.error('Error generating routes:', errorData.error);
 				// Modal will show error via SSE logs
 			}
@@ -426,9 +426,7 @@ export default function MapView() {
 				console.log('Blob size:', blob.size, 'bytes');
 
 				if (blob.size === 0) {
-					alert(
-						'Export failed: Received empty file. The route may have invalid data.'
-					);
+					alert(t('map.exportEmptyFile'));
 					return;
 				}
 
@@ -440,9 +438,9 @@ export default function MapView() {
 				window.URL.revokeObjectURL(url);
 
 				// Show success message
-				alert(`Route exported successfully as ${format.toUpperCase()}`);
+				alert(t('map.exportSuccessMessage', { format: format.toUpperCase() }));
 			} else {
-				let errorMessage = 'Unknown server error';
+				let errorMessage = t('map.unknownServerError');
 				try {
 					const errorText = await response.text();
 					console.log('Error response body:', errorText);
@@ -451,7 +449,7 @@ export default function MapView() {
 					try {
 						const errorData = JSON.parse(errorText);
 						errorMessage =
-							errorData.error || errorData.message || 'Server returned an error';
+							errorData.error || errorData.message || t('map.serverReturnedError');
 					} catch {
 						// If not JSON, use the raw text
 						errorMessage =
@@ -462,20 +460,25 @@ export default function MapView() {
 				}
 				console.error('Export failed:', response.status, errorMessage);
 				alert(
-					`Failed to export route: ${errorMessage}\n\nTips:\n- Make sure the backend server is running\n- Check that routes exist in the database\n- Try generating routes first`
+					`${t('map.exportFailedMessage', { error: errorMessage })}\n\n${t(
+						'map.exportTips'
+					)}`
 				);
 			}
 		} catch (error) {
 			console.error('Network error exporting route:', error);
-			const errorMessage = error instanceof Error ? error.message : 'Network error';
+			const errorMessage =
+				error instanceof Error ? error.message : t('map.networkError');
 			alert(
-				`Failed to export route: ${errorMessage}\n\nTips:\n- Check if the backend server is running (npm start)\n- Make sure the API endpoint /api/routes/${routeId}/export is accessible`
+				`${t('map.exportFailedMessage', { error: errorMessage })}\n\n${t(
+					'map.networkErrorTips'
+				)}`
 			);
 		}
 	};
 
 	const deleteRoute = async (routeId: string) => {
-		if (!confirm('Are you sure you want to delete this route?')) return;
+		if (!confirm(t('map.confirmDeleteRoute'))) return;
 
 		try {
 			const response = await fetch(`/api/routes/${routeId}`, {
@@ -497,8 +500,8 @@ export default function MapView() {
 
 	// Group routes by from/to point pairs AND route type (PRIMARY vs DECOY vs WAITING_LOOP)
 	const groupedRoutes = routes.reduce((acc, route) => {
-		const fromName = route.fromPoint?.name || 'Unknown';
-		const toName = route.toPoint?.name || 'Unknown';
+		const fromName = route.fromPoint?.name || t('map.unknown');
+		const toName = route.toPoint?.name || t('map.unknown');
 		const routeType = route.type;
 		const key = `${fromName}→${toName}|${routeType}`;
 
@@ -548,12 +551,13 @@ export default function MapView() {
 		<div>
 			<div className="page-header">
 				<h1>{t('map.title')}</h1>
-				<p>Operational points and route management across Switzerland</p>
+				<p>{t('map.subtitle')}</p>
 				<p style={{ color: 'blue', fontSize: '12px' }}>
-					Debug: Points loaded: {points.length}, Routes loaded: {routes.length}
+					Debug: {t('map.debugPointsLoaded')}: {points.length},{' '}
+					{t('map.debugRoutesLoaded')}: {routes.length}
 				</p>
 				<p style={{ color: 'green', fontSize: '12px', fontStyle: 'italic' }}>
-					Routes now use real road data via OSRM for realistic convoy navigation
+					{t('map.routesUseRealRoadData')}
 				</p>
 			</div>
 
@@ -571,28 +575,31 @@ export default function MapView() {
 						onClick={() => setShowPointsList(!showPointsList)}
 					>
 						<List size={16} />
-						{showPointsList ? 'Hide' : 'Show'} Points List
+						{showPointsList ? t('map.hidePointsList') : t('map.showPointsList')}
 					</button>
 
 					<div
+						className="add-point-mode-selector"
 						style={{
 							display: 'flex',
-							gap: '8px',
+							gap: '12px',
 							alignItems: 'center',
-							border: '1px solid #ccc',
-							padding: '8px',
-							borderRadius: '4px',
+							border: '1px solid #d1d5db',
+							padding: '8px 12px',
+							borderRadius: '6px',
+							backgroundColor: '#f9fafb',
 						}}
 					>
-						<label style={{ fontSize: '14px', fontWeight: 'bold' }}>
-							Add Point Mode:
-						</label>
+						<span style={{ fontSize: '13px', fontWeight: '600', color: '#374151' }}>
+							{t('map.addPointMode')}:
+						</span>
 						<label
 							style={{
 								display: 'flex',
 								alignItems: 'center',
-								gap: '4px',
-								fontSize: '14px',
+								gap: '6px',
+								fontSize: '13px',
+								cursor: 'pointer',
 							}}
 						>
 							<input
@@ -600,14 +607,15 @@ export default function MapView() {
 								checked={!useSwissCoords}
 								onChange={() => setUseSwissCoords(false)}
 							/>
-							Map Click
+							{t('map.mapClick')}
 						</label>
 						<label
 							style={{
 								display: 'flex',
 								alignItems: 'center',
-								gap: '4px',
-								fontSize: '14px',
+								gap: '6px',
+								fontSize: '13px',
+								cursor: 'pointer',
 							}}
 						>
 							<input
@@ -615,7 +623,7 @@ export default function MapView() {
 								checked={useSwissCoords}
 								onChange={() => setUseSwissCoords(true)}
 							/>
-							Swiss Coordinates
+							{t('map.swissCoordinates')}
 						</label>
 					</div>
 				</div>
@@ -625,7 +633,7 @@ export default function MapView() {
 					<div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
 						<input
 							type="text"
-							placeholder="Point name..."
+							placeholder={t('map.pointName')}
 							value={newPointName}
 							onChange={e => setNewPointName(e.target.value)}
 							className="form-input"
@@ -637,17 +645,17 @@ export default function MapView() {
 							className="form-select"
 							style={{ width: '120px' }}
 						>
-							<option value="EARL">EARL</option>
-							<option value="LOG_POINT">LOG Point</option>
-							<option value="ILT">ILT</option>
-							<option value="FAKE_ILT">Fake ILT</option>
+							<option value="EARL">{t('map.pointTypes.EARL')}</option>
+							<option value="LOG_POINT">{t('map.pointTypes.LOG_POINT')}</option>
+							<option value="ILT">{t('map.pointTypes.ILT')}</option>
+							<option value="FAKE_ILT">{t('map.pointTypes.FAKE_ILT')}</option>
 						</select>
 						<button
 							className={`btn ${isAddingPoint ? 'btn-warning' : 'btn-primary'}`}
 							onClick={() => setIsAddingPoint(!isAddingPoint)}
 						>
 							<Plus size={16} />
-							{isAddingPoint ? 'Cancel Add' : 'Add Point'}
+							{isAddingPoint ? t('map.cancelAdd') : t('map.addPoint')}
 						</button>
 					</div>
 				) : (
@@ -662,7 +670,7 @@ export default function MapView() {
 					>
 						<input
 							type="text"
-							placeholder="Point name..."
+							placeholder={t('map.pointName')}
 							value={newPointName}
 							onChange={e => setNewPointName(e.target.value)}
 							className="form-input"
@@ -674,14 +682,14 @@ export default function MapView() {
 							className="form-select"
 							style={{ width: '120px' }}
 						>
-							<option value="EARL">EARL</option>
-							<option value="LOG_POINT">LOG Point</option>
-							<option value="ILT">ILT</option>
-							<option value="FAKE_ILT">Fake ILT</option>
+							<option value="EARL">{t('map.pointTypes.EARL')}</option>
+							<option value="LOG_POINT">{t('map.pointTypes.LOG_POINT')}</option>
+							<option value="ILT">{t('map.pointTypes.ILT')}</option>
+							<option value="FAKE_ILT">{t('map.pointTypes.FAKE_ILT')}</option>
 						</select>
 						<input
 							type="text"
-							placeholder="Swiss East (e.g. 2'571'390)"
+							placeholder={t('map.swissEastPlaceholder')}
 							value={swissEast}
 							onChange={e => setSwissEast(e.target.value)}
 							onPaste={handleSwissCoordPaste}
@@ -690,7 +698,7 @@ export default function MapView() {
 						/>
 						<input
 							type="text"
-							placeholder="Swiss North (e.g. 1'142'595)"
+							placeholder={t('map.swissNorthPlaceholder')}
 							value={swissNorth}
 							onChange={e => setSwissNorth(e.target.value)}
 							onPaste={handleSwissCoordPaste}
@@ -699,7 +707,7 @@ export default function MapView() {
 						/>
 						<button className="btn btn-success" onClick={handleAddSwissPoint}>
 							<MapPin size={16} />
-							Add Swiss Point
+							{t('map.addSwissPoint')}
 						</button>
 					</div>
 				)}
@@ -708,18 +716,18 @@ export default function MapView() {
 			{showPointsList && (
 				<div className="card" style={{ marginBottom: '16px' }}>
 					<div className="card-header">
-						<h2 className="card-title">Operational Points List</h2>
-						<p>All points with WGS84 and Swiss LV95 coordinates</p>
+						<h2 className="card-title">{t('map.operationalPointsList')}</h2>
+						<p>{t('map.allPointsDescription')}</p>
 					</div>
 					<table className="table">
 						<thead>
 							<tr>
-								<th>Symbol</th>
-								<th>Name</th>
-								<th>Type</th>
-								<th>WGS84 Coordinates</th>
-								<th>Swiss LV95 Coordinates</th>
-								<th>Actions</th>
+								<th>{t('map.symbol')}</th>
+								<th>{t('map.name')}</th>
+								<th>{t('map.type')}</th>
+								<th>{t('map.wgs84Coordinates')}</th>
+								<th>{t('map.swissLV95Coordinates')}</th>
+								<th>{t('map.actions')}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -750,14 +758,18 @@ export default function MapView() {
 										</td>
 										<td>
 											<div style={{ fontSize: '12px', fontFamily: 'monospace' }}>
-												<div>Lat: {point.lat.toFixed(6)}°</div>
-												<div>Lng: {point.lng.toFixed(6)}°</div>
+												<div>
+													{t('map.lat')}: {point.lat.toFixed(6)}°
+												</div>
+												<div>
+													{t('map.lng')}: {point.lng.toFixed(6)}°
+												</div>
 											</div>
 										</td>
 										<td>
 											<div style={{ fontSize: '12px', fontFamily: 'monospace' }}>
 												<div>
-													East:{' '}
+													{t('map.east')}:{' '}
 													{
 														formatSwissCoordinates(swissCoords.east, 0).split(
 															' / '
@@ -765,7 +777,7 @@ export default function MapView() {
 													}
 												</div>
 												<div>
-													North:{' '}
+													{t('map.north')}:{' '}
 													{
 														formatSwissCoordinates(0, swissCoords.north).split(
 															' / '
@@ -778,7 +790,7 @@ export default function MapView() {
 											<button
 												className="btn btn-small btn-danger"
 												onClick={() => deletePoint(point.id)}
-												title="Delete point"
+												title={t('map.deletePoint')}
 											>
 												<Trash2 size={12} />
 											</button>
@@ -790,15 +802,16 @@ export default function MapView() {
 					</table>
 					{points.length === 0 && (
 						<div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
-							No operational points loaded yet.
+							{t('map.noPointsLoaded')}
 						</div>
 					)}
 				</div>
 			)}
 
 			<div
+				className="map-container"
 				style={{
-					height: '600px',
+					height: 'clamp(300px, 50vh, 600px)',
 					width: '100%',
 					position: 'relative',
 					backgroundColor: '#e5e7eb',
@@ -815,7 +828,7 @@ export default function MapView() {
 						if (isAddingPoint && newPointName.trim()) {
 							handleAddPoint(lat, lng);
 						} else if (isAddingPoint && !newPointName.trim()) {
-							alert('Please enter a point name first');
+							alert(t('map.enterPointNameFirst'));
 						}
 					}}
 				/>
@@ -831,14 +844,14 @@ export default function MapView() {
 						flexWrap: 'wrap',
 					}}
 				>
-					<strong style={{ marginRight: '8px' }}>Generate Routes:</strong>
+					<strong style={{ marginRight: '8px' }}>{t('map.generateRoutes')}:</strong>
 					<select
 						value={selectedLogPoint}
 						onChange={e => setSelectedLogPoint(e.target.value)}
 						className="form-select"
 						style={{ width: '180px' }}
 					>
-						<option value="">Select LOG Point...</option>
+						<option value="">{t('map.selectLogPoint')}</option>
 						{logPoints.map(point => (
 							<option key={point.id} value={point.id}>
 								{point.name}
@@ -852,7 +865,7 @@ export default function MapView() {
 						className="form-select"
 						style={{ width: '180px' }}
 					>
-						<option value="">Select ILT...</option>
+						<option value="">{t('map.selectILT')}</option>
 						{ilts.map(point => (
 							<option key={point.id} value={point.id}>
 								{point.name}
@@ -866,7 +879,9 @@ export default function MapView() {
 						style={{ marginLeft: '8px' }}
 					>
 						<Route size={16} />
-						{isGeneratingRoutes ? 'Generating Routes...' : 'Plan Smart Routes'}
+						{isGeneratingRoutes
+							? t('map.generatingRoutes')
+							: t('map.planSmartRoutes')}
 					</button>
 
 					<div
@@ -883,7 +898,7 @@ export default function MapView() {
 						style={{ backgroundColor: '#1e3a5f', borderColor: '#1e3a5f' }}
 					>
 						<Truck size={16} />
-						Convoy Itinerary Planner
+						{t('map.convoyItineraryPlanner')}
 					</button>
 				</div>
 			</div>
@@ -891,10 +906,10 @@ export default function MapView() {
 			{routes.length > 0 && (
 				<div className="card">
 					<div className="card-header">
-						<h2 className="card-title">Generated Routes</h2>
+						<h2 className="card-title">{t('map.generatedRoutes')}</h2>
 						<p style={{ fontSize: '12px', color: '#666' }}>
-							{routes.length} route(s) in {Object.keys(groupedRoutes).length}{' '}
-							group(s)
+							{routes.length} {t('map.routesCount')} in{' '}
+							{Object.keys(groupedRoutes).length} {t('map.groupsCount')}
 						</p>
 					</div>
 
@@ -958,9 +973,21 @@ export default function MapView() {
 									string,
 									{ bg: string; text: string; label: string }
 								> = {
-									PRIMARY: { bg: '#22c55e', text: 'white', label: 'PRIMARY' },
-									DECOY: { bg: '#ef4444', text: 'white', label: 'DECOY' },
-									WAITING_LOOP: { bg: '#3b82f6', text: 'white', label: 'LOOP' },
+									PRIMARY: {
+										bg: '#22c55e',
+										text: 'white',
+										label: t('map.routeTypes.PRIMARY'),
+									},
+									DECOY: {
+										bg: '#ef4444',
+										text: 'white',
+										label: t('map.routeTypes.DECOY'),
+									},
+									WAITING_LOOP: {
+										bg: '#3b82f6',
+										text: 'white',
+										label: t('map.routeTypes.WAITING_LOOP'),
+									},
 								};
 								const typeStyle = typeColors[group.routeType] || {
 									bg: '#6b7280',
@@ -1024,8 +1051,10 @@ export default function MapView() {
 													fontSize: '12px',
 												}}
 											>
-												{group.routes.length} route
-												{group.routes.length > 1 ? 's' : ''}
+												{group.routes.length}{' '}
+												{group.routes.length === 1
+													? t('map.routeSingular')
+													: t('map.routePlural')}
 											</span>
 										</div>
 
@@ -1035,10 +1064,10 @@ export default function MapView() {
 												<table className="table" style={{ marginBottom: 0 }}>
 													<thead>
 														<tr>
-															<th>Route Name</th>
-															<th>Type</th>
-															<th>Created</th>
-															<th>Actions</th>
+															<th>{t('map.routeName')}</th>
+															<th>{t('map.type')}</th>
+															<th>{t('map.created')}</th>
+															<th>{t('map.actions')}</th>
 														</tr>
 													</thead>
 													<tbody>
@@ -1081,9 +1110,9 @@ export default function MapView() {
 																		<button
 																			className="btn btn-small btn-primary"
 																			onClick={() => viewRoute(route)}
-																			title="View route on map"
+																			title={t('map.view')}
 																		>
-																			<Eye size={12} /> View
+																			<Eye size={12} /> {t('map.view')}
 																		</button>
 																		<button
 																			className="btn btn-small btn-secondary"
@@ -1139,10 +1168,10 @@ export default function MapView() {
 					<div className="card-header">
 						<h2 className="card-title">
 							<Truck size={20} style={{ marginRight: '8px' }} />
-							Saved Convoy Itineraries
+							{t('map.savedConvoyItineraries')}
 						</h2>
 						<p style={{ fontSize: '12px', color: '#666' }}>
-							{convoys.length} convoy itinerary(ies)
+							{convoys.length} {t('map.convoyItinerariesCount')}
 						</p>
 					</div>
 
@@ -1168,7 +1197,7 @@ export default function MapView() {
 								>
 									<div>
 										<h3 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold' }}>
-											{convoy.name || 'Unnamed Convoy'}
+											{convoy.name || t('map.unnamedConvoy')}
 										</h3>
 										<p
 											style={{
@@ -1177,7 +1206,7 @@ export default function MapView() {
 												color: '#666',
 											}}
 										>
-											Created:{' '}
+											{t('map.createdDate')}:{' '}
 											{typeof convoy.createdAt === 'string'
 												? format(new Date(convoy.createdAt), 'dd MMM yyyy HH:mm')
 												: format(convoy.createdAt, 'dd MMM yyyy HH:mm')}
@@ -1191,7 +1220,7 @@ export default function MapView() {
 												setIsConvoyViewerOpen(true);
 											}}
 										>
-											<Eye size={12} /> View
+											<Eye size={12} /> {t('map.view')}
 										</button>
 										<button
 											className="btn btn-small btn-danger"
@@ -1205,18 +1234,18 @@ export default function MapView() {
 								<div style={{ display: 'flex', gap: '24px', fontSize: '13px' }}>
 									<div>
 										<span style={{ color: '#16a34a', fontWeight: 'bold' }}>
-											PEN:
+											{t('map.pen')}:
 										</span>{' '}
 										{convoy.pen.lat.toFixed(4)}, {convoy.pen.lng.toFixed(4)}
 									</div>
 									<div>
 										<span style={{ color: '#dc2626', fontWeight: 'bold' }}>
-											PEC:
+											{t('map.pec')}:
 										</span>{' '}
 										{convoy.pec.lat.toFixed(4)}, {convoy.pec.lng.toFixed(4)}
 									</div>
 									<div>
-										<span style={{ fontWeight: 'bold' }}>Distance:</span>{' '}
+										<span style={{ fontWeight: 'bold' }}>{t('map.distance')}:</span>{' '}
 										{convoy.totalDistance.toFixed(1)} km
 									</div>
 								</div>
@@ -1264,8 +1293,12 @@ export default function MapView() {
 											CHARLIE
 										</span>
 									</span>
-									<span>• {convoy.phaseLines.length} Phase Lines</span>
-									<span>• {convoy.rallyPoints.length} Rally Points</span>
+									<span>
+										• {convoy.phaseLines.length} {t('map.phaseLines')}
+									</span>
+									<span>
+										• {convoy.rallyPoints.length} {t('map.rallyPoints')}
+									</span>
 								</div>
 							</div>
 						))}
@@ -1276,11 +1309,11 @@ export default function MapView() {
 			{isAddingPoint && !useSwissCoords && (
 				<div className="card">
 					<div className="card-header">
-						<h2 className="card-title">Add New Point</h2>
+						<h2 className="card-title">{t('map.addNewPoint')}</h2>
 					</div>
 					<p>
-						Click on the map to place a new {newPointType} point named "
-						{newPointName}"
+						{t('map.clickMapToPlace')} {t(`map.pointTypes.${newPointType}`)}{' '}
+						{t('map.pointNamed')} "{newPointName}"
 					</p>
 				</div>
 			)}

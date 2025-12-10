@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { getDateFnsLocale } from '../i18n';
 import {
 	Users,
 	Package,
@@ -488,7 +489,11 @@ export default function Dashboard() {
 						<Clock size={16} />
 						<span>{format(currentTime, 'HH:mm')}</span>
 					</div>
-					<div className="dash-date">{format(currentTime, 'EEEE, d MMMM yyyy')}</div>
+					<div className="dash-date">
+						{format(currentTime, 'EEEE, d MMMM yyyy', {
+							locale: getDateFnsLocale(),
+						})}
+					</div>
 				</div>
 			</div>
 
@@ -505,10 +510,17 @@ export default function Dashboard() {
 							<div className="dash-metric-value">
 								{presentPersonnel}/{personnel.length}
 							</div>
-							<div className="dash-metric-label">{t('dashboard.personnel')} {t('dashboard.present')}</div>
+							<div className="dash-metric-label">
+								{t('dashboard.personnel')} {t('dashboard.present')}
+							</div>
 							<div className="dash-metric-sub">
-								<span className="available">{availablePersonnel} {t('common.available').toLowerCase()}</span>
-								<span className="busy">{busyPersonnel} {t('personnel.busy').replace(' Only', '').toLowerCase()}</span>
+								<span className="available">
+									{availablePersonnel} {t('common.available').toLowerCase()}
+								</span>
+								<span className="busy">
+									{busyPersonnel}{' '}
+									{t('personnel.busy').replace(' Only', '').toLowerCase()}
+								</span>
 							</div>
 						</div>
 					</div>
@@ -522,9 +534,13 @@ export default function Dashboard() {
 							<div className="dash-metric-value">
 								{operationalVehicles}/{vehicles.length}
 							</div>
-							<div className="dash-metric-label">{t('dashboard.vehicles')} {t('dashboard.operationalReady')}</div>
+							<div className="dash-metric-label">
+								{t('dashboard.vehicles')} {t('dashboard.operationalReady')}
+							</div>
 							<div className="dash-metric-sub">
-								<span className="available">{availableVehicles} {t('common.available').toLowerCase()}</span>
+								<span className="available">
+									{availableVehicles} {t('common.available').toLowerCase()}
+								</span>
 								{logPlatoonVehicles.length > 0 && (
 									<span className="info" style={{ color: '#3498db' }}>
 										{logPlatoonAvailable}/{logPlatoonVehicles.length} LOG
@@ -543,9 +559,13 @@ export default function Dashboard() {
 							<div className="dash-metric-value">
 								{operationalTrailers}/{trailers.length}
 							</div>
-							<div className="dash-metric-label">{t('transport.trailers')} {t('dashboard.operationalReady')}</div>
+							<div className="dash-metric-label">
+								{t('transport.trailers')} {t('dashboard.operationalReady')}
+							</div>
 							<div className="dash-metric-sub">
-								<span className="available">{availableTrailers} {t('common.available').toLowerCase()}</span>
+								<span className="available">
+									{availableTrailers} {t('common.available').toLowerCase()}
+								</span>
 							</div>
 						</div>
 					</div>
@@ -592,7 +612,9 @@ export default function Dashboard() {
 							>
 								{tankerFuel.toLocaleString()}L
 							</div>
-							<div className="dash-metric-label">{t('dashboard.fuelSupply')} ({tankerPct}%)</div>
+							<div className="dash-metric-label">
+								{t('dashboard.fuelSupply')} ({tankerPct}%)
+							</div>
 							<div className="dash-fuel-bar">
 								<div
 									style={{
@@ -616,7 +638,9 @@ export default function Dashboard() {
 							<Target size={20} />
 						</div>
 						<div className="dash-metric-content">
-							<div className="dash-metric-label">{t('dashboard.ammunition')} (Class V)</div>
+							<div className="dash-metric-label">
+								{t('dashboard.ammunition')} (Class V)
+							</div>
 							<div className="dash-ammo-list">
 								{ammoSupplies.slice(0, 3).map(a => (
 									<div
@@ -637,7 +661,9 @@ export default function Dashboard() {
 									</div>
 								)}
 								{ammoSupplies.length === 0 && (
-									<div className="dash-ammo-empty">{t('dashboard.noAmmoTracked')}</div>
+									<div className="dash-ammo-empty">
+										{t('dashboard.noAmmoTracked')}
+									</div>
 								)}
 							</div>
 						</div>
@@ -660,7 +686,8 @@ export default function Dashboard() {
 							<div className="dash-mission-summary">
 								{priorityEvents.length > 0 && (
 									<span className="mission-count priority">
-										<AlertTriangle size={12} /> {priorityEvents.length} {t('calendar.priority')}
+										<AlertTriangle size={12} /> {priorityEvents.length}{' '}
+										{t('calendar.priority')}
 									</span>
 								)}
 								{supplyEvents.length > 0 && (
@@ -670,7 +697,8 @@ export default function Dashboard() {
 								)}
 								{transportEvents.length > 0 && (
 									<span className="mission-count transport">
-										<Truck size={12} /> {transportEvents.length} {t('nav.transport').split(' ')[0]}
+										<Truck size={12} /> {transportEvents.length}{' '}
+										{t('nav.transport').split(' ')[0]}
 									</span>
 								)}
 								{activeEvents.length > 0 && (
@@ -690,7 +718,9 @@ export default function Dashboard() {
 									</div>
 								))}
 								{missionEvents.length > 5 && (
-									<div className="dash-more">+{missionEvents.length - 5} {t('dashboard.moreItems')}</div>
+									<div className="dash-more">
+										+{missionEvents.length - 5} {t('dashboard.moreItems')}
+									</div>
 								)}
 								{missionEvents.length === 0 && (
 									<div className="dash-empty">{t('dashboard.noMissionsToday')}</div>
@@ -733,7 +763,9 @@ export default function Dashboard() {
 							<Package size={16} />
 							<span>{t('supplies.inventory')}</span>
 							{lowStockCount > 0 && (
-								<span className="dash-badge warning">{lowStockCount} {t('supplies.lowStock').toLowerCase()}</span>
+								<span className="dash-badge warning">
+									{lowStockCount} {t('supplies.lowStock').toLowerCase()}
+								</span>
 							)}
 						</div>
 						<div className="dash-card-body">
@@ -764,7 +796,9 @@ export default function Dashboard() {
 									</div>
 								)}
 								{supplies.filter(s => s.natoClass !== 'CLASS_V').length === 0 && (
-									<div className="dash-empty">{t('dashboard.noSuppliesTracked')}</div>
+									<div className="dash-empty">
+										{t('dashboard.noSuppliesTracked')}
+									</div>
 								)}
 							</div>
 						</div>
@@ -871,20 +905,27 @@ export default function Dashboard() {
 						>
 							<XCircle size={16} />
 							<Cloud size={16} />
-							<span>{earl ? t('dashboard.weatherUnavailable') : t('dashboard.setEarlForWeather')}</span>
+							<span>
+								{earl
+									? t('dashboard.weatherUnavailable')
+									: t('dashboard.setEarlForWeather')}
+							</span>
 						</div>
 					)}
 					{lowStockCount > 0 && (
 						<div className="dash-status-item warning">
 							<AlertTriangle size={16} />
-							<span>{lowStockCount} {t('supplies.lowStock')}</span>
+							<span>
+								{lowStockCount} {t('supplies.lowStock')}
+							</span>
 						</div>
 					)}
 					{vehicles.filter(v => !v.isFunctional).length > 0 && (
 						<div className="dash-status-item error">
 							<XCircle size={16} />
 							<span>
-								{vehicles.filter(v => !v.isFunctional).length} {t('dashboard.vehiclesDown')}
+								{vehicles.filter(v => !v.isFunctional).length}{' '}
+								{t('dashboard.vehiclesDown')}
 							</span>
 						</div>
 					)}
@@ -892,7 +933,8 @@ export default function Dashboard() {
 						<div className="dash-status-item error">
 							<XCircle size={16} />
 							<span>
-								{trailers.filter(t => !t.isFunctional).length} {t('dashboard.trailersDown')}
+								{trailers.filter(t => !t.isFunctional).length}{' '}
+								{t('dashboard.trailersDown')}
 							</span>
 						</div>
 					)}

@@ -1,6 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X, MapPin, Navigation, Clock, Route as RouteIcon, Printer } from 'lucide-react';
+import { getCurrentLocale } from '../i18n';
+import {
+	X,
+	MapPin,
+	Navigation,
+	Clock,
+	Route as RouteIcon,
+	Printer,
+} from 'lucide-react';
 import L from 'leaflet';
 import { renderToString } from 'react-dom/server';
 import { wgs84ToSwiss, formatSwissCoordinates } from '../utils/swissCoordinates';
@@ -246,10 +254,10 @@ export default function RouteViewerModal({
 		lng: coord[0],
 		instruction:
 			index === 0
-				? 'Start point'
+				? t('map.routeViewer.startPoint')
 				: index === coordinates.length - 1
-				? 'End point'
-				: `Waypoint ${index}`,
+				? t('map.routeViewer.endPoint')
+				: `${t('map.routeViewer.waypoint')} ${index}`,
 		distance: index === 0 ? 0 : distance * (index / (coordinates.length - 1)),
 	}));
 
@@ -342,7 +350,7 @@ export default function RouteViewerModal({
 								}`}
 								style={{ backgroundColor: getRouteTypeColor(route.type) }}
 							>
-								{route.type}
+								{t(`map.routeTypes.${route.type}`)}
 							</span>
 							<span style={{ color: '#6b7280', fontSize: '14px' }}>
 								<Navigation
@@ -356,7 +364,8 @@ export default function RouteViewerModal({
 									size={14}
 									style={{ marginRight: '4px', verticalAlign: 'middle' }}
 								/>
-								~{Math.round(distance * 1.5)} min (convoy speed)
+								~{Math.round(distance * 1.5)} min ({t('map.routeViewer.convoySpeed')}
+								)
 							</span>
 						</div>
 					</div>
@@ -399,7 +408,7 @@ export default function RouteViewerModal({
 						}}
 					>
 						<h3 style={{ margin: '0 0 16px 0', color: '#374151', fontSize: '18px' }}>
-							Route Visualization
+							{t('map.routeViewer.routeVisualization')}
 						</h3>
 						<div
 							style={{
@@ -429,7 +438,7 @@ export default function RouteViewerModal({
 						}}
 					>
 						<h3 style={{ margin: '0 0 16px 0', color: '#374151', fontSize: '18px' }}>
-							Route Itinerary
+							{t('map.routeViewer.routeItinerary')}
 						</h3>
 
 						{/* Route Summary */}
@@ -450,9 +459,11 @@ export default function RouteViewerModal({
 									marginBottom: '8px',
 								}}
 							>
-								<span style={{ fontWeight: 'bold' }}>From:</span>
+								<span style={{ fontWeight: 'bold' }}>
+									{t('map.routeViewer.from')}:
+								</span>
 								<span className="start-location">
-									{route.fromPoint?.name || 'Unknown'}
+									{route.fromPoint?.name || t('map.routeViewer.unknown')}
 								</span>
 							</div>
 							<div
@@ -462,16 +473,18 @@ export default function RouteViewerModal({
 									marginBottom: '8px',
 								}}
 							>
-								<span style={{ fontWeight: 'bold' }}>To:</span>
+								<span style={{ fontWeight: 'bold' }}>
+									{t('map.routeViewer.to')}:
+								</span>
 								<span className="end-location">
-									{route.toPoint?.name || 'Unknown'}
+									{route.toPoint?.name || t('map.routeViewer.unknown')}
 								</span>
 							</div>
 							<div
 								className="start-coordinates"
 								style={{ marginBottom: '8px', fontSize: '12px', color: '#6b7280' }}
 							>
-								<strong>Start:</strong>{' '}
+								<strong>{t('map.routeViewer.start')}:</strong>{' '}
 								{route.fromPoint
 									? `${formatSwissCoordinates(
 											wgs84ToSwiss(route.fromPoint.lat, route.fromPoint.lng).east,
@@ -483,7 +496,7 @@ export default function RouteViewerModal({
 								className="end-coordinates"
 								style={{ marginBottom: '8px', fontSize: '12px', color: '#6b7280' }}
 							>
-								<strong>End:</strong>{' '}
+								<strong>{t('map.routeViewer.end')}:</strong>{' '}
 								{(() => {
 									// For DECOY routes, show coordinates of actual route end (fake destination)
 									if (
@@ -508,7 +521,7 @@ export default function RouteViewerModal({
 											wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).north
 										);
 									}
-									return 'Unknown';
+									return t('map.routeViewer.unknown');
 								})()}
 							</div>
 
@@ -523,8 +536,9 @@ export default function RouteViewerModal({
 												color: '#ef4444',
 											}}
 										>
-											<strong>Avoid Areas:</strong> {route.avoidAreas.length}{' '}
-											constraint zone(s)
+											<strong>{t('map.avoidAreas')}:</strong>{' '}
+											{route.avoidAreas.length}{' '}
+											{t('map.routeViewer.constraintZones')}
 										</div>
 									)}
 									{route.mustGoPoints && route.mustGoPoints.length > 0 && (
@@ -535,8 +549,9 @@ export default function RouteViewerModal({
 												color: '#f59e0b',
 											}}
 										>
-											<strong>Must-Go Points:</strong> {route.mustGoPoints.length}{' '}
-											required waypoint(s)
+											<strong>{t('map.routePlanner.mustGoPoint')}:</strong>{' '}
+											{route.mustGoPoints.length}{' '}
+											{t('map.routeViewer.requiredWaypoints')}
 										</div>
 									)}
 								</>
@@ -549,11 +564,15 @@ export default function RouteViewerModal({
 									marginBottom: '8px',
 								}}
 							>
-								<span style={{ fontWeight: 'bold' }}>Distance:</span>
+								<span style={{ fontWeight: 'bold' }}>
+									{t('map.routeViewer.distance')}:
+								</span>
 								<span>{distance.toFixed(1)} km</span>
 							</div>
 							<div style={{ display: 'flex', justifyContent: 'space-between' }}>
-								<span style={{ fontWeight: 'bold' }}>Est. Time:</span>
+								<span style={{ fontWeight: 'bold' }}>
+									{t('map.routeViewer.estTime')}:
+								</span>
 								<span>{Math.round(distance * 1.5)} min</span>
 							</div>
 						</div>
@@ -578,7 +597,7 @@ export default function RouteViewerModal({
 											fontSize: '16px',
 										}}
 									>
-										Route Constraints
+										{t('map.routeViewer.routeConstraints')}
 									</h4>
 
 									{/* Avoid Areas */}
@@ -592,7 +611,7 @@ export default function RouteViewerModal({
 													fontSize: '14px',
 												}}
 											>
-												Avoid Areas ({route.avoidAreas.length}):
+												{t('map.avoidAreas')} ({route.avoidAreas.length}):
 											</div>
 											{route.avoidAreas.map((area, index) => (
 												<div
@@ -604,7 +623,8 @@ export default function RouteViewerModal({
 														color: '#374151',
 													}}
 												>
-													• Area {index + 1}: {area.name} - {area.reason}
+													• {t('map.routeViewer.area')} {index + 1}: {area.name} -{' '}
+													{area.reason}
 												</div>
 											))}
 										</div>
@@ -621,7 +641,8 @@ export default function RouteViewerModal({
 													fontSize: '14px',
 												}}
 											>
-												📍 Must-Go Points ({route.mustGoPoints.length}):
+												📍 {t('map.routePlanner.mustGoPoint')} (
+												{route.mustGoPoints.length}):
 											</div>
 											{route.mustGoPoints.map((point, index) => (
 												<div
@@ -633,8 +654,8 @@ export default function RouteViewerModal({
 														color: '#374151',
 													}}
 												>
-													• Point {index + 1}: {point.name} - Priority{' '}
-													{point.priority} -{' '}
+													• {t('map.routeViewer.point')} {index + 1}: {point.name} -{' '}
+													{t('map.routePlanner.priority')} {point.priority} -{' '}
 													{formatSwissCoordinates(
 														wgs84ToSwiss(point.lat, point.lng).east,
 														wgs84ToSwiss(point.lat, point.lng).north
@@ -669,7 +690,7 @@ export default function RouteViewerModal({
 											fontWeight: 'bold',
 										}}
 									>
-										ROUTE CONSTRAINTS
+										{t('map.routeViewer.routeConstraints').toUpperCase()}
 									</h4>
 
 									{/* Print Avoid Areas */}
@@ -683,7 +704,8 @@ export default function RouteViewerModal({
 													fontSize: '12px',
 												}}
 											>
-												AVOID AREAS ({route.avoidAreas.length}):
+												{t('map.avoidAreas').toUpperCase()} (
+												{route.avoidAreas.length}):
 											</div>
 											{route.avoidAreas.map((area, index) => (
 												<div
@@ -705,7 +727,8 @@ export default function RouteViewerModal({
 															fontStyle: 'italic',
 														}}
 													>
-														Boundaries: SW({area.bounds[0][0].toFixed(4)},{' '}
+														{t('map.routeViewer.boundaries')}: SW(
+														{area.bounds[0][0].toFixed(4)},{' '}
 														{area.bounds[0][1].toFixed(4)}) NE(
 														{area.bounds[1][0].toFixed(4)},{' '}
 														{area.bounds[1][1].toFixed(4)})
@@ -726,7 +749,8 @@ export default function RouteViewerModal({
 													fontSize: '12px',
 												}}
 											>
-												📍 MUST-GO POINTS ({route.mustGoPoints.length}):
+												📍 {t('map.routePlanner.mustGoPointsTitle').toUpperCase()} (
+												{route.mustGoPoints.length}):
 											</div>
 											{route.mustGoPoints.map((point, index) => (
 												<div
@@ -739,8 +763,8 @@ export default function RouteViewerModal({
 														lineHeight: '1.3',
 													}}
 												>
-													{index + 1}. <strong>{point.name}</strong> (Priority:{' '}
-													{point.priority})
+													{index + 1}. <strong>{point.name}</strong> (
+													{t('map.routeViewer.priority')}: {point.priority})
 													<div
 														style={{
 															marginLeft: '12px',
@@ -749,7 +773,7 @@ export default function RouteViewerModal({
 															fontStyle: 'italic',
 														}}
 													>
-														Coordinates:{' '}
+														{t('map.routeViewer.coordinates')}:{' '}
 														{formatSwissCoordinates(
 															wgs84ToSwiss(point.lat, point.lng).east,
 															wgs84ToSwiss(point.lat, point.lng).north
@@ -1206,7 +1230,11 @@ export default function RouteViewerModal({
                           <h1>${getDisplayName(route.name, route.type)}</h1>
                           <div class="meta">
                             <div>Military Route Documentation</div>
-                            <div>${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}</div>
+                            <div>${new Date().toLocaleDateString(
+															getCurrentLocale()
+														)} ${new Date().toLocaleTimeString(
+											getCurrentLocale()
+										)}</div>
                           </div>
                         </div>
                         
@@ -1549,7 +1577,7 @@ export default function RouteViewerModal({
 								}}
 								style={{ width: '100%' }}
 							>
-								<Printer size={14} /> Print Route
+								<Printer size={14} /> {t('map.routeViewer.print')}
 							</button>
 						</div>
 					</div>

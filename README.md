@@ -1,6 +1,6 @@
 # HERMES - Logistics Management System
 
-**HERMES** - *Readiness isn't paperwork* - A comprehensive web application for military supply platoon leaders managing logistics operations, personnel, and daily reporting.
+**HERMES** - _Readiness isn't paperwork_ - A comprehensive web application for military supply platoon leaders managing logistics operations, personnel, and daily reporting.
 
 ## Overview
 
@@ -9,6 +9,7 @@ This application digitizes manual paperwork and logistics processes for military
 ## Features
 
 ### 📍 Logistics Overview Map
+
 - Interactive Switzerland map with operational point management
 - Support for EARL (main operating base), LOG Points, and ILT (temporary logistics sites)
 - Automatic route generation:
@@ -19,6 +20,7 @@ This application digitizes manual paperwork and logistics processes for military
 - Print-friendly route documentation
 
 ### 👥 Personnel Management System
+
 - Complete soldier roster with detailed tracking:
   - Ranks: Soldier, Corporal, Sergeant, Staff Sergeant, Lieutenant
   - Functions: Logistics Handler, Heavy Vehicle Driver
@@ -28,6 +30,7 @@ This application digitizes manual paperwork and logistics processes for military
 - Personnel search and management tools
 
 ### 📊 Company Report Journal
+
 - Structured daily reporting using military PILC methodology:
   - **Personnel**: Staff performance, attendance, morale
   - **Instruction**: Training effectiveness, briefings, procedures
@@ -38,6 +41,7 @@ This application digitizes manual paperwork and logistics processes for military
 - Historical entry management and search
 
 ### 🚛 Logistics Assets Manager
+
 - Comprehensive inventory tracking:
   - **Vehicles**: Availability status, maintenance tracking
   - **Fuel Tanks**: Capacity monitoring, current levels with visual indicators
@@ -50,7 +54,7 @@ This application digitizes manual paperwork and logistics processes for military
 ## Technology Stack
 
 - **Frontend**: React 18 + TypeScript + Vite
-- **Backend**: Node.js + Express + TypeScript  
+- **Backend**: Node.js + Express + TypeScript
 - **Database**: SQLite with Prisma ORM
 - **Maps**: Leaflet for Switzerland geographic data
 - **UI Framework**: Custom military-styled CSS
@@ -61,12 +65,14 @@ This application digitizes manual paperwork and logistics processes for military
 ## Quick Start
 
 ### Prerequisites
+
 - Node.js 18+ and npm
 - Git
 
 ### Installation
 
 1. **Clone and setup**:
+
    ```bash
    git clone <repository-url>
    cd MILLOGManager
@@ -74,6 +80,7 @@ This application digitizes manual paperwork and logistics processes for military
    ```
 
 2. **Initialize database**:
+
    ```bash
    npm run db:generate
    npm run db:push
@@ -119,29 +126,34 @@ MILLOGManager/
 ## API Endpoints
 
 ### Map Points
+
 - `GET /api/points` - Fetch all operational points
 - `POST /api/points` - Create new point
 - `PUT /api/points/:id` - Update point
 - `DELETE /api/points/:id` - Remove point
 
-### Route Management  
+### Route Management
+
 - `POST /api/routes/generate` - Generate routes between points
 - `GET /api/routes` - List all routes
 - `GET /api/routes/:id/export?format=geojson|gpx` - Export route
 
 ### Personnel
+
 - `GET /api/personnel` - Get roster
 - `POST /api/personnel` - Add personnel
 - `PUT /api/personnel/:id` - Update personnel
 - `DELETE /api/personnel/:id` - Remove personnel
 
 ### Assets
+
 - `GET /api/assets` - Get inventory
 - `POST /api/assets` - Add asset
 - `PATCH /api/assets/:id/fuel` - Quick fuel level update
 - `PATCH /api/assets/:id/availability` - Toggle operational status
 
 ### Journal
+
 - `GET /api/journal` - Get entries (with optional date filtering)
 - `POST /api/journal` - Create daily entry
 - `PUT /api/journal/:id` - Update entry
@@ -149,6 +161,7 @@ MILLOGManager/
 ## Military UI Design
 
 The application uses a professional military color scheme and typography:
+
 - **Primary Colors**: Olive dark (#2d3a2d), Drab tones
 - **Accent**: Gold (#d4af37) for highlights and active states
 - **Typography**: Inter font family for high readability
@@ -166,9 +179,11 @@ The application uses a professional military color scheme and typography:
 ## Development & Deployment
 
 ### Development Mode
+
 The application includes comprehensive error handling and mock data for development when the backend is unavailable. This ensures frontend development can continue independently.
 
 ### Production Considerations
+
 - Configure proper database backups
 - Set up SSL certificates for secure communications
 - Implement proper logging and monitoring
@@ -184,7 +199,7 @@ Military/Government Use - Contact for licensing information.
 
 ---
 
-**HERMES** - *Readiness isn't paperwork* - Streamlining military logistics operations through digital innovation.
+**HERMES** - _Readiness isn't paperwork_ - Streamlining military logistics operations through digital innovation.
 
 ## React Compiler
 
@@ -196,57 +211,57 @@ If you are developing a production application, we recommend updating the config
 
 ```js
 export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+	globalIgnores(['dist']),
+	{
+		files: ['**/*.{ts,tsx}'],
+		extends: [
+			// Other configs...
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+			// Remove tseslint.configs.recommended and replace with this
+			tseslint.configs.recommendedTypeChecked,
+			// Alternatively, use this for stricter rules
+			tseslint.configs.strictTypeChecked,
+			// Optionally, add this for stylistic rules
+			tseslint.configs.stylisticTypeChecked,
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+			// Other configs...
+		],
+		languageOptions: {
+			parserOptions: {
+				project: ['./tsconfig.node.json', './tsconfig.app.json'],
+				tsconfigRootDir: import.meta.dirname,
+			},
+			// other options...
+		},
+	},
+]);
 ```
 
 You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
 ```js
 // eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+import reactX from 'eslint-plugin-react-x';
+import reactDom from 'eslint-plugin-react-dom';
 
 export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+	globalIgnores(['dist']),
+	{
+		files: ['**/*.{ts,tsx}'],
+		extends: [
+			// Other configs...
+			// Enable lint rules for React
+			reactX.configs['recommended-typescript'],
+			// Enable lint rules for React DOM
+			reactDom.configs.recommended,
+		],
+		languageOptions: {
+			parserOptions: {
+				project: ['./tsconfig.node.json', './tsconfig.app.json'],
+				tsconfigRootDir: import.meta.dirname,
+			},
+			// other options...
+		},
+	},
+]);
 ```

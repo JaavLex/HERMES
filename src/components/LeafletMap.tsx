@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
 import { createNATOSymbolHTML } from '../utils/natoSymbolsHTML';
 
@@ -26,6 +27,7 @@ export default function LeafletMap({
 	isAddingPoint = false,
 	onMapClick,
 }: LeafletMapProps) {
+	const { t } = useTranslation();
 	const mapRef = useRef<HTMLDivElement>(null);
 	const mapInstance = useRef<L.Map | null>(null);
 	const isAddingPointRef = useRef(isAddingPoint);
@@ -113,14 +115,16 @@ export default function LeafletMap({
 			L.marker([point.lat, point.lng], { icon: natoIcon })
 				.addTo(mapInstance.current!)
 				.bindPopup(
-					`<strong>${point.name}</strong><br/>Type: ${
+					`<strong>${point.name}</strong><br/>${t('map.type')}: ${
 						point.type
-					}<br/>Coordinates: ${point.lat.toFixed(4)}, ${point.lng.toFixed(4)}`
+					}<br/>${t('map.coordinates')}: ${point.lat.toFixed(
+						4
+					)}, ${point.lng.toFixed(4)}`
 				);
 		});
 
 		console.log(`Added ${points.length} markers to map`);
-	}, [points]);
+	}, [points, t]);
 
 	return (
 		<div style={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -152,7 +156,7 @@ export default function LeafletMap({
 						animation: 'pulse 2s infinite',
 					}}
 				>
-					📍 Click on map to place point
+					📍 {t('map.clickOnMapToPlacePoint')}
 				</div>
 			)}
 		</div>

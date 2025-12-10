@@ -286,7 +286,7 @@ export default function PersonnelManager() {
 	};
 
 	const handleDelete = async (id: string) => {
-		if (!confirm('Are you sure you want to delete this person?')) return;
+		if (!confirm(t('personnel.deletePersonConfirm'))) return;
 
 		try {
 			const response = await fetch(`/api/personnel/${id}`, { method: 'DELETE' });
@@ -543,7 +543,7 @@ export default function PersonnelManager() {
 			</head>
 			<body>
 				<div class="header">
-					<h1>Personnel Roster</h1>
+					<h1>${t('personnel.roster')}</h1>
 					<div class="meta">
 						<div>HERMES</div>
 						<div>${format(new Date(), 'dd MMM yyyy HH:mm')}</div>
@@ -551,39 +551,41 @@ export default function PersonnelManager() {
 				</div>
 				
 				<div class="summary">
-					<div class="summary-item"><strong>Total:</strong> ${sortedPersonnel.length}</div>
-					<div class="summary-item"><strong>Present:</strong> ${
-						sortedPersonnel.filter(p => p.presence).length
-					}</div>
-					<div class="summary-item"><strong>Absent:</strong> ${
-						sortedPersonnel.filter(p => !p.presence).length
-					}</div>
-					<div class="summary-item"><strong>Available:</strong> ${
-						sortedPersonnel.filter(p => p.readiness === 'AVAILABLE').length
-					}</div>
-					<div class="summary-item"><strong>Busy:</strong> ${
-						sortedPersonnel.filter(p => p.readiness === 'BUSY').length
-					}</div>
-					<div class="summary-item"><strong>Medical:</strong> ${
-						sortedPersonnel.filter(p => p.medicalExemption).length
-					}</div>
-					<div class="summary-item"><strong>Weapon Restriction:</strong> ${
-						sortedPersonnel.filter(p => p.weaponRestriction).length
-					}</div>
+					<div class="summary-item"><strong>${t('personnel.total')}:</strong> ${
+			sortedPersonnel.length
+		}</div>
+					<div class="summary-item"><strong>${t('personnel.presentLabel')}:</strong> ${
+			sortedPersonnel.filter(p => p.presence).length
+		}</div>
+					<div class="summary-item"><strong>${t('personnel.absentLabel')}:</strong> ${
+			sortedPersonnel.filter(p => !p.presence).length
+		}</div>
+					<div class="summary-item"><strong>${t('personnel.availableLabel')}:</strong> ${
+			sortedPersonnel.filter(p => p.readiness === 'AVAILABLE').length
+		}</div>
+					<div class="summary-item"><strong>${t('personnel.busyLabel')}:</strong> ${
+			sortedPersonnel.filter(p => p.readiness === 'BUSY').length
+		}</div>
+					<div class="summary-item"><strong>${t('personnel.medical')}:</strong> ${
+			sortedPersonnel.filter(p => p.medicalExemption).length
+		}</div>
+					<div class="summary-item"><strong>${t('personnel.weaponRestriction')}:</strong> ${
+			sortedPersonnel.filter(p => p.weaponRestriction).length
+		}</div>
 				</div>
 				
 				<table>
 					<thead>
 						<tr>
 							<th style="width: 5%">#</th>
-							<th style="width: 15%">Name</th>
-							<th style="width: 12%">Rank</th>
-							<th style="width: 14%">Function</th>
-							<th style="width: 10%">Licenses</th>
-							<th style="width: 14%">Squad</th>
-							<th style="width: 8%">Status</th>
-							<th style="width: 8%">Readiness</th>
-							<th style="width: 10%">Restrictions</th>
+							<th style="width: 15%">${t('personnel.name')}</th>
+							<th style="width: 12%">${t('personnel.rank')}</th>
+							<th style="width: 14%">${t('personnel.function')}</th>
+							<th style="width: 10%">${t('personnel.licenses')}</th>
+							<th style="width: 14%">${t('personnel.squad')}</th>
+							<th style="width: 8%">${t('personnel.status')}</th>
+							<th style="width: 8%">${t('personnel.readiness')}</th>
+							<th style="width: 10%">${t('personnel.restrictions')}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -593,13 +595,13 @@ export default function PersonnelManager() {
 								const squadLabel = squadInfo?.squadName
 									? `${squadInfo.squadName}${
 											squadInfo.isPlatoonLeader
-												? ' (Plt Ldr)'
+												? ` (${t('personnel.platoonLeader')})`
 												: squadInfo.isHelper
-												? ' (Helper)'
+												? ` (${t('personnel.helper')})`
 												: squadInfo.isSquadLeader
-												? ' (Sqd Ldr)'
+												? ` (${t('personnel.squadLeader')})`
 												: squadInfo.isActingSquadLeader
-												? ' (Act. Sqd Ldr)'
+												? ` (${t('personnel.actingSquadLeader')})`
 												: ''
 									  }`
 									: '-';
@@ -623,24 +625,32 @@ export default function PersonnelManager() {
 									}</td>
 									<td>${squadLabel}</td>
 									<td><span class="badge ${person.presence ? 'badge-present' : 'badge-absent'}">${
-									person.presence ? 'Present' : 'Absent'
+									person.presence
+										? t('personnel.presentLabel')
+										: t('personnel.absentLabel')
 								}</span></td>
 									<td><span class="badge ${
 										person.readiness === 'AVAILABLE'
 											? 'badge-available'
 											: 'badge-busy'
 									}">${
-									person.readiness === 'AVAILABLE' ? 'Available' : 'Busy'
+									person.readiness === 'AVAILABLE'
+										? t('personnel.availableLabel')
+										: t('personnel.busyLabel')
 								}</span></td>
 									<td>
 										${
 											person.weaponRestriction
-												? '<span class="badge badge-restriction">Weapon</span>'
+												? `<span class="badge badge-restriction">${t(
+														'personnel.weapon'
+												  )}</span>`
 												: ''
 										}
 										${
 											person.medicalExemption
-												? '<span class="badge badge-restriction">Medical</span>'
+												? `<span class="badge badge-restriction">${t(
+														'personnel.medical'
+												  )}</span>`
 												: ''
 										}
 										${!person.weaponRestriction && !person.medicalExemption ? '-' : ''}
@@ -705,18 +715,23 @@ export default function PersonnelManager() {
 						className="form-select"
 						style={{ width: '180px' }}
 					>
-						<option value="all">{t('common.all')} {t('personnel.roster')}</option>
+						<option value="all">
+							{t('common.all')} {t('personnel.roster')}
+						</option>
 						<option value="present">{t('personnel.present')}</option>
 						<option value="absent">{t('personnel.absent')}</option>
 						<option value="available">{t('common.available')}</option>
 						<option value="busy">{t('personnel.busy')}</option>
 						<option value="medical">{t('personnel.restrictions.medical')}</option>
-						<option value="weapon_restriction">{t('personnel.restrictions.noWeapon')}</option>
+						<option value="weapon_restriction">
+							{t('personnel.restrictions.noWeapon')}
+						</option>
 					</select>
 					<span
 						style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}
 					>
-						{t('common.showing')} {filteredPersonnel.length} {t('common.of')} {personnel.length}
+						{t('common.showing')} {filteredPersonnel.length} {t('common.of')}{' '}
+						{personnel.length}
 					</span>
 				</div>
 				<div className="flex items-center gap-2">
@@ -751,7 +766,9 @@ export default function PersonnelManager() {
 				<div className="card">
 					<div className="card-header">
 						<h2 className="card-title">
-							{editingPersonnel ? t('personnel.editPerson') : t('personnel.addPerson')}
+							{editingPersonnel
+								? t('personnel.editPerson')
+								: t('personnel.addPerson')}
 						</h2>
 					</div>
 					<form onSubmit={handleSubmit}>
@@ -999,7 +1016,8 @@ export default function PersonnelManager() {
 								style={{ cursor: 'pointer', userSelect: 'none' }}
 							>
 								<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-									{t('personnel.restrictions.title')} <SortIcon column="restrictions" />
+									{t('personnel.restrictions.title')}{' '}
+									<SortIcon column="restrictions" />
 								</div>
 							</th>
 							<th>{t('common.actions')}</th>
@@ -1096,7 +1114,9 @@ export default function PersonnelManager() {
 											}
 											style={{ border: 'none', cursor: 'pointer' }}
 										>
-											{person.readiness === 'AVAILABLE' ? t('personnel.available') : t('personnel.busy')}
+											{person.readiness === 'AVAILABLE'
+												? t('personnel.available')
+												: t('personnel.busy')}
 										</button>
 									</td>
 									<td>

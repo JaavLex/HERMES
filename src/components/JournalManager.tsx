@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getDateFnsLocale } from '../i18n';
 import { Plus, Edit2, Trash2, Calendar, FileText } from 'lucide-react';
 import { format, startOfDay } from 'date-fns';
 
@@ -159,7 +160,7 @@ export default function JournalManager() {
 	};
 
 	const handleDelete = async (id: string) => {
-		if (!confirm('Are you sure you want to delete this journal entry?')) return;
+		if (!confirm(t('journal.deleteEntryConfirm'))) return;
 
 		try {
 			const response = await fetch(`/api/journal/${id}`, { method: 'DELETE' });
@@ -318,18 +319,18 @@ export default function JournalManager() {
           <body>
             <div class="header">
               <h1>HERMES</h1>
-              <h2>Daily Company Report</h2>
-              <p><strong>Date:</strong> ${format(
-								new Date(entry.date),
-								'EEEE, dd MMMM yyyy'
-							)}</p>
+              <h2>${t('journal.dailyCompanyReport')}</h2>
+              <p><strong>${t('common.date')}:</strong> ${format(
+				new Date(entry.date),
+				'EEEE, dd MMMM yyyy'
+			)}</p>
             </div>
             
             ${
 							entry.notes
 								? `
             <div class="notes-section">
-              <h3>Daily Notes</h3>
+              <h3>${t('journal.dailyNotes')}</h3>
               <p>${entry.notes.replace(/\n/g, '<br>')}</p>
             </div>
             `
@@ -337,76 +338,76 @@ export default function JournalManager() {
 						}
             
             <div class="section">
-              <h3>Retrospective Analysis (PILC)</h3>
+              <h3>${t('journal.pilc.retrospectiveAnalysis')}</h3>
               <div class="pilc">
                 <div class="pilc-section">
-                  <h4>Personnel</h4>
+                  <h4>${t('journal.pilc.personnel')}</h4>
                   <p>${(
-										entry.retrospectivePersonnel || 'No issues to report'
+										entry.retrospectivePersonnel || t('journal.pilc.noIssues')
 									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Instruction</h4>
+                  <h4>${t('journal.pilc.instruction')}</h4>
                   <p>${(
-										entry.retrospectiveInstruction || 'No issues to report'
+										entry.retrospectiveInstruction || t('journal.pilc.noIssues')
 									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Logistics</h4>
+                  <h4>${t('journal.pilc.logistics')}</h4>
                   <p>${(
-										entry.retrospectiveLogistics || 'No issues to report'
+										entry.retrospectiveLogistics || t('journal.pilc.noIssues')
 									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Conduct</h4>
-                  <p>${(entry.retrospectiveConduct || 'No issues to report').replace(
-										/\n/g,
-										'<br>'
-									)}</p>
+                  <h4>${t('journal.pilc.conduct')}</h4>
+                  <p>${(
+										entry.retrospectiveConduct || t('journal.pilc.noIssues')
+									).replace(/\n/g, '<br>')}</p>
                 </div>
               </div>
             </div>
             
             <div class="section">
-              <h3>Future Perspective (PILC)</h3>
+              <h3>${t('journal.pilc.futurePerspective')}</h3>
               <div class="pilc">
                 <div class="pilc-section">
-                  <h4>Personnel</h4>
-                  <p>${(entry.perspectivePersonnel || 'No actions planned').replace(
-										/\n/g,
-										'<br>'
-									)}</p>
-                </div>
-                <div class="pilc-section">
-                  <h4>Instruction</h4>
+                  <h4>${t('journal.pilc.personnel')}</h4>
                   <p>${(
-										entry.perspectiveInstruction || 'No actions planned'
+										entry.perspectivePersonnel || t('journal.pilc.noActions')
 									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Logistics</h4>
-                  <p>${(entry.perspectiveLogistics || 'No actions planned').replace(
-										/\n/g,
-										'<br>'
-									)}</p>
+                  <h4>${t('journal.pilc.instruction')}</h4>
+                  <p>${(
+										entry.perspectiveInstruction || t('journal.pilc.noActions')
+									).replace(/\n/g, '<br>')}</p>
                 </div>
                 <div class="pilc-section">
-                  <h4>Conduct</h4>
-                  <p>${(entry.perspectiveConduct || 'No actions planned').replace(
-										/\n/g,
-										'<br>'
-									)}</p>
+                  <h4>${t('journal.pilc.logistics')}</h4>
+                  <p>${(
+										entry.perspectiveLogistics || t('journal.pilc.noActions')
+									).replace(/\n/g, '<br>')}</p>
+                </div>
+                <div class="pilc-section">
+                  <h4>${t('journal.pilc.conduct')}</h4>
+                  <p>${(
+										entry.perspectiveConduct || t('journal.pilc.noActions')
+									).replace(/\n/g, '<br>')}</p>
                 </div>
               </div>
             </div>
             
             <div class="footer">
-              <p><strong>Report compiled:</strong> ${format(
-								new Date(entry.createdAt),
-								'dd.MM.yyyy HH:mm'
-							)}</p>
-              <p><strong>Platoon Leader:</strong> <span class="signature-line"></span></p>
-              <p><strong>Date:</strong> <span class="signature-line"></span></p>
+              <p><strong>${t('journal.reportCompiled')}:</strong> ${format(
+				new Date(entry.createdAt),
+				'dd.MM.yyyy HH:mm'
+			)}</p>
+              <p><strong>${t(
+								'journal.platoonLeader'
+							)}:</strong> <span class="signature-line"></span></p>
+              <p><strong>${t(
+								'common.date'
+							)}:</strong> <span class="signature-line"></span></p>
             </div>
           </body>
         </html>
@@ -440,20 +441,24 @@ export default function JournalManager() {
 							onClick={() => setSelectedDate('')}
 							style={{ padding: '6px 12px' }}
 						>
-							Show All
+							{t('journal.showAll')}
 						</button>
 					)}
 					<span
 						style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}
 					>
 						{filteredEntries.length}{' '}
-						{filteredEntries.length === 1 ? 'entry' : 'entries'}{' '}
-						{selectedDate ? 'for selected date' : 'total'}
+						{filteredEntries.length === 1
+							? t('journal.entry')
+							: t('journal.entries')}{' '}
+						{selectedDate
+							? t('journal.forSelectedDate')
+							: t('common.total').toLowerCase()}
 					</span>
 				</div>
 				<button className="btn btn-primary" onClick={() => setIsAddingEntry(true)}>
 					<Plus size={16} />
-					New Entry
+					{t('journal.newEntry')}
 				</button>
 			</div>
 
@@ -461,12 +466,12 @@ export default function JournalManager() {
 				<div className="card">
 					<div className="card-header">
 						<h2 className="card-title">
-							{editingEntry ? 'Edit Journal Entry' : 'Create New Journal Entry'}
+							{editingEntry ? t('journal.editEntry') : t('journal.createEntry')}
 						</h2>
 					</div>
 					<form onSubmit={handleSubmit}>
 						<div className="form-group">
-							<label className="form-label">Date</label>
+							<label className="form-label">{t('common.date')}</label>
 							<input
 								type="date"
 								className="form-input"
@@ -480,14 +485,14 @@ export default function JournalManager() {
 						</div>
 
 						<div className="form-group">
-							<label className="form-label">Daily Notes</label>
+							<label className="form-label">{t('journal.dailyNotes')}</label>
 							<textarea
 								className="form-textarea"
 								value={formData.notes || ''}
 								onChange={e =>
 									setFormData(prev => ({ ...prev, notes: e.target.value }))
 								}
-								placeholder="General observations, important events, overall summary of the day..."
+								placeholder={t('journal.dailyNotesPlaceholder')}
 								style={{ minHeight: '100px' }}
 							/>
 						</div>
@@ -497,7 +502,7 @@ export default function JournalManager() {
 							style={{ marginBottom: '20px', background: 'var(--bg-secondary)' }}
 						>
 							<h3 style={{ margin: '0 0 16px 0', color: 'var(--olive-dark)' }}>
-								Retrospective Analysis (PILC)
+								{t('journal.pilc.retrospectiveAnalysis')}
 							</h3>
 							<div
 								style={{
@@ -507,7 +512,7 @@ export default function JournalManager() {
 								}}
 							>
 								<div className="form-group">
-									<label className="form-label">Personnel</label>
+									<label className="form-label">{t('journal.pilc.personnel')}</label>
 									<textarea
 										className="form-textarea"
 										value={formData.retrospectivePersonnel || ''}
@@ -517,12 +522,13 @@ export default function JournalManager() {
 												retrospectivePersonnel: e.target.value,
 											}))
 										}
-										placeholder="Personnel performance, attendance, morale, issues..."
 										style={{ minHeight: '80px' }}
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Instruction</label>
+									<label className="form-label">
+										{t('journal.pilc.instruction')}
+									</label>
 									<textarea
 										className="form-textarea"
 										value={formData.retrospectiveInstruction || ''}
@@ -532,12 +538,11 @@ export default function JournalManager() {
 												retrospectiveInstruction: e.target.value,
 											}))
 										}
-										placeholder="Training effectiveness, briefings, procedures followed..."
 										style={{ minHeight: '80px' }}
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Logistics</label>
+									<label className="form-label">{t('journal.pilc.logistics')}</label>
 									<textarea
 										className="form-textarea"
 										value={formData.retrospectiveLogistics || ''}
@@ -547,12 +552,11 @@ export default function JournalManager() {
 												retrospectiveLogistics: e.target.value,
 											}))
 										}
-										placeholder="Supply status, equipment condition, maintenance performed..."
 										style={{ minHeight: '80px' }}
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Conduct</label>
+									<label className="form-label">{t('journal.pilc.conduct')}</label>
 									<textarea
 										className="form-textarea"
 										value={formData.retrospectiveConduct || ''}
@@ -562,7 +566,6 @@ export default function JournalManager() {
 												retrospectiveConduct: e.target.value,
 											}))
 										}
-										placeholder="Discipline, behavior, compliance with regulations..."
 										style={{ minHeight: '80px' }}
 									/>
 								</div>
@@ -574,7 +577,7 @@ export default function JournalManager() {
 							style={{ marginBottom: '20px', background: 'var(--bg-secondary)' }}
 						>
 							<h3 style={{ margin: '0 0 16px 0', color: 'var(--olive-dark)' }}>
-								Future Perspective (PILC)
+								{t('journal.pilc.futurePerspective')}
 							</h3>
 							<div
 								style={{
@@ -584,7 +587,7 @@ export default function JournalManager() {
 								}}
 							>
 								<div className="form-group">
-									<label className="form-label">Personnel</label>
+									<label className="form-label">{t('journal.pilc.personnel')}</label>
 									<textarea
 										className="form-textarea"
 										value={formData.perspectivePersonnel || ''}
@@ -594,12 +597,13 @@ export default function JournalManager() {
 												perspectivePersonnel: e.target.value,
 											}))
 										}
-										placeholder="Planned training, assignments, personnel actions..."
 										style={{ minHeight: '80px' }}
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Instruction</label>
+									<label className="form-label">
+										{t('journal.pilc.instruction')}
+									</label>
 									<textarea
 										className="form-textarea"
 										value={formData.perspectiveInstruction || ''}
@@ -609,12 +613,11 @@ export default function JournalManager() {
 												perspectiveInstruction: e.target.value,
 											}))
 										}
-										placeholder="Upcoming training, procedure improvements, briefing plans..."
 										style={{ minHeight: '80px' }}
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Logistics</label>
+									<label className="form-label">{t('journal.pilc.logistics')}</label>
 									<textarea
 										className="form-textarea"
 										value={formData.perspectiveLogistics || ''}
@@ -624,12 +627,11 @@ export default function JournalManager() {
 												perspectiveLogistics: e.target.value,
 											}))
 										}
-										placeholder="Supply requirements, maintenance schedule, equipment needs..."
 										style={{ minHeight: '80px' }}
 									/>
 								</div>
 								<div className="form-group">
-									<label className="form-label">Conduct</label>
+									<label className="form-label">{t('journal.pilc.conduct')}</label>
 									<textarea
 										className="form-textarea"
 										value={formData.perspectiveConduct || ''}
@@ -639,7 +641,6 @@ export default function JournalManager() {
 												perspectiveConduct: e.target.value,
 											}))
 										}
-										placeholder="Standards reinforcement, disciplinary actions, improvements..."
 										style={{ minHeight: '80px' }}
 									/>
 								</div>
@@ -654,10 +655,11 @@ export default function JournalManager() {
 								className="btn btn-secondary"
 								onClick={resetForm}
 							>
-								Cancel
+								{t('common.cancel')}
 							</button>
 							<button type="submit" className="btn btn-primary">
-								{editingEntry ? 'Update' : 'Save'} Entry
+								{editingEntry ? t('common.update') : t('common.save')}{' '}
+								{t('journal.entry')}
 							</button>
 						</div>
 					</form>
@@ -666,7 +668,7 @@ export default function JournalManager() {
 
 			<div className="card">
 				<div className="card-header">
-					<h2 className="card-title">Journal Entries</h2>
+					<h2 className="card-title">{t('journal.entries')}</h2>
 				</div>
 				{filteredEntries.length === 0 ? (
 					<div
@@ -685,12 +687,12 @@ export default function JournalManager() {
 								margin: '0 auto 16px',
 							}}
 						/>
-						<p>No journal entries found for the selected date.</p>
+						<p>{t('journal.noEntriesFound')}</p>
 						<button
 							className="btn btn-primary mt-2"
 							onClick={() => setIsAddingEntry(true)}
 						>
-							Create First Entry
+							{t('journal.createFirstEntry')}
 						</button>
 					</div>
 				) : (
@@ -715,7 +717,9 @@ export default function JournalManager() {
 								>
 									<div>
 										<h3 style={{ margin: '0 0 4px 0', color: 'var(--olive-dark)' }}>
-											{format(new Date(entry.date), 'EEEE, dd MMMM yyyy')}
+											{format(new Date(entry.date), 'EEEE, dd MMMM yyyy', {
+												locale: getDateFnsLocale(),
+											})}
 										</h3>
 										<div
 											style={{
@@ -766,7 +770,7 @@ export default function JournalManager() {
 											borderRadius: '6px',
 										}}
 									>
-										<strong>Daily Notes:</strong>
+										<strong>{t('journal.dailyNotes')}:</strong>
 										<p
 											style={{
 												margin: '8px 0 0 0',
@@ -794,12 +798,12 @@ export default function JournalManager() {
 												fontSize: '14px',
 											}}
 										>
-											Retrospective (PILC)
+											{t('journal.pilc.retrospective')} (PILC)
 										</h4>
 										<div style={{ fontSize: '12px' }}>
 											{entry.retrospectivePersonnel && (
 												<div style={{ marginBottom: '8px' }}>
-													<strong>Personnel:</strong>
+													<strong>{t('journal.pilc.personnel')}:</strong>
 													<p
 														style={{
 															margin: '4px 0 0 0',
@@ -813,7 +817,7 @@ export default function JournalManager() {
 											)}
 											{entry.retrospectiveInstruction && (
 												<div style={{ marginBottom: '8px' }}>
-													<strong>Instruction:</strong>
+													<strong>{t('journal.pilc.instruction')}:</strong>
 													<p
 														style={{
 															margin: '4px 0 0 0',
@@ -827,7 +831,7 @@ export default function JournalManager() {
 											)}
 											{entry.retrospectiveLogistics && (
 												<div style={{ marginBottom: '8px' }}>
-													<strong>Logistics:</strong>
+													<strong>{t('journal.pilc.logistics')}:</strong>
 													<p
 														style={{
 															margin: '4px 0 0 0',
@@ -841,7 +845,7 @@ export default function JournalManager() {
 											)}
 											{entry.retrospectiveConduct && (
 												<div style={{ marginBottom: '8px' }}>
-													<strong>Conduct:</strong>
+													<strong>{t('journal.pilc.conduct')}:</strong>
 													<p
 														style={{
 															margin: '4px 0 0 0',
@@ -863,12 +867,12 @@ export default function JournalManager() {
 												fontSize: '14px',
 											}}
 										>
-											Perspective (PILC)
+											{t('journal.pilc.perspective')} (PILC)
 										</h4>
 										<div style={{ fontSize: '12px' }}>
 											{entry.perspectivePersonnel && (
 												<div style={{ marginBottom: '8px' }}>
-													<strong>Personnel:</strong>
+													<strong>{t('journal.pilc.personnel')}:</strong>
 													<p
 														style={{
 															margin: '4px 0 0 0',
@@ -882,7 +886,7 @@ export default function JournalManager() {
 											)}
 											{entry.perspectiveInstruction && (
 												<div style={{ marginBottom: '8px' }}>
-													<strong>Instruction:</strong>
+													<strong>{t('journal.pilc.instruction')}:</strong>
 													<p
 														style={{
 															margin: '4px 0 0 0',
@@ -896,7 +900,7 @@ export default function JournalManager() {
 											)}
 											{entry.perspectiveLogistics && (
 												<div style={{ marginBottom: '8px' }}>
-													<strong>Logistics:</strong>
+													<strong>{t('journal.pilc.logistics')}:</strong>
 													<p
 														style={{
 															margin: '4px 0 0 0',
@@ -910,7 +914,7 @@ export default function JournalManager() {
 											)}
 											{entry.perspectiveConduct && (
 												<div style={{ marginBottom: '8px' }}>
-													<strong>Conduct:</strong>
+													<strong>{t('journal.pilc.conduct')}:</strong>
 													<p
 														style={{
 															margin: '4px 0 0 0',
