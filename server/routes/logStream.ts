@@ -43,6 +43,9 @@ router.get('/stream', (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('X-Accel-Buffering', 'no'); // Disable nginx buffering
   
+  // Flush headers immediately
+  res.flushHeaders();
+  
   // Send initial connection message
   res.write(`data: ${JSON.stringify({ timestamp: new Date().toISOString(), message: '🔌 Connected to log stream', level: 'info' })}\n\n`);
   
@@ -54,18 +57,32 @@ router.get('/stream', (req, res) => {
   // Add client to set
   clients.add(res);
   
-  // Keep-alive: Send a comment every 15 seconds to prevent Heroku H12 timeout
+  // Keep-alive: Send a comment every 10 seconds to prevent Heroku H12 timeout (30s limit)
   const keepAliveInterval = setInterval(() => {
-    try {
-      res.write(': keepalive\n\n');
-    } catch {
+    if (!res.writableEnded) {
+      try {
+        res.write(': keepalive\n\n');
+        console.log('Sent SSE keepalive');
+      } catch (err) {
+        console.error('SSE keepalive failed:', err);
+        clearInterval(keepAliveInterval);
+        clients.delete(res);
+      }
+    } else {
       clearInterval(keepAliveInterval);
       clients.delete(res);
     }
-  }, 15000);
+  }, 10000);
   
   // Remove client on disconnect
   req.on('close', () => {
+    console.log('SSE client disconnected');
+    clearInterval(keepAliveInterval);
+    clients.delete(res);
+  });
+  
+  req.on('error', (err) => {
+    console.error('SSE connection error:', err);
     clearInterval(keepAliveInterval);
     clients.delete(res);
   });
