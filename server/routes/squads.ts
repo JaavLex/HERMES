@@ -1,10 +1,9 @@
 import { Router, Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { prisma } from '../utils/prisma.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // Types for API responses
 interface PersonnelInfo {

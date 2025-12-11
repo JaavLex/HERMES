@@ -1,10 +1,9 @@
 import express from 'express';
-import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger.js';
+import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // GET all convoy itineraries
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {

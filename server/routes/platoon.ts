@@ -1,10 +1,9 @@
 import express from 'express';
-import { PrismaClient } from '@prisma/client';
 import { authenticateToken, getPlatoonId, getUserId, type AuthRequest } from '../utils/auth.js';
 import { logActivity } from '../utils/activityLogger.js';
+import { prisma } from '../utils/prisma.js';
 
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // Helper function to generate a random 6-character invite code
 function generateInviteCode(): string {

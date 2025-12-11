@@ -1,9 +1,8 @@
 import express from 'express';
-import { PrismaClient } from '@prisma/client';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { prisma } from '../utils/prisma.js';
 
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // GET /api/activity-log - Get activity logs with optional filters
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {

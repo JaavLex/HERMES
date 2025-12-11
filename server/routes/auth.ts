@@ -1,6 +1,7 @@
 import express from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma.js';
 import {
+import { prisma } from '../utils/prisma.js';
 	generateInviteCode,
 	hashPassword,
 	verifyPassword,
@@ -10,7 +11,6 @@ import {
 } from '../utils/auth.js';
 
 const router = express.Router();
-const prisma = new PrismaClient();
 
 // Register: Create account (can create or join platoon)
 router.post('/register', async (req, res) => {

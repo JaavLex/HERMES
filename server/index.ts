@@ -5,7 +5,6 @@ import helmet from 'helmet';
 import compression from 'compression';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
-import { PrismaClient } from '@prisma/client';
 import { config } from 'dotenv';
 import fs from 'fs';
 import path from 'path';
@@ -33,12 +32,12 @@ import trailerBookingsRoutes from './routes/trailerBookings.js';
 import convoysRoutes from './routes/convoys.js';
 import chatRoutes from './routes/chat.js';
 import platoonRoutes from './routes/platoon.js';
+import { prisma } from './utils/prisma.js';
 
 // Load environment variables
 config();
 
 const app = express();
-const prisma = new PrismaClient();
 const PORT = process.env.PORT || 3001;
 const isProduction = process.env.NODE_ENV === 'production';
 
