@@ -353,12 +353,12 @@ router.post(
 
 			const member = await prisma.squadMember.create({
 				data: {
+					platoonId,
 					personnelId,
 					squadId,
 					isActingSquadLeader: isActingSquadLeader ?? false,
 				},
 			});
-
 			const personnel = await getPersonnelById(personnelId, platoonId);
 
 			res.json({
