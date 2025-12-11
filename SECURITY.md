@@ -56,6 +56,7 @@ JWT_SECRET="<paste_generated_secret_here>"
 ```
 
 **Never:**
+
 - Use default or weak secrets
 - Commit JWT_SECRET to version control
 - Share secrets between environments
@@ -127,6 +128,7 @@ ALLOWED_ORIGINS=https://your-domain.com,https://www.your-domain.com
 ```
 
 **Verify:**
+
 ```bash
 # Test CORS
 curl -H "Origin: https://malicious-site.com" \
@@ -268,10 +270,10 @@ snyk monitor
 ```yaml
 version: 2
 updates:
-  - package-ecosystem: "npm"
-    directory: "/"
+  - package-ecosystem: 'npm'
+    directory: '/'
     schedule:
-      interval: "weekly"
+      interval: 'weekly'
     open-pull-requests-limit: 10
 ```
 
@@ -345,7 +347,7 @@ Edit `monitoring/alerts.yml` for custom alerts:
   expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.05
   for: 5m
   annotations:
-    summary: "High error rate detected"
+    summary: 'High error rate detected'
 ```
 
 #### Sentry Error Tracking
@@ -509,11 +511,13 @@ Before going live, verify:
 ### In Case of Security Breach
 
 1. **Isolate**: Immediately block suspicious IPs
+
    ```bash
    sudo ufw deny from <suspicious-ip>
    ```
 
 2. **Investigate**: Check logs for intrusion
+
    ```bash
    grep -i <suspicious-ip> /var/log/nginx/hermes_access.log
    ```
@@ -534,5 +538,5 @@ Before going live, verify:
 
 ---
 
-*Last Updated: December 11, 2025*
-*Review Security Measures Quarterly*
+_Last Updated: December 11, 2025_
+_Review Security Measures Quarterly_

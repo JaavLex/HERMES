@@ -9,11 +9,12 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
+    "build:server": "tsc --project tsconfig.server.json",
     "build:check": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "server": "tsx watch server/index.ts",
-    "server:prod": "NODE_ENV=production tsx server/index.ts",
+    "server:prod": "NODE_ENV=production node dist-server/server/index.js",
     "start": "concurrently \"npm run server\" \"npm run dev\"",
     "start:prod": "NODE_ENV=production pm2 start ecosystem.config.cjs --env production",
     "db:generate": "npx prisma generate",
@@ -27,7 +28,7 @@
     "docker:logs": "docker-compose -f docker-compose.prod.yml logs -f",
     "backup": "bash scripts/backup.sh",
     "restore": "bash scripts/restore.sh",
-    "heroku-postbuild": "npm run build && npx prisma generate",
+    "heroku-postbuild": "npm run build && npm run build:server && npx prisma generate",
     "heroku:backup": "bash scripts/heroku-backup.sh"
   },
   "dependencies": {

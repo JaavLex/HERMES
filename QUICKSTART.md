@@ -3,6 +3,7 @@
 ## Development Setup (5 minutes)
 
 ### 1. Clone & Install
+
 ```bash
 git clone https://github.com/JaavLex/MILLog-Manager.git hermes
 cd hermes
@@ -10,6 +11,7 @@ npm install --legacy-peer-deps
 ```
 
 ### 2. Setup Database
+
 ```bash
 # Creates SQLite database for development
 npm run db:push
@@ -17,6 +19,7 @@ npm run db:seed
 ```
 
 ### 3. Start Development Server
+
 ```bash
 npm start
 ```
@@ -24,6 +27,7 @@ npm start
 Access at: http://localhost:5173
 
 **Demo Login:**
+
 - Email: `demo@hermes.mil`
 - Password: `demo1234`
 
@@ -52,6 +56,7 @@ npm run docker:logs
 ```
 
 **Services Available:**
+
 - API: http://localhost:3001
 - Grafana: http://localhost:3000
 - Prometheus: http://localhost:9090
@@ -143,6 +148,7 @@ curl http://localhost:3001/api/health  # Health check
 ## Troubleshooting
 
 ### Issue: Can't connect to database
+
 ```bash
 # Check PostgreSQL is running
 sudo systemctl status postgresql
@@ -152,6 +158,7 @@ psql -U hermes -d hermes_prod -h localhost
 ```
 
 ### Issue: Port already in use
+
 ```bash
 # Find process using port 3001
 lsof -i :3001
@@ -161,6 +168,7 @@ kill -9 <PID>
 ```
 
 ### Issue: Permission denied
+
 ```bash
 # Fix permissions
 chmod +x scripts/*.sh
