@@ -41,6 +41,7 @@ router.get('/stream', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('X-Accel-Buffering', 'no'); // Disable nginx buffering
   
   // Send initial connection message
   res.write(`data: ${JSON.stringify({ timestamp: new Date().toISOString(), message: '🔌 Connected to log stream', level: 'info' })}\n\n`);
@@ -53,8 +54,19 @@ router.get('/stream', (req, res) => {
   // Add client to set
   clients.add(res);
   
+  // Keep-alive: Send a comment every 15 seconds to prevent Heroku H12 timeout
+  const keepAliveInterval = setInterval(() => {
+    try {
+      res.write(': keepalive\n\n');
+    } catch {
+      clearInterval(keepAliveInterval);
+      clients.delete(res);
+    }
+  }, 15000);
+  
   // Remove client on disconnect
   req.on('close', () => {
+    clearInterval(keepAliveInterval);
     clients.delete(res);
   });
 });
