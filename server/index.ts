@@ -9,6 +9,10 @@ import { PrismaClient } from '@prisma/client';
 import { config } from 'dotenv';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Import routes
 import authRoutes from './routes/auth.js';
@@ -159,6 +163,10 @@ app.use('/api/convoys', convoysRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/platoon', platoonRoutes);
 
+// Serve static files from the dist directory
+const distPath = path.join(__dirname, '..', 'dist');
+app.use(express.static(distPath));
+
 // Health check
 app.get('/api/health', (req, res) => {
 	res.json({
@@ -168,6 +176,11 @@ app.get('/api/health', (req, res) => {
 		environment: process.env.NODE_ENV || 'development',
 		uptime: process.uptime(),
 	});
+});
+
+// SPA fallback - serve index.html for all non-API routes
+app.get('*', (req, res) => {
+	res.sendFile(path.join(distPath, 'index.html'));
 });
 
 // Metrics endpoint for Prometheus (optional)
