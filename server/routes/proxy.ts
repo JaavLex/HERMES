@@ -4,18 +4,23 @@ import { authenticateToken, type AuthRequest } from '../utils/auth.js';
 const router = express.Router();
 
 // Proxy for OSRM routing requests to avoid CORS issues
+// Using routing.openstreetmap.de as fallback since router.project-osrm.org is often down
 router.get('/osrm/*', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const path = req.params[0]; // Everything after /osrm/
 		const queryString = req.url.split('?')[1];
-		const osrmUrl = `https://router.project-osrm.org/${path}${queryString ? '?' + queryString : ''}`;
+		
+		// Use OpenStreetMap Germany's OSRM instance (more reliable)
+		const osrmUrl = `https://routing.openstreetmap.de/routed-car/${path}${queryString ? '?' + queryString : ''}`;
 
 		const response = await fetch(osrmUrl);
 		
 		if (!response.ok) {
+			console.error(`OSRM request failed: ${response.status} ${response.statusText}`);
 			return res.status(response.status).json({ 
 				error: 'OSRM request failed',
-				status: response.status 
+				status: response.status,
+				url: osrmUrl 
 			});
 		}
 

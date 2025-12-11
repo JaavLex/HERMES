@@ -57,6 +57,7 @@ app.use(
 				'https://api.open-meteo.com',
 				'https://*.tile.openstreetmap.org',
 				'https://router.project-osrm.org',
+				'https://routing.openstreetmap.de',
 				'https://overpass-api.de',
 			],
 			fontSrc: ["'self'", 'data:'],
