@@ -1,14 +1,17 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 // GET /api/points - Get all map points
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const points = await prisma.mapPoint.findMany({
+			where: { platoonId },
 			orderBy: { createdAt: 'desc' },
 		});
 		res.json(points);
@@ -19,11 +22,13 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/points - Create a new map point
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { name, type, lat, lng, metadata } = req.body;
 		const point = await prisma.mapPoint.create({
 			data: {
+				platoonId,
 				name,
 				type,
 				lat: parseFloat(lat),
@@ -33,6 +38,8 @@ router.post('/', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'MAP',
 			action: 'CREATE',
 			entityType: 'MapPoint',
@@ -52,13 +59,14 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/points/:id - Update a map point
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const { name, type, lat, lng, metadata } = req.body;
 
 		const point = await prisma.mapPoint.update({
-			where: { id },
+			where: { platoonId, id },
 			data: {
 				name,
 				type,
@@ -69,6 +77,8 @@ router.put('/:id', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'MAP',
 			action: 'UPDATE',
 			entityType: 'MapPoint',
@@ -85,18 +95,21 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/points/:id - Delete a map point
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const point = await prisma.mapPoint.findUnique({ where: { id } });
+		const point = await prisma.mapPoint.findUnique({ where: { platoonId, id } });
 
 		await prisma.mapPoint.delete({
-			where: { id },
+			where: { platoonId, id },
 		});
 
 		if (point) {
 			await logActivity({
+				userId: req.user?.userId,
+				platoonId,
 				module: 'MAP',
 				action: 'DELETE',
 				entityType: 'MapPoint',

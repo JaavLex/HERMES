@@ -27,6 +27,8 @@ type LogAction =
 	| 'CANCEL_BOOKING';
 
 interface LogParams {
+	platoonId: string;
+	userId?: string;
 	module: LogModule;
 	action: LogAction;
 	entityType?: string;
@@ -40,6 +42,8 @@ export async function logActivity(params: LogParams): Promise<void> {
 	try {
 		await prisma.activityLog.create({
 			data: {
+				platoonId: params.platoonId,
+				userId: params.userId,
 				module: params.module,
 				action: params.action,
 				entityType: params.entityType,
@@ -54,5 +58,4 @@ export async function logActivity(params: LogParams): Promise<void> {
 		// Don't throw - logging failures shouldn't break the main operation
 	}
 }
-
 export default logActivity;

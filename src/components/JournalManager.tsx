@@ -759,8 +759,10 @@ export default function JournalManager() {
 								<div
 									style={{
 										display: 'flex',
+										flexWrap: 'wrap',
 										justifyContent: 'space-between',
-										alignItems: 'center',
+										alignItems: 'flex-start',
+										gap: '12px',
 										marginBottom: '16px',
 									}}
 								>
@@ -788,7 +790,7 @@ export default function JournalManager() {
 											)}
 										</div>
 									</div>
-									<div style={{ display: 'flex', gap: '8px' }}>
+									<div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
 										<button
 											className="btn btn-small btn-secondary"
 											onClick={() => printEntry(entry)}

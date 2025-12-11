@@ -1,6 +1,7 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -8,6 +9,7 @@ const prisma = new PrismaClient();
 // Helper function to check for booking conflicts
 async function checkBookingConflicts(
 	vehicleId: string,
+	platoonId: string,
 	startDate: Date,
 	endDate: Date,
 	startTime: string,
@@ -17,6 +19,7 @@ async function checkBookingConflicts(
 	// Find all ACTIVE bookings for this vehicle that overlap with the date range
 	const existingBookings = await prisma.vehicleBooking.findMany({
 		where: {
+			platoonId,
 			vehicleId,
 			status: 'ACTIVE',
 			id: excludeBookingId ? { not: excludeBookingId } : undefined,
@@ -65,8 +68,9 @@ function timeToMinutes(time: string): number {
 }
 
 // POST /api/bookings/release-expired - Release vehicles from expired bookings
-router.post('/release-expired', async (req, res) => {
+router.post('/release-expired', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const now = new Date();
 		const today = now.toISOString().split('T')[0];
 		const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
@@ -76,6 +80,7 @@ router.post('/release-expired', async (req, res) => {
 		// Find all ACTIVE bookings that have ended
 		const expiredBookings = await prisma.vehicleBooking.findMany({
 			where: {
+				platoonId,
 				status: 'ACTIVE',
 				OR: [
 					// End date is before today
@@ -124,6 +129,8 @@ router.post('/release-expired', async (req, res) => {
 				}
 
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'RELEASE',
 					entityType: 'Vehicle',
@@ -165,8 +172,9 @@ router.post('/release-expired', async (req, res) => {
 });
 
 // GET /api/bookings - Get all bookings (with optional filters)
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { vehicleId, startDate, endDate, upcoming, status, eventId } = req.query;
 		console.log('Fetching bookings with filters:', {
 			vehicleId,
@@ -177,12 +185,11 @@ router.get('/', async (req, res) => {
 			eventId,
 		});
 
-		const where: Record<string, unknown> = {};
+		const where: Record<string, unknown> = { platoonId };
 
 		if (vehicleId) {
 			where.vehicleId = vehicleId as string;
 		}
-
 		if (status) {
 			where.status = status as string;
 		}
@@ -232,66 +239,78 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/bookings/vehicle/:vehicleId - Get bookings for a specific vehicle
-router.get('/vehicle/:vehicleId', async (req, res) => {
-	try {
-		const { vehicleId } = req.params;
-		const { upcoming } = req.query;
+router.get(
+	'/vehicle/:vehicleId',
+	authenticateToken,
+	async (req: AuthRequest, res) => {
+		try {
+			const platoonId = getPlatoonId(req);
+			const { vehicleId } = req.params;
+			const { upcoming } = req.query;
 
-		const where: Record<string, unknown> = { vehicleId };
+			const where: Record<string, unknown> = { vehicleId, platoonId };
 
-		if (upcoming === 'true') {
-			const today = new Date();
-			today.setHours(0, 0, 0, 0);
-			where.endDate = { gte: today };
+			if (upcoming === 'true') {
+				const today = new Date();
+				today.setHours(0, 0, 0, 0);
+				where.endDate = { gte: today };
+			}
+
+			const bookings = await prisma.vehicleBooking.findMany({
+				where,
+				include: {
+					vehicle: true,
+				},
+				orderBy: [{ startDate: 'asc' }, { startTime: 'asc' }],
+			});
+
+			res.json(bookings);
+		} catch (error) {
+			console.error('Error fetching vehicle bookings:', error);
+			res.status(500).json({ error: 'Failed to fetch vehicle bookings' });
 		}
-
-		const bookings = await prisma.vehicleBooking.findMany({
-			where,
-			include: {
-				vehicle: true,
-			},
-			orderBy: [{ startDate: 'asc' }, { startTime: 'asc' }],
-		});
-
-		res.json(bookings);
-	} catch (error) {
-		console.error('Error fetching vehicle bookings:', error);
-		res.status(500).json({ error: 'Failed to fetch vehicle bookings' });
 	}
-});
+);
 
-// POST /api/bookings/check-availability - Check if a vehicle is available for a timeframe
-router.post('/check-availability', async (req, res) => {
-	try {
-		const { vehicleId, startDate, endDate, startTime, endTime, excludeBookingId } =
-			req.body;
+// POST /api/bookings/check-availability - Check if a vehicle is available
+router.post(
+	'/check-availability',
+	authenticateToken,
+	async (req: AuthRequest, res) => {
+		try {
+			const platoonId = getPlatoonId(req);
+			const { vehicleId, startDate, endDate, startTime, endTime, excludeBookingId } =
+				req.body;
 
-		if (!vehicleId || !startDate || !endDate || !startTime || !endTime) {
-			return res.status(400).json({ error: 'Missing required fields' });
+			if (!vehicleId || !startDate || !endDate || !startTime || !endTime) {
+				return res.status(400).json({ error: 'Missing required fields' });
+			}
+
+			const result = await checkBookingConflicts(
+				vehicleId,
+				platoonId,
+				new Date(startDate),
+				new Date(endDate),
+				startTime,
+				endTime,
+				excludeBookingId
+			);
+
+			res.json({
+				available: !result.hasConflict,
+				conflicts: result.conflicts,
+			});
+		} catch (error) {
+			console.error('Error checking availability:', error);
+			res.status(500).json({ error: 'Failed to check availability' });
 		}
-
-		const result = await checkBookingConflicts(
-			vehicleId,
-			new Date(startDate),
-			new Date(endDate),
-			startTime,
-			endTime,
-			excludeBookingId
-		);
-
-		res.json({
-			available: !result.hasConflict,
-			conflicts: result.conflicts,
-		});
-	} catch (error) {
-		console.error('Error checking availability:', error);
-		res.status(500).json({ error: 'Failed to check availability' });
 	}
-});
+);
 
 // POST /api/bookings - Create a new booking (external only)
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			vehicleId,
 			customName,
@@ -320,6 +339,7 @@ router.post('/', async (req, res) => {
 		// Check for conflicts first
 		const conflictCheck = await checkBookingConflicts(
 			vehicleId,
+			platoonId,
 			new Date(startDate),
 			new Date(endDate),
 			startTime,
@@ -335,6 +355,7 @@ router.post('/', async (req, res) => {
 
 		const booking = await prisma.vehicleBooking.create({
 			data: {
+				platoonId,
 				vehicleId,
 				customName,
 				customUnit: customUnit || null,
@@ -374,6 +395,8 @@ router.post('/', async (req, res) => {
 
 				// Log the assignment
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Vehicle',
@@ -401,6 +424,8 @@ router.post('/', async (req, res) => {
 
 				// Log the assignment
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Vehicle',
@@ -420,6 +445,8 @@ router.post('/', async (req, res) => {
 		}
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'TRANSPORT',
 			action: 'BOOK',
 			entityType: 'Vehicle',
@@ -446,9 +473,10 @@ router.post('/', async (req, res) => {
 	}
 });
 
-// PUT /api/bookings/:id - Update a booking
-router.put('/:id', async (req, res) => {
+// PUT /api/bookings/:id - Update booking
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const {
 			customName,
@@ -467,14 +495,17 @@ router.put('/:id', async (req, res) => {
 		} = req.body;
 
 		// Get existing booking
-		const existing = await prisma.vehicleBooking.findUnique({ where: { id } });
+		const existing = await prisma.vehicleBooking.findUnique({
+			where: { id, platoonId },
+		});
 		if (!existing) {
 			return res.status(404).json({ error: 'Booking not found' });
 		}
 
 		// Check for conflicts (excluding this booking)
 		const conflictCheck = await checkBookingConflicts(
-			existing.vehicleId,
+			vehicleId,
+			platoonId,
 			new Date(startDate),
 			new Date(endDate),
 			startTime,
@@ -490,7 +521,7 @@ router.put('/:id', async (req, res) => {
 		}
 
 		const booking = await prisma.vehicleBooking.update({
-			where: { id },
+			where: { id, platoonId },
 			data: {
 				customName: customName || undefined,
 				customUnit: customUnit !== undefined ? customUnit || null : undefined,
@@ -535,6 +566,8 @@ router.put('/:id', async (req, res) => {
 
 				// Log the assignment
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Vehicle',
@@ -561,6 +594,8 @@ router.put('/:id', async (req, res) => {
 
 				// Log the assignment
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Vehicle',
@@ -580,6 +615,8 @@ router.put('/:id', async (req, res) => {
 		}
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'TRANSPORT',
 			action: 'UPDATE',
 			entityType: 'VehicleBooking',
@@ -596,12 +633,13 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/bookings/:id - Delete a booking
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
 		const booking = await prisma.vehicleBooking.findUnique({
-			where: { id },
+			where: { id, platoonId },
 			include: { vehicle: true },
 		});
 
@@ -635,6 +673,8 @@ router.delete('/:id', async (req, res) => {
 
 				// Log the release
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'RELEASE',
 					entityType: 'Vehicle',
@@ -653,6 +693,8 @@ router.delete('/:id', async (req, res) => {
 		await prisma.vehicleBooking.delete({ where: { id } });
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'TRANSPORT',
 			action: 'CANCEL_BOOKING',
 			entityType: 'VehicleBooking',
@@ -668,82 +710,89 @@ router.delete('/:id', async (req, res) => {
 	}
 });
 
-// DELETE /api/bookings/event/:eventId - Delete bookings by event ID
-router.delete('/event/:eventId', async (req, res) => {
-	try {
-		const { eventId } = req.params;
-		console.log(
-			'[DELETE /api/bookings/event/:eventId] Received request for eventId:',
-			eventId
-		);
+// DELETE /api/bookings/event/:eventId - Delete all bookings for event
+router.delete(
+	'/event/:eventId',
+	authenticateToken,
+	async (req: AuthRequest, res) => {
+		try {
+			const platoonId = getPlatoonId(req);
+			const { eventId } = req.params;
+			console.log(
+				'[DELETE /api/bookings/event/:eventId] Received request for eventId:',
+				eventId
+			);
 
-		const bookings = await prisma.vehicleBooking.findMany({
-			where: { eventId },
-			include: { vehicle: true },
-		});
-
-		// Release vehicles from active bookings
-		for (const booking of bookings) {
-			if (
-				booking.status === 'ACTIVE' &&
-				(booking.assignedDriverId || booking.customDriverName)
-			) {
-				// Get driver name before releasing
-				let previousAssignee = booking.customDriverName || 'Unknown';
-				if (booking.assignedDriverId) {
-					const driver = await prisma.personnel.findUnique({
-						where: { id: booking.assignedDriverId },
-					});
-					if (driver) {
-						previousAssignee = `${driver.firstName} ${driver.lastName}`;
+			const bookings = await prisma.vehicleBooking.findMany({
+				where: { eventId, platoonId },
+				include: { vehicle: true },
+			}); // Release vehicles from active bookings
+			for (const booking of bookings) {
+				if (
+					booking.status === 'ACTIVE' &&
+					(booking.assignedDriverId || booking.customDriverName)
+				) {
+					// Get driver name before releasing
+					let previousAssignee = booking.customDriverName || 'Unknown';
+					if (booking.assignedDriverId) {
+						const driver = await prisma.personnel.findUnique({
+							where: { id: booking.assignedDriverId },
+						});
+						if (driver) {
+							previousAssignee = `${driver.firstName} ${driver.lastName}`;
+						}
 					}
+
+					await prisma.vehicle.update({
+						where: { id: booking.vehicleId },
+						data: {
+							assignedToId: null,
+							customDriverName: null,
+							customDriverRank: null,
+							customDriverCompany: null,
+						},
+					});
+
+					// Log the release
+					await logActivity({
+						userId: req.user?.userId,
+						platoonId,
+						module: 'TRANSPORT',
+						action: 'RELEASE',
+						entityType: 'Vehicle',
+						entityId: booking.vehicleId,
+						entityName: booking.vehicle.name,
+						description: `Vehicle "${booking.vehicle.name}" released (event booking cancelled) from ${previousAssignee}`,
+						details: {
+							previousAssignee,
+							bookingId: booking.id,
+							source: 'event_booking_cancelled',
+						},
+					});
 				}
+			}
 
-				await prisma.vehicle.update({
-					where: { id: booking.vehicleId },
-					data: {
-						assignedToId: null,
-						customDriverName: null,
-						customDriverRank: null,
-						customDriverCompany: null,
-					},
-				});
+			await prisma.vehicleBooking.deleteMany({ where: { eventId, platoonId } });
 
-				// Log the release
+			for (const booking of bookings) {
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
-					action: 'RELEASE',
-					entityType: 'Vehicle',
-					entityId: booking.vehicleId,
+					action: 'CANCEL_BOOKING',
+					entityType: 'VehicleBooking',
+					entityId: booking.id,
 					entityName: booking.vehicle.name,
-					description: `Vehicle "${booking.vehicle.name}" released (event booking cancelled) from ${previousAssignee}`,
-					details: {
-						previousAssignee,
-						bookingId: booking.id,
-						source: 'event_booking_cancelled',
-					},
+					description: `Cancelled event booking for "${booking.vehicle.name}"`,
 				});
 			}
+
+			res.status(204).send();
+		} catch (error) {
+			console.error('Error deleting event bookings:', error);
+			res.status(500).json({ error: 'Failed to delete event bookings' });
 		}
-
-		await prisma.vehicleBooking.deleteMany({ where: { eventId } });
-
-		for (const booking of bookings) {
-			await logActivity({
-				module: 'TRANSPORT',
-				action: 'CANCEL_BOOKING',
-				entityType: 'VehicleBooking',
-				entityId: booking.id,
-				entityName: booking.vehicle.name,
-				description: `Cancelled event booking for "${booking.vehicle.name}"`,
-			});
-		}
-
-		res.status(204).send();
-	} catch (error) {
-		console.error('Error deleting event bookings:', error);
-		res.status(500).json({ error: 'Failed to delete event bookings' });
 	}
-});
+);
 
 export default router;

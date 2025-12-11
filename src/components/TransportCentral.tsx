@@ -2299,119 +2299,185 @@ export default function TransportCentral() {
 			</div>
 
 			{/* Stats Cards */}
-			<div
-				style={{
-					display: 'grid',
-					gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(7, 1fr)',
-					gap: isMobile ? '8px' : '12px',
-					marginBottom: '20px',
-				}}
-			>
-				{/* 1. Vehicles Available - Most Important */}
+			{isMobile ? (
 				<div
-					className="stat-card compact"
 					style={{
-						borderColor: availableVehicles > 0 ? 'var(--success)' : 'var(--warning)',
+						padding: '10px 12px',
+						background: 'var(--bg-secondary)',
+						borderRadius: '6px',
+						marginBottom: '16px',
+						fontSize: '12px',
+						display: 'flex',
+						flexWrap: 'wrap',
+						gap: '10px',
+						lineHeight: '1.4',
 					}}
 				>
-					<CheckCircle
-						size={20}
-						color={availableVehicles > 0 ? 'var(--success)' : 'var(--warning)'}
-					/>
-					<div
-						className="stat-value"
-						style={{
-							color: availableVehicles > 0 ? 'var(--success)' : 'var(--warning)',
-						}}
-					>
-						{availableVehicles}
-					</div>
-					<div className="stat-label">{t('transport.vehiclesAvailableLabel')}</div>
+					<span>
+						<strong
+							style={{
+								color: availableVehicles > 0 ? 'var(--success)' : 'var(--warning)',
+							}}
+						>
+							{availableVehicles}
+						</strong>{' '}
+						{t('transport.mobile.vehiclesAvailable')}
+					</span>
+					<span style={{ color: 'var(--text-muted)' }}>|</span>
+					<span>
+						<strong
+							style={{
+								color: availableTrailers > 0 ? 'var(--success)' : 'var(--warning)',
+							}}
+						>
+							{availableTrailers}
+						</strong>{' '}
+						{t('transport.mobile.trailersAvailable')}
+					</span>
+					<span style={{ color: 'var(--text-muted)' }}>|</span>
+					<span>
+						<strong>
+							{functionalVehicles}/{vehicles.length}
+						</strong>{' '}
+						{t('transport.mobile.vehiclesOp')}
+					</span>
+					<span style={{ color: 'var(--text-muted)' }}>|</span>
+					<span>
+						<strong>
+							{functionalTrailers}/{trailers.length}
+						</strong>{' '}
+						{t('transport.mobile.trailersOp')}
+					</span>
+					<span style={{ color: 'var(--text-muted)' }}>|</span>
+					<span>
+						<strong>{usedVehicles + usedTrailers}</strong>{' '}
+						{t('transport.mobile.inUse')}
+					</span>
+					<span style={{ color: 'var(--text-muted)' }}>|</span>
+					<span>
+						<strong>
+							{Math.round((totalCurrentFuel / totalFuelCapacity) * 100) || 0}%
+						</strong>{' '}
+						{t('transport.mobile.fleetFuel')}
+					</span>
 				</div>
-				{/* 2. Trailers Available */}
+			) : (
 				<div
-					className="stat-card compact"
 					style={{
-						borderColor: availableTrailers > 0 ? 'var(--success)' : 'var(--warning)',
+						display: 'grid',
+						gridTemplateColumns: 'repeat(7, 1fr)',
+						gap: '12px',
+						marginBottom: '20px',
 					}}
 				>
-					<CheckCircle
-						size={20}
-						color={availableTrailers > 0 ? 'var(--success)' : 'var(--warning)'}
-					/>
+					{/* 1. Vehicles Available - Most Important */}
 					<div
-						className="stat-value"
+						className="stat-card compact"
 						style={{
-							color: availableTrailers > 0 ? 'var(--success)' : 'var(--warning)',
+							borderColor:
+								availableVehicles > 0 ? 'var(--success)' : 'var(--warning)',
 						}}
 					>
-						{availableTrailers}
+						<CheckCircle
+							size={20}
+							color={availableVehicles > 0 ? 'var(--success)' : 'var(--warning)'}
+						/>
+						<div
+							className="stat-value"
+							style={{
+								color: availableVehicles > 0 ? 'var(--success)' : 'var(--warning)',
+							}}
+						>
+							{availableVehicles}
+						</div>
+						<div className="stat-label">{t('transport.vehiclesAvailableLabel')}</div>
 					</div>
-					<div className="stat-label">{t('transport.trailersAvailableLabel')}</div>
-				</div>
-				{/* 3. Log Platoon Available */}
-				<div
-					className="stat-card compact"
-					style={{
-						borderColor: 'var(--olive-dark)',
-						background: 'rgba(85, 107, 47, 0.1)',
-					}}
-				>
-					<Shield size={20} color="var(--olive-dark)" />
+					{/* 2. Trailers Available */}
 					<div
-						className="stat-value"
+						className="stat-card compact"
 						style={{
-							color: 'var(--olive-dark)',
+							borderColor:
+								availableTrailers > 0 ? 'var(--success)' : 'var(--warning)',
 						}}
 					>
-						{logPlatoonAvailable}/{logPlatoonTotal}
+						<CheckCircle
+							size={20}
+							color={availableTrailers > 0 ? 'var(--success)' : 'var(--warning)'}
+						/>
+						<div
+							className="stat-value"
+							style={{
+								color: availableTrailers > 0 ? 'var(--success)' : 'var(--warning)',
+							}}
+						>
+							{availableTrailers}
+						</div>
+						<div className="stat-label">{t('transport.trailersAvailableLabel')}</div>
 					</div>
-					<div className="stat-label">
-						{t('transport.logPlt')} {t('common.available')}
+					{/* 3. Log Platoon Available */}
+					<div
+						className="stat-card compact"
+						style={{
+							borderColor: 'var(--olive-dark)',
+							background: 'rgba(85, 107, 47, 0.1)',
+						}}
+					>
+						<Shield size={20} color="var(--olive-dark)" />
+						<div
+							className="stat-value"
+							style={{
+								color: 'var(--olive-dark)',
+							}}
+						>
+							{logPlatoonAvailable}/{logPlatoonTotal}
+						</div>
+						<div className="stat-label">
+							{t('transport.logPlt')} {t('common.available')}
+						</div>
+					</div>
+					{/* 4. Vehicles Operational */}
+					<div className="stat-card compact">
+						<Truck size={20} color="var(--olive-dark)" />
+						<div className="stat-value">
+							{functionalVehicles}/{vehicles.length}
+						</div>
+						<div className="stat-label">{t('transport.vehiclesOperational')}</div>
+					</div>
+					{/* 4. Trailers Operational */}
+					<div className="stat-card compact">
+						<Caravan size={20} color="var(--olive-dark)" />
+						<div className="stat-value">
+							{functionalTrailers}/{trailers.length}
+						</div>
+						<div className="stat-label">{t('transport.trailersOperational')}</div>
+					</div>
+					{/* 5. In Use */}
+					<div className="stat-card compact">
+						<User size={20} color="var(--olive-dark)" />
+						<div className="stat-value">{usedVehicles + usedTrailers}</div>
+						<div className="stat-label">{t('transport.inUse')}</div>
+					</div>
+					{/* 6. Fleet Fuel */}
+					<div className="stat-card compact">
+						<Fuel size={20} color="var(--olive-dark)" />
+						<div className="stat-value">
+							{totalFuelCapacity > 0
+								? Math.round((totalCurrentFuel / totalFuelCapacity) * 100)
+								: 0}
+							%
+						</div>
+						<div className="stat-label">{t('transport.fleetFuel')}</div>
 					</div>
 				</div>
-				{/* 4. Vehicles Operational */}
-				<div className="stat-card compact">
-					<Truck size={20} color="var(--olive-dark)" />
-					<div className="stat-value">
-						{functionalVehicles}/{vehicles.length}
-					</div>
-					<div className="stat-label">{t('transport.vehiclesOperational')}</div>
-				</div>
-				{/* 4. Trailers Operational */}
-				<div className="stat-card compact">
-					<Caravan size={20} color="var(--olive-dark)" />
-					<div className="stat-value">
-						{functionalTrailers}/{trailers.length}
-					</div>
-					<div className="stat-label">{t('transport.trailersOperational')}</div>
-				</div>
-				{/* 5. In Use */}
-				<div className="stat-card compact">
-					<User size={20} color="var(--olive-dark)" />
-					<div className="stat-value">{usedVehicles + usedTrailers}</div>
-					<div className="stat-label">{t('transport.inUse')}</div>
-				</div>
-				{/* 6. Fleet Fuel */}
-				<div className="stat-card compact">
-					<Fuel size={20} color="var(--olive-dark)" />
-					<div className="stat-value">
-						{totalFuelCapacity > 0
-							? Math.round((totalCurrentFuel / totalFuelCapacity) * 100)
-							: 0}
-						%
-					</div>
-					<div className="stat-label">{t('transport.fleetFuel')}</div>
-				</div>
-			</div>
+			)}
 
 			{/* Tabs */}
 			<div className="card" style={{ marginBottom: '20px' }}>
 				<div
 					style={{
-						display: 'flex',
-						flexWrap: isMobile ? 'wrap' : 'nowrap',
-						gap: isMobile ? '4px' : '0',
+						display: 'grid',
+						gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(5, 1fr)',
+						gap: isMobile ? '8px' : '0',
 						borderBottom: isMobile ? 'none' : '2px solid var(--border-color)',
 						padding: isMobile ? '8px' : '0',
 					}}
@@ -2431,16 +2497,17 @@ export default function TransportCentral() {
 									? '2px solid var(--olive-dark)'
 									: 'none',
 							marginBottom: isMobile ? '0' : '-2px',
-							flex: isMobile ? '1 1 auto' : 'none',
-							fontSize: isMobile ? '12px' : '14px',
-							padding: isMobile ? '8px 12px' : undefined,
+							fontSize: isMobile ? '11px' : '14px',
+							padding: isMobile ? '10px 8px' : undefined,
+							display: 'flex',
+							flexDirection: isMobile ? 'column' : 'row',
+							alignItems: 'center',
+							justifyContent: 'center',
+							gap: isMobile ? '4px' : '8px',
 						}}
 					>
-						<Eye
-							size={isMobile ? 14 : 16}
-							style={{ marginRight: isMobile ? '4px' : '8px' }}
-						/>
-						{isMobile ? '' : t('transport.overview')}
+						<Eye size={isMobile ? 18 : 16} />
+						{isMobile ? t('transport.mobile.overview') : t('transport.overview')}
 					</button>
 					<button
 						className={`btn ${
@@ -2457,18 +2524,33 @@ export default function TransportCentral() {
 									? '2px solid var(--olive-dark)'
 									: 'none',
 							marginBottom: isMobile ? '0' : '-2px',
-							flex: isMobile ? '1 1 auto' : 'none',
-							fontSize: isMobile ? '12px' : '14px',
-							padding: isMobile ? '8px 12px' : undefined,
+							fontSize: isMobile ? '11px' : '14px',
+							padding: isMobile ? '10px 8px' : undefined,
+							display: 'flex',
+							flexDirection: isMobile ? 'column' : 'row',
+							alignItems: 'center',
+							justifyContent: 'center',
+							gap: isMobile ? '4px' : '8px',
 						}}
 					>
-						<Truck
-							size={isMobile ? 14 : 16}
-							style={{ marginRight: isMobile ? '4px' : '8px' }}
-						/>
-						{isMobile
-							? vehicles.length
-							: `${t('nav.vehicles')} (${vehicles.length})`}
+						<Truck size={isMobile ? 18 : 16} />
+						<div
+							style={{
+								display: 'flex',
+								flexDirection: 'column',
+								alignItems: 'center',
+								gap: '2px',
+							}}
+						>
+							{isMobile ? (
+								<>
+									<span>{t('transport.mobile.vehicles')}</span>
+									<span style={{ fontWeight: 'bold' }}>{vehicles.length}</span>
+								</>
+							) : (
+								`${t('nav.vehicles')} (${vehicles.length})`
+							)}
+						</div>
 					</button>
 					<button
 						className={`btn ${
@@ -2485,18 +2567,33 @@ export default function TransportCentral() {
 									? '2px solid var(--olive-dark)'
 									: 'none',
 							marginBottom: isMobile ? '0' : '-2px',
-							flex: isMobile ? '1 1 auto' : 'none',
-							fontSize: isMobile ? '12px' : '14px',
-							padding: isMobile ? '8px 12px' : undefined,
+							fontSize: isMobile ? '11px' : '14px',
+							padding: isMobile ? '10px 8px' : undefined,
+							display: 'flex',
+							flexDirection: isMobile ? 'column' : 'row',
+							alignItems: 'center',
+							justifyContent: 'center',
+							gap: isMobile ? '4px' : '8px',
 						}}
 					>
-						<Caravan
-							size={isMobile ? 14 : 16}
-							style={{ marginRight: isMobile ? '4px' : '8px' }}
-						/>
-						{isMobile
-							? trailers.length
-							: `${t('nav.trailers')} (${trailers.length})`}
+						<Caravan size={isMobile ? 18 : 16} />
+						<div
+							style={{
+								display: 'flex',
+								flexDirection: 'column',
+								alignItems: 'center',
+								gap: '2px',
+							}}
+						>
+							{isMobile ? (
+								<>
+									<span>{t('transport.mobile.trailers')}</span>
+									<span style={{ fontWeight: 'bold' }}>{trailers.length}</span>
+								</>
+							) : (
+								`${t('nav.trailers')} (${trailers.length})`
+							)}
+						</div>
 					</button>
 					<button
 						className={`btn ${
@@ -2513,18 +2610,33 @@ export default function TransportCentral() {
 									? '2px solid var(--olive-dark)'
 									: 'none',
 							marginBottom: isMobile ? '0' : '-2px',
-							flex: isMobile ? '1 1 auto' : 'none',
-							fontSize: isMobile ? '12px' : '14px',
-							padding: isMobile ? '8px 12px' : undefined,
+							fontSize: isMobile ? '11px' : '14px',
+							padding: isMobile ? '10px 8px' : undefined,
+							display: 'flex',
+							flexDirection: isMobile ? 'column' : 'row',
+							alignItems: 'center',
+							justifyContent: 'center',
+							gap: isMobile ? '4px' : '8px',
 						}}
 					>
-						<CalendarCheck
-							size={isMobile ? 14 : 16}
-							style={{ marginRight: isMobile ? '4px' : '8px' }}
-						/>
-						{isMobile
-							? allBookings.length
-							: `${t('transport.bookings')} (${allBookings.length})`}
+						<CalendarCheck size={isMobile ? 18 : 16} />
+						<div
+							style={{
+								display: 'flex',
+								flexDirection: 'column',
+								alignItems: 'center',
+								gap: '2px',
+							}}
+						>
+							{isMobile ? (
+								<>
+									<span>{t('transport.mobile.bookings')}</span>
+									<span style={{ fontWeight: 'bold' }}>{allBookings.length}</span>
+								</>
+							) : (
+								`${t('transport.bookings')} (${allBookings.length})`
+							)}
+						</div>
 					</button>
 					<button
 						className={`btn ${
@@ -2541,16 +2653,18 @@ export default function TransportCentral() {
 									? '2px solid var(--olive-dark)'
 									: 'none',
 							marginBottom: isMobile ? '0' : '-2px',
-							flex: isMobile ? '1 1 auto' : 'none',
-							fontSize: isMobile ? '12px' : '14px',
-							padding: isMobile ? '8px 12px' : undefined,
+							fontSize: isMobile ? '11px' : '14px',
+							padding: isMobile ? '10px 8px' : undefined,
+							display: 'flex',
+							flexDirection: isMobile ? 'column' : 'row',
+							alignItems: 'center',
+							justifyContent: 'center',
+							gap: isMobile ? '4px' : '8px',
+							gridColumn: isMobile ? '1 / -1' : 'auto',
 						}}
 					>
-						<History
-							size={isMobile ? 14 : 16}
-							style={{ marginRight: isMobile ? '4px' : '8px' }}
-						/>
-						{isMobile ? '' : t('common.activity')}
+						<History size={isMobile ? 18 : 16} />
+						{isMobile ? t('transport.mobile.activity') : t('common.activity')}
 					</button>
 				</div>
 			</div>
@@ -3512,8 +3626,8 @@ export default function TransportCentral() {
 									fontSize: '14px',
 								}}
 							>
-								No vehicles or trailers available. All are either in use or
-								non-functional.
+								No vehicles or trailers available. All are either{' '}
+								{t('transport.mobile.inUse')} or non-functional.
 							</div>
 						)}
 					</div>

@@ -1,24 +1,28 @@
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { PrismaClient } from '@prisma/client';
 import { config } from 'dotenv';
 
 // Import routes
-import mapRoutes from './routes/map';
-import personnelRoutes from './routes/personnel';
-import vehiclesRoutes from './routes/vehicles';
-import trailersRoutes from './routes/trailers';
-import suppliesRoutes from './routes/supplies';
-import journalRoutes from './routes/journal';
-import routeGeneratorRoutes from './routes/routeGenerator';
-import logStreamRoutes from './routes/logStream';
-import ordersRoutes from './routes/orders';
-import calendarRoutes from './routes/calendar';
-import squadsRoutes from './routes/squads';
-import activityLogRoutes from './routes/activityLog';
-import bookingsRoutes from './routes/bookings';
-import trailerBookingsRoutes from './routes/trailerBookings';
-import convoysRoutes from './routes/convoys';
+import authRoutes from './routes/auth.js';
+import mapRoutes from './routes/map.js';
+import personnelRoutes from './routes/personnel.js';
+import vehiclesRoutes from './routes/vehicles.js';
+import trailersRoutes from './routes/trailers.js';
+import suppliesRoutes from './routes/supplies.js';
+import journalRoutes from './routes/journal.js';
+import routeGeneratorRoutes from './routes/routeGenerator.js';
+import logStreamRoutes from './routes/logStream.js';
+import ordersRoutes from './routes/orders.js';
+import calendarRoutes from './routes/calendar.js';
+import squadsRoutes from './routes/squads.js';
+import activityLogRoutes from './routes/activityLog.js';
+import bookingsRoutes from './routes/bookings.js';
+import trailerBookingsRoutes from './routes/trailerBookings.js';
+import convoysRoutes from './routes/convoys.js';
+import chatRoutes from './routes/chat.js';
+import platoonRoutes from './routes/platoon.js';
 
 // Load environment variables
 config();
@@ -28,11 +32,29 @@ const prisma = new PrismaClient();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
-app.use(cors());
+app.use(
+	cors({
+		origin: [
+			'http://localhost:5173',
+			'http://localhost:5174',
+			'http://localhost:5175',
+			'http://127.0.0.1:5173',
+			'http://127.0.0.1:5174',
+			'http://127.0.0.1:5175',
+		], // Allow multiple Vite ports
+		credentials: true, // Allow cookies
+		methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+		allowedHeaders: ['Content-Type', 'Authorization'],
+	})
+);
+app.use(cookieParser());
 app.use(express.json({ limit: '50mb' })); // Increased limit for convoy GeoJSON data
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// Routes
+// Auth routes (public)
+app.use('/api/auth', authRoutes);
+
+// Protected routes (require authentication) - we'll add auth middleware later
 app.use('/api/points', mapRoutes);
 app.use('/api/personnel', personnelRoutes);
 app.use('/api/vehicles', vehiclesRoutes);
@@ -48,6 +70,8 @@ app.use('/api/activity-log', activityLogRoutes);
 app.use('/api/bookings', bookingsRoutes);
 app.use('/api/trailer-bookings', trailerBookingsRoutes);
 app.use('/api/convoys', convoysRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/platoon', platoonRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

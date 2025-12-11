@@ -1,16 +1,18 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 // GET /api/journal - Get journal entries (optionally filter by date)
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { date } = req.query;
 
-		let whereClause = {};
+		let whereClause: Record<string, unknown> = { platoonId };
 		if (date) {
 			const queryDate = new Date(date as string);
 			whereClause = {
@@ -42,8 +44,9 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/journal - Create new journal entry
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			date,
 			notes,
@@ -59,6 +62,7 @@ router.post('/', async (req, res) => {
 
 		const entry = await prisma.journalEntry.create({
 			data: {
+				platoonId,
 				date: new Date(date),
 				notes,
 				retrospectivePersonnel,
@@ -73,6 +77,8 @@ router.post('/', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'JOURNAL',
 			action: 'CREATE',
 			entityType: 'JournalEntry',
@@ -91,8 +97,9 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/journal/:id - Update journal entry
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const {
 			date,
@@ -108,7 +115,7 @@ router.put('/:id', async (req, res) => {
 		} = req.body;
 
 		const entry = await prisma.journalEntry.update({
-			where: { id },
+			where: { id, platoonId },
 			data: {
 				date: date ? new Date(date) : undefined,
 				notes,
@@ -124,6 +131,8 @@ router.put('/:id', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'JOURNAL',
 			action: 'UPDATE',
 			entityType: 'JournalEntry',
@@ -140,18 +149,21 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/journal/:id - Delete journal entry
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const entry = await prisma.journalEntry.findUnique({ where: { id } });
+		const entry = await prisma.journalEntry.findUnique({ where: { id, platoonId } });
 
 		await prisma.journalEntry.delete({
-			where: { id },
+			where: { id, platoonId },
 		});
 
 		if (entry) {
 			await logActivity({
+				userId: req.user?.userId,
+				platoonId,
 				module: 'JOURNAL',
 				action: 'DELETE',
 				entityType: 'JournalEntry',

@@ -27,6 +27,12 @@ interface ActivityLog {
 	description: string;
 	details: Record<string, unknown> | null;
 	timestamp: string;
+	user?: {
+		id: string;
+		firstName: string;
+		lastName: string;
+		email: string;
+	} | null;
 }
 
 interface ActivityLogViewerProps {
@@ -269,9 +275,15 @@ export default function ActivityLogViewer({
 												<Clock size={12} />
 												{formatTimestamp(log.timestamp)}
 											</span>
+											{log.user && (
+												<span className="log-user">
+													<User size={12} />
+													{log.user.firstName} {log.user.lastName}
+												</span>
+											)}
 											{log.entityName && (
 												<span className="log-entity">
-													<User size={12} />
+													<Package size={12} />
 													{log.entityName}
 												</span>
 											)}
@@ -473,13 +485,20 @@ export default function ActivityLogViewer({
           gap: 1rem;
           font-size: 0.75rem;
           color: #64748b;
+          flex-wrap: wrap;
         }
         
         .log-timestamp,
+        .log-user,
         .log-entity {
           display: flex;
           align-items: center;
           gap: 0.25rem;
+        }
+        
+        .log-user {
+          color: #d4af37;
+          font-weight: 500;
         }
         
         .log-item-expand {

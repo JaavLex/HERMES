@@ -1,14 +1,17 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 // GET /api/supplies - Get all supplies
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const supplies = await prisma.supply.findMany({
+			where: { platoonId },
 			orderBy: [{ natoClass: 'asc' }, { name: 'asc' }],
 		});
 		res.json(supplies);
@@ -19,11 +22,12 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/supplies/class/:natoClass - Get supplies by NATO class
-router.get('/class/:natoClass', async (req, res) => {
+router.get('/class/:natoClass', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { natoClass } = req.params;
 		const supplies = await prisma.supply.findMany({
-			where: { natoClass: natoClass as any },
+			where: { platoonId, natoClass: natoClass as any },
 			orderBy: { name: 'asc' },
 		});
 		res.json(supplies);
@@ -34,9 +38,11 @@ router.get('/class/:natoClass', async (req, res) => {
 });
 
 // GET /api/supplies/low-stock - Get low stock items
-router.get('/low-stock', async (req, res) => {
+router.get('/low-stock', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const supplies = await prisma.supply.findMany({
+			where: { platoonId },
 			orderBy: { name: 'asc' },
 		});
 		// Filter in memory since Prisma doesn't support comparing two columns directly
@@ -49,12 +55,14 @@ router.get('/low-stock', async (req, res) => {
 });
 
 // POST /api/supplies - Create new supply
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { natoClass, name, quantity, unit, description, minLevel } = req.body;
 
 		const supply = await prisma.supply.create({
 			data: {
+				platoonId,
 				natoClass,
 				name,
 				quantity: parseFloat(quantity) || 0,
@@ -65,6 +73,8 @@ router.post('/', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'SUPPLIES',
 			action: 'CREATE',
 			entityType: 'Supply',
@@ -82,13 +92,14 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/supplies/:id - Update supply
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const { natoClass, name, quantity, unit, description, minLevel } = req.body;
 
 		const supply = await prisma.supply.update({
-			where: { id },
+			where: { platoonId, id },
 			data: {
 				natoClass,
 				name,
@@ -105,6 +116,8 @@ router.put('/:id', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'SUPPLIES',
 			action: 'UPDATE',
 			entityType: 'Supply',
@@ -121,8 +134,9 @@ router.put('/:id', async (req, res) => {
 });
 
 // PATCH /api/supplies/:id - Partial update (for quick quantity update)
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const updates: Record<string, unknown> = {};
 
@@ -131,7 +145,7 @@ router.patch('/:id', async (req, res) => {
 		}
 
 		const supply = await prisma.supply.update({
-			where: { id },
+			where: { platoonId, id },
 			data: updates,
 		});
 
@@ -143,18 +157,21 @@ router.patch('/:id', async (req, res) => {
 });
 
 // DELETE /api/supplies/:id - Delete supply
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const supply = await prisma.supply.findUnique({ where: { id } });
+		const supply = await prisma.supply.findUnique({ where: { platoonId, id } });
 
 		await prisma.supply.delete({
-			where: { id },
+			where: { platoonId, id },
 		});
 
 		if (supply) {
 			await logActivity({
+				userId: req.user?.userId,
+				platoonId,
 				module: 'SUPPLIES',
 				action: 'DELETE',
 				entityType: 'Supply',

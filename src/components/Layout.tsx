@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../contexts/AuthContext';
+import { APP_NAME, APP_VERSION } from '../version';
 import {
 	Map,
 	Users,
@@ -17,9 +19,15 @@ import {
 	PanelLeft,
 	MoreHorizontal,
 	X,
+	LogOut,
+	Copy,
+	Check,
+	Settings,
 } from 'lucide-react';
 import Logo from '../assets/logo.svg';
 import LanguageSelector from './LanguageSelector';
+import PlatoonSwitcher from './PlatoonSwitcher';
+import PlatoonManagementModal from './PlatoonManagementModal';
 
 interface LayoutProps {
 	children: React.ReactNode;
@@ -27,9 +35,12 @@ interface LayoutProps {
 
 export default function Layout({ children }: LayoutProps) {
 	const { t } = useTranslation();
+	const { user, currentPlatoon, logout } = useAuth();
 	const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const [isMobile, setIsMobile] = useState(false);
+	const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
+	const [platoonModalOpen, setPlatoonModalOpen] = useState(false);
 
 	useEffect(() => {
 		const checkMobile = () => setIsMobile(window.innerWidth <= 768);
@@ -37,6 +48,20 @@ export default function Layout({ children }: LayoutProps) {
 		window.addEventListener('resize', checkMobile);
 		return () => window.removeEventListener('resize', checkMobile);
 	}, []);
+
+	const copyInviteCode = () => {
+		if (currentPlatoon?.inviteCode) {
+			navigator.clipboard.writeText(currentPlatoon.inviteCode);
+			setInviteCodeCopied(true);
+			setTimeout(() => setInviteCodeCopied(false), 2000);
+		}
+	};
+
+	const handleLogout = async () => {
+		if (confirm('Are you sure you want to log out?')) {
+			await logout();
+		}
+	};
 
 	// Primary nav items for mobile bottom bar (6 items - icons only)
 	const primaryNavItems = [
@@ -147,6 +172,128 @@ export default function Layout({ children }: LayoutProps) {
 						onClick={() => setMobileMenuOpen(false)}
 					>
 						<div className="mobile-menu-popup" onClick={e => e.stopPropagation()}>
+							{/* User Info Section */}
+							{user && (
+								<div className="mobile-menu-user-section">
+									<div
+										style={{
+											fontSize: '11px',
+											color: 'var(--olive-dark)',
+											marginBottom: '4px',
+											fontWeight: '500',
+										}}
+									>
+										{t('auth.loggedInAs')}
+									</div>
+									<div
+										style={{
+											fontWeight: 'bold',
+											marginBottom: '12px',
+											fontSize: '15px',
+											color: 'var(--text-dark)',
+										}}
+									>
+										{user.firstName} {user.lastName}
+									</div>
+
+									{/* Platoon Switcher */}
+									{currentPlatoon && (
+										<div style={{ marginBottom: '12px' }}>
+											<PlatoonSwitcher />
+										</div>
+									)}
+
+									{/* Platoon Management Button */}
+									<button
+										onClick={() => {
+											setPlatoonModalOpen(true);
+											setMobileMenuOpen(false);
+										}}
+										className="mobile-menu-btn"
+										style={{
+											width: '100%',
+											padding: '10px 16px',
+											background: 'rgba(212, 175, 55, 0.15)',
+											border: '1px solid rgba(212, 175, 55, 0.4)',
+											borderRadius: '8px',
+											color: '#d4af37',
+											cursor: 'pointer',
+											display: 'flex',
+											alignItems: 'center',
+											justifyContent: 'center',
+											gap: '8px',
+											fontSize: '14px',
+											fontWeight: '500',
+											marginBottom: '8px',
+										}}
+									>
+										<Settings size={16} />
+										{t('platoon.title')}
+									</button>
+
+									{/* Invite Code Section */}
+									{currentPlatoon && (
+										<div
+											style={{
+												display: 'flex',
+												alignItems: 'center',
+												gap: '8px',
+												padding: '10px',
+												background: 'rgba(85, 107, 47, 0.08)',
+												borderRadius: '8px',
+												marginBottom: '12px',
+											}}
+										>
+											<div style={{ flex: 1, fontSize: '12px' }}>
+												<div
+													style={{
+														color: 'var(--olive-dark)',
+														marginBottom: '2px',
+														fontWeight: '500',
+													}}
+												>
+													Invite Code:
+												</div>
+												<div
+													style={{
+														fontWeight: 'bold',
+														fontSize: '16px',
+														letterSpacing: '2px',
+														color: 'var(--text-dark)',
+													}}
+												>
+													{currentPlatoon.inviteCode}
+												</div>
+											</div>
+											<div
+												onClick={copyInviteCode}
+												style={{
+													padding: '8px',
+													cursor: 'pointer',
+													borderRadius: '6px',
+													background: inviteCodeCopied
+														? 'rgba(74, 222, 128, 0.15)'
+														: 'rgba(85, 107, 47, 0.15)',
+													color: inviteCodeCopied ? '#16a34a' : 'var(--olive-dark)',
+													transition: 'all 0.2s ease',
+												}}
+											>
+												{inviteCodeCopied ? <Check size={18} /> : <Copy size={18} />}
+											</div>
+										</div>
+									)}
+
+									<div
+										style={{
+											borderTop: '1px solid rgba(85, 107, 47, 0.2)',
+											paddingTop: '12px',
+											marginBottom: '12px',
+										}}
+									/>
+								</div>
+							)}
+
+							{/* Secondary Nav Items */}
 							{secondaryNavItems.map(item => (
 								<NavLink
 									key={item.to}
@@ -158,6 +305,37 @@ export default function Layout({ children }: LayoutProps) {
 									<span>{t(item.label)}</span>
 								</NavLink>
 							))}
+
+							{/* Logout Button */}
+							{user && (
+								<button
+									onClick={() => {
+										handleLogout();
+										setMobileMenuOpen(false);
+									}}
+									className="mobile-menu-btn"
+									style={{
+										width: '100%',
+										padding: '10px 16px',
+										background: 'rgba(255,0,0,0.1)',
+										border: '1px solid rgba(255,0,0,0.3)',
+										borderRadius: '8px',
+										color: 'var(--error)',
+										cursor: 'pointer',
+										display: 'flex',
+										alignItems: 'center',
+										justifyContent: 'center',
+										gap: '8px',
+										fontSize: '14px',
+										fontWeight: '500',
+										marginTop: '12px',
+									}}
+								>
+									<LogOut size={16} />
+									{t('auth.logout')}
+								</button>
+							)}
+
 							<div className="mobile-menu-footer">
 								<LanguageSelector variant="light" />
 							</div>
@@ -177,6 +355,118 @@ export default function Layout({ children }: LayoutProps) {
 							<LanguageSelector />
 						</div>
 					)}
+					{/* Platoon Switcher */}
+					{!sidebarCollapsed && user && currentPlatoon && (
+						<div style={{ marginBottom: '16px' }}>
+							<PlatoonSwitcher />
+						</div>
+					)}
+					{/* Platoon Info & Invite Code */}
+					{!sidebarCollapsed && user && currentPlatoon && (
+						<div
+							style={{
+								marginBottom: '16px',
+								padding: '12px',
+								background: 'rgba(255,255,255,0.05)',
+								borderRadius: '8px',
+							}}
+						>
+							<div
+								style={{
+									marginBottom: '8px',
+									fontSize: '11px',
+									opacity: 0.7,
+									textTransform: 'uppercase',
+								}}
+							>
+								{t('platoon.name')}
+							</div>
+							<div style={{ fontWeight: 'bold', marginBottom: '8px' }}>
+								{currentPlatoon.name}
+							</div>
+							<div style={{ fontSize: '11px', opacity: 0.7, marginBottom: '4px' }}>
+								{t('platoon.inviteCode')}
+							</div>
+							<div
+								style={{
+									display: 'flex',
+									alignItems: 'center',
+									gap: '8px',
+									padding: '8px',
+									background: 'rgba(255,255,255,0.1)',
+									borderRadius: '6px',
+									cursor: 'pointer',
+									fontFamily: 'monospace',
+									fontWeight: 'bold',
+									letterSpacing: '2px',
+								}}
+								onClick={copyInviteCode}
+								title="Click to copy"
+							>
+								<span style={{ flex: 1 }}>{currentPlatoon.inviteCode}</span>
+								{inviteCodeCopied ? (
+									<Check size={16} color="var(--success)" />
+								) : (
+									<Copy size={16} />
+								)}
+							</div>
+						</div>
+					)}{' '}
+					{/* User Info & Logout */}
+					{!sidebarCollapsed && user && (
+						<div style={{ marginBottom: '16px' }}>
+							<div style={{ fontSize: '11px', opacity: 0.7, marginBottom: '4px' }}>
+								{t('auth.loggedInAs')}
+							</div>
+							<div style={{ fontWeight: 'bold', marginBottom: '8px' }}>
+								{user.firstName} {user.lastName}
+							</div>
+							<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+								<button
+									onClick={() => setPlatoonModalOpen(true)}
+									style={{
+										width: '100%',
+										padding: '8px 12px',
+										background: 'rgba(212, 175, 55, 0.15)',
+										border: '1px solid rgba(212, 175, 55, 0.4)',
+										borderRadius: '6px',
+										color: '#d4af37',
+										cursor: 'pointer',
+										display: 'flex',
+										alignItems: 'center',
+										justifyContent: 'center',
+										gap: '8px',
+										fontSize: '13px',
+										fontWeight: '500',
+									}}
+								>
+									<Settings size={14} />
+									{t('platoon.title')}
+								</button>
+								<button
+									onClick={handleLogout}
+									style={{
+										width: '100%',
+										padding: '8px 12px',
+										background: 'rgba(255,0,0,0.1)',
+										border: '1px solid rgba(255,0,0,0.3)',
+										borderRadius: '6px',
+										color: 'var(--error)',
+										cursor: 'pointer',
+										display: 'flex',
+										alignItems: 'center',
+										justifyContent: 'center',
+										gap: '8px',
+										fontSize: '13px',
+										fontWeight: '500',
+									}}
+								>
+									<LogOut size={14} />
+									{t('auth.logout')}
+								</button>
+							</div>
+						</div>
+					)}
 					{!sidebarCollapsed && (
 						<>
 							<div
@@ -189,15 +479,26 @@ export default function Layout({ children }: LayoutProps) {
 								}}
 							>
 								<Shield size={14} />
-								{t('app.name')} • {t('app.motto')}
+								{APP_NAME.toUpperCase()} • {t('app.motto')}
 							</div>
-							<div style={{ opacity: 0.7 }}>{t('app.version')}</div>
+							<div style={{ opacity: 0.7 }}>{APP_VERSION}</div>
 						</>
 					)}
 				</div>
 			</aside>
 
-			<main className={`main-content ${sidebarCollapsed ? 'main-content-collapsed' : ''}`}>{children}</main>
+			<main
+				className={`main-content ${
+					sidebarCollapsed ? 'main-content-collapsed' : ''
+				}`}
+			>
+				{children}
+			</main>
+
+			<PlatoonManagementModal
+				isOpen={platoonModalOpen}
+				onClose={() => setPlatoonModalOpen(false)}
+			/>
 		</div>
 	);
 }

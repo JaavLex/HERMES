@@ -1,6 +1,7 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -10,11 +11,12 @@ async function syncVehicleFuelTankerSupply(
 	vehicleId: string,
 	name: string,
 	currentFuelSupply: number,
-	fuelSupplyCapacity: number
+	fuelSupplyCapacity: number,
+	platoonId: string
 ) {
 	// Check if supply already exists for this vehicle
 	const existingSupply = await prisma.supply.findFirst({
-		where: { linkedVehicleId: vehicleId },
+		where: { linkedVehicleId: vehicleId, platoonId },
 	});
 
 	const minLevel = Math.round(fuelSupplyCapacity * 0.2); // 20% is low stock alert
@@ -34,6 +36,7 @@ async function syncVehicleFuelTankerSupply(
 		// Create new linked supply
 		const supply = await prisma.supply.create({
 			data: {
+				platoonId,
 				natoClass: 'CLASS_III',
 				name: `Fuel - ${name}`,
 				quantity: currentFuelSupply,
@@ -48,12 +51,14 @@ async function syncVehicleFuelTankerSupply(
 }
 
 // GET /api/vehicles - Get all vehicles
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const today = new Date();
 		today.setHours(0, 0, 0, 0); // Start of today
 
 		const vehicles = await prisma.vehicle.findMany({
+			where: { platoonId },
 			orderBy: { name: 'asc' },
 			include: {
 				bookings: {
@@ -72,8 +77,9 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/vehicles - Create new vehicle
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			licensePlate,
 			name,
@@ -92,6 +98,7 @@ router.post('/', async (req, res) => {
 
 		const vehicle = await prisma.vehicle.create({
 			data: {
+				platoonId,
 				licensePlate,
 				name,
 				vehicleType,
@@ -116,7 +123,8 @@ router.post('/', async (req, res) => {
 				vehicle.id,
 				name,
 				currentFuelSupply || 0,
-				fuelSupplyCapacity
+				fuelSupplyCapacity,
+				platoonId
 			);
 			// Update vehicle with linked supply ID
 			await prisma.vehicle.update({
@@ -126,6 +134,8 @@ router.post('/', async (req, res) => {
 		}
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'TRANSPORT',
 			action: 'CREATE',
 			entityType: 'Vehicle',
@@ -145,8 +155,9 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/vehicles/:id - Update vehicle
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const {
 			licensePlate,
@@ -165,7 +176,7 @@ router.put('/:id', async (req, res) => {
 		} = req.body;
 
 		const vehicle = await prisma.vehicle.update({
-			where: { id },
+			where: { platoonId, id },
 			data: {
 				licensePlate,
 				name,
@@ -202,7 +213,8 @@ router.put('/:id', async (req, res) => {
 				id,
 				name,
 				currentFuelSupply || 0,
-				fuelSupplyCapacity
+				fuelSupplyCapacity,
+				platoonId
 			);
 			// Update vehicle with linked supply ID if not already set
 			if (!vehicle.linkedSupplyId) {
@@ -214,6 +226,8 @@ router.put('/:id', async (req, res) => {
 		}
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'TRANSPORT',
 			action: 'UPDATE',
 			entityType: 'Vehicle',
@@ -230,12 +244,15 @@ router.put('/:id', async (req, res) => {
 });
 
 // PATCH /api/vehicles/:id - Partial update (for toggling functional status, fuel, or assignment)
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
 		// Get current vehicle state for logging
-		const currentVehicle = await prisma.vehicle.findUnique({ where: { id } });
+		const currentVehicle = await prisma.vehicle.findUnique({
+			where: { platoonId, id },
+		});
 
 		const updates: Record<string, unknown> = {};
 
@@ -263,7 +280,7 @@ router.patch('/:id', async (req, res) => {
 		}
 
 		const vehicle = await prisma.vehicle.update({
-			where: { id },
+			where: { platoonId, id },
 			data: updates,
 		});
 
@@ -277,7 +294,8 @@ router.patch('/:id', async (req, res) => {
 				id,
 				currentVehicle.name,
 				parseFloat(req.body.currentFuelSupply),
-				currentVehicle.fuelSupplyCapacity
+				currentVehicle.fuelSupplyCapacity,
+				platoonId
 			);
 		}
 
@@ -290,6 +308,8 @@ router.patch('/:id', async (req, res) => {
 			) {
 				if (req.body.isFunctional) {
 					await logActivity({
+						userId: req.user?.userId,
+						platoonId,
 						module: 'TRANSPORT',
 						action: 'REPAIR_END',
 						entityType: 'Vehicle',
@@ -299,6 +319,8 @@ router.patch('/:id', async (req, res) => {
 					});
 				} else {
 					await logActivity({
+						userId: req.user?.userId,
+						platoonId,
 						module: 'TRANSPORT',
 						action: 'REPAIR_START',
 						entityType: 'Vehicle',
@@ -326,6 +348,8 @@ router.patch('/:id', async (req, res) => {
 					}
 				}
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Vehicle',
@@ -346,6 +370,8 @@ router.patch('/:id', async (req, res) => {
 					}
 				}
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'RELEASE',
 					entityType: 'Vehicle',
@@ -365,18 +391,21 @@ router.patch('/:id', async (req, res) => {
 });
 
 // DELETE /api/vehicles/:id - Delete vehicle
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const vehicle = await prisma.vehicle.findUnique({ where: { id } });
+		const vehicle = await prisma.vehicle.findUnique({ where: { platoonId, id } });
 
 		await prisma.vehicle.delete({
-			where: { id },
+			where: { platoonId, id },
 		});
 
 		if (vehicle) {
 			await logActivity({
+				userId: req.user?.userId,
+				platoonId,
 				module: 'TRANSPORT',
 				action: 'DELETE',
 				entityType: 'Vehicle',

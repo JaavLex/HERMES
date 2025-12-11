@@ -1,14 +1,17 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 // GET /api/personnel - Get all personnel
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const personnel = await prisma.personnel.findMany({
+			where: { platoonId },
 			orderBy: { lastName: 'asc' },
 		});
 
@@ -26,8 +29,9 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/personnel - Create new personnel
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			firstName,
 			lastName,
@@ -43,6 +47,7 @@ router.post('/', async (req, res) => {
 
 		const person = await prisma.personnel.create({
 			data: {
+				platoonId,
 				firstName,
 				lastName,
 				rank,
@@ -57,6 +62,9 @@ router.post('/', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
+			platoonId,
 			module: 'PERSONNEL',
 			action: 'CREATE',
 			entityType: 'Personnel',
@@ -77,8 +85,9 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/personnel/:id - Update personnel
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const {
 			firstName,
@@ -94,7 +103,7 @@ router.put('/:id', async (req, res) => {
 		} = req.body;
 
 		const person = await prisma.personnel.update({
-			where: { id },
+			where: { platoonId, id },
 			data: {
 				firstName,
 				lastName,
@@ -112,6 +121,9 @@ router.put('/:id', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
+			platoonId,
 			module: 'PERSONNEL',
 			action: 'UPDATE',
 			entityType: 'Personnel',
@@ -131,18 +143,22 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/personnel/:id - Delete personnel
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const person = await prisma.personnel.findUnique({ where: { id } });
+		const person = await prisma.personnel.findUnique({ where: { platoonId, id } });
 
 		await prisma.personnel.delete({
-			where: { id },
+			where: { platoonId, id },
 		});
 
 		if (person) {
 			await logActivity({
+				userId: req.user?.userId,
+				platoonId,
+				platoonId,
 				module: 'PERSONNEL',
 				action: 'DELETE',
 				entityType: 'Personnel',
@@ -160,8 +176,9 @@ router.delete('/:id', async (req, res) => {
 });
 
 // GET /api/personnel/:id/squad - Get personnel's squad assignment
-router.get('/:id/squad', async (req, res) => {
+router.get('/:id/squad', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
 		// Check if in a regular squad
@@ -226,144 +243,156 @@ router.get('/:id/squad', async (req, res) => {
 });
 
 // POST /api/personnel/update-readiness - Update all personnel readiness based on current events
-router.post('/update-readiness', async (req, res) => {
-	try {
-		const now = new Date();
-		const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now
-			.getMinutes()
-			.toString()
-			.padStart(2, '0')}`;
-		const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-		const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+router.post(
+	'/update-readiness',
+	authenticateToken,
+	async (req: AuthRequest, res) => {
+		try {
+			const platoonId = getPlatoonId(req);
+			const now = new Date();
+			const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now
+				.getMinutes()
+				.toString()
+				.padStart(2, '0')}`;
+			const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+			const todayEnd = new Date(
+				now.getFullYear(),
+				now.getMonth(),
+				now.getDate() + 1
+			);
 
-		// Get all events for today
-		const events = await prisma.calendarEvent.findMany({
-			where: {
-				date: {
-					gte: todayStart,
-					lt: todayEnd,
+			// Get all events for today
+			const events = await prisma.calendarEvent.findMany({
+				where: {
+					platoonId,
+					date: {
+						gte: todayStart,
+						lt: todayEnd,
+					},
 				},
-			},
-		});
+			});
 
-		// Get all personnel
-		const allPersonnel = await prisma.personnel.findMany();
+			// Get all personnel
+			const allPersonnel = await prisma.personnel.findMany({
+				where: { platoonId },
+			});
 
-		// Get all squads with their members
-		const squads = await prisma.squad.findMany({
-			include: { members: true },
-		});
+			// Get all squads with their members
+			const squads = await prisma.squad.findMany({
+				include: { members: true },
+			});
 
-		// Get command squad
-		const commandSquad = await prisma.commandSquad.findFirst();
+			// Get command squad
+			const commandSquad = await prisma.commandSquad.findFirst();
 
-		// Build a map of personnel to their squad IDs
-		const personnelToSquadMap: Record<string, string[]> = {};
+			// Build a map of personnel to their squad IDs
+			const personnelToSquadMap: Record<string, string[]> = {};
 
-		for (const squad of squads) {
-			// Add squad leader
-			if (squad.squadLeaderId) {
-				if (!personnelToSquadMap[squad.squadLeaderId])
-					personnelToSquadMap[squad.squadLeaderId] = [];
-				personnelToSquadMap[squad.squadLeaderId].push(squad.id);
-			}
-			// Add members
-			for (const member of squad.members) {
-				if (!personnelToSquadMap[member.personnelId])
-					personnelToSquadMap[member.personnelId] = [];
-				personnelToSquadMap[member.personnelId].push(squad.id);
-			}
-		}
-
-		// Add command squad members
-		if (commandSquad) {
-			if (commandSquad.platoonLeaderId) {
-				if (!personnelToSquadMap[commandSquad.platoonLeaderId])
-					personnelToSquadMap[commandSquad.platoonLeaderId] = [];
-				personnelToSquadMap[commandSquad.platoonLeaderId].push(commandSquad.id);
-			}
-			const helperIds = commandSquad.helperIds
-				? JSON.parse(commandSquad.helperIds)
-				: [];
-			for (const hid of helperIds) {
-				if (!personnelToSquadMap[hid]) personnelToSquadMap[hid] = [];
-				personnelToSquadMap[hid].push(commandSquad.id);
-			}
-		}
-
-		// Determine which personnel are currently busy
-		const busyPersonnelIds = new Set<string>();
-
-		for (const event of events) {
-			const eventStart = event.startTime;
-			const eventEnd = event.endTime || event.startTime;
-
-			// Check if current time is within event time
-			if (currentTime >= eventStart && currentTime <= eventEnd) {
-				// Get directly assigned personnel
-				const linkedPersonnelIds = event.linkedPersonnelIds
-					? JSON.parse(event.linkedPersonnelIds)
-					: [];
-				for (const pid of linkedPersonnelIds) {
-					busyPersonnelIds.add(pid);
+			for (const squad of squads) {
+				// Add squad leader
+				if (squad.squadLeaderId) {
+					if (!personnelToSquadMap[squad.squadLeaderId])
+						personnelToSquadMap[squad.squadLeaderId] = [];
+					personnelToSquadMap[squad.squadLeaderId].push(squad.id);
 				}
-
-				// Get personnel from assigned squads
-				const linkedSquadIds = event.linkedSquadIds
-					? JSON.parse(event.linkedSquadIds)
-					: [];
-				for (const squadId of linkedSquadIds) {
-					const squad = squads.find(s => s.id === squadId);
-					if (squad) {
-						if (squad.squadLeaderId) busyPersonnelIds.add(squad.squadLeaderId);
-						for (const member of squad.members) {
-							busyPersonnelIds.add(member.personnelId);
-						}
-					}
-
-					// Check if it's the command squad
-					if (commandSquad && commandSquad.id === squadId) {
-						if (commandSquad.platoonLeaderId)
-							busyPersonnelIds.add(commandSquad.platoonLeaderId);
-						const helperIds = commandSquad.helperIds
-							? JSON.parse(commandSquad.helperIds)
-							: [];
-						for (const hid of helperIds) {
-							busyPersonnelIds.add(hid);
-						}
-					}
+				// Add members
+				for (const member of squad.members) {
+					if (!personnelToSquadMap[member.personnelId])
+						personnelToSquadMap[member.personnelId] = [];
+					personnelToSquadMap[member.personnelId].push(squad.id);
 				}
 			}
-		}
 
-		// Update all personnel readiness
-		const updates = [];
-		for (const person of allPersonnel) {
-			const shouldBeBusy = busyPersonnelIds.has(person.id);
-			const currentReadiness = person.readiness;
-			const newReadiness = shouldBeBusy ? 'BUSY' : 'AVAILABLE';
-
-			if (currentReadiness !== newReadiness) {
-				updates.push(
-					prisma.personnel.update({
-						where: { id: person.id },
-						data: { readiness: newReadiness },
-					})
-				);
+			// Add command squad members
+			if (commandSquad) {
+				if (commandSquad.platoonLeaderId) {
+					if (!personnelToSquadMap[commandSquad.platoonLeaderId])
+						personnelToSquadMap[commandSquad.platoonLeaderId] = [];
+					personnelToSquadMap[commandSquad.platoonLeaderId].push(commandSquad.id);
+				}
+				const helperIds = commandSquad.helperIds
+					? JSON.parse(commandSquad.helperIds)
+					: [];
+				for (const hid of helperIds) {
+					if (!personnelToSquadMap[hid]) personnelToSquadMap[hid] = [];
+					personnelToSquadMap[hid].push(commandSquad.id);
+				}
 			}
+
+			// Determine which personnel are currently busy
+			const busyPersonnelIds = new Set<string>();
+
+			for (const event of events) {
+				const eventStart = event.startTime;
+				const eventEnd = event.endTime || event.startTime;
+
+				// Check if current time is within event time
+				if (currentTime >= eventStart && currentTime <= eventEnd) {
+					// Get directly assigned personnel
+					const linkedPersonnelIds = event.linkedPersonnelIds
+						? JSON.parse(event.linkedPersonnelIds)
+						: [];
+					for (const pid of linkedPersonnelIds) {
+						busyPersonnelIds.add(pid);
+					}
+
+					// Get personnel from assigned squads
+					const linkedSquadIds = event.linkedSquadIds
+						? JSON.parse(event.linkedSquadIds)
+						: [];
+					for (const squadId of linkedSquadIds) {
+						const squad = squads.find(s => s.id === squadId);
+						if (squad) {
+							if (squad.squadLeaderId) busyPersonnelIds.add(squad.squadLeaderId);
+							for (const member of squad.members) {
+								busyPersonnelIds.add(member.personnelId);
+							}
+						}
+
+						// Check if it's the command squad
+						if (commandSquad && commandSquad.id === squadId) {
+							if (commandSquad.platoonLeaderId)
+								busyPersonnelIds.add(commandSquad.platoonLeaderId);
+							const helperIds = commandSquad.helperIds
+								? JSON.parse(commandSquad.helperIds)
+								: [];
+							for (const hid of helperIds) {
+								busyPersonnelIds.add(hid);
+							}
+						}
+					}
+				}
+			}
+
+			// Update all personnel readiness
+			const updates = [];
+			for (const person of allPersonnel) {
+				const shouldBeBusy = busyPersonnelIds.has(person.id);
+				const currentReadiness = person.readiness;
+				const newReadiness = shouldBeBusy ? 'BUSY' : 'AVAILABLE';
+
+				if (currentReadiness !== newReadiness) {
+					updates.push(
+						prisma.personnel.update({
+							where: { id: person.id },
+							data: { readiness: newReadiness },
+						})
+					);
+				}
+			}
+
+			await Promise.all(updates);
+
+			res.json({
+				updated: updates.length,
+				busyCount: busyPersonnelIds.size,
+				availableCount: allPersonnel.length - busyPersonnelIds.size,
+			});
+		} catch (error) {
+			console.error('Error updating readiness:', error);
+			res.status(500).json({ error: 'Failed to update readiness' });
 		}
-
-		await Promise.all(updates);
-
-		res.json({
-			updated: updates.length,
-			busyCount: busyPersonnelIds.size,
-			availableCount: allPersonnel.length - busyPersonnelIds.size,
-		});
-	} catch (error) {
-		console.error('Error updating readiness:', error);
-		res.status(500).json({ error: 'Failed to update readiness' });
 	}
-});
+);
 
 export default router;

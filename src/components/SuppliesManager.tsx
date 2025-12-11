@@ -15,6 +15,7 @@ import {
 	BarChart3,
 	Target,
 } from 'lucide-react';
+import logoSrc from '../assets/logo.svg';
 
 // Types
 interface Supply {
@@ -535,7 +536,7 @@ export default function SuppliesManager() {
 			<body>
 				<div class="page">
 					<div class="header">
-						<div class="logo">+</div>
+						<div class="logo"><img src="${logoSrc}" style="height: 36px; width: auto;" /></div>
 						<div class="title">
 							<h1>HERMES</h1>
 							<h2>Supply Inventory Report</h2>
@@ -1111,6 +1112,7 @@ export default function SuppliesManager() {
 													<div
 														style={{
 															display: 'flex',
+															flexWrap: 'wrap',
 															gap: '8px',
 															marginTop: '12px',
 															paddingTop: '12px',

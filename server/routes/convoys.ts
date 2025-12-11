@@ -1,14 +1,17 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger.js';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 // GET all convoy itineraries
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const convoys = await prisma.convoyItinerary.findMany({
+			where: { platoonId },
 			orderBy: { createdAt: 'desc' },
 		});
 
@@ -35,10 +38,11 @@ router.get('/', async (req, res) => {
 });
 
 // GET convoy by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const convoy = await prisma.convoyItinerary.findUnique({
-			where: { id: req.params.id },
+			where: { platoonId, id: req.params.id },
 		});
 
 		if (!convoy) {
@@ -68,8 +72,9 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST create new convoy itinerary
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			name,
 			pen,
@@ -83,6 +88,7 @@ router.post('/', async (req, res) => {
 
 		const convoy = await prisma.convoyItinerary.create({
 			data: {
+				platoonId,
 				name,
 				pen: JSON.stringify(pen),
 				pec: JSON.stringify(pec),
@@ -95,6 +101,8 @@ router.post('/', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'CONVOY',
 			action: 'CREATE',
 			entityType: 'ConvoyItinerary',
@@ -127,8 +135,9 @@ router.post('/', async (req, res) => {
 });
 
 // PUT update convoy itinerary
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			name,
 			pen,
@@ -141,7 +150,7 @@ router.put('/:id', async (req, res) => {
 		} = req.body;
 
 		const convoy = await prisma.convoyItinerary.update({
-			where: { id: req.params.id },
+			where: { platoonId, id: req.params.id },
 			data: {
 				name,
 				pen: JSON.stringify(pen),
@@ -155,6 +164,8 @@ router.put('/:id', async (req, res) => {
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'CONVOY',
 			action: 'UPDATE',
 			entityType: 'ConvoyItinerary',
@@ -187,10 +198,11 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE convoy itinerary
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const convoy = await prisma.convoyItinerary.findUnique({
-			where: { id: req.params.id },
+			where: { platoonId, id: req.params.id },
 		});
 
 		if (!convoy) {
@@ -198,10 +210,12 @@ router.delete('/:id', async (req, res) => {
 		}
 
 		await prisma.convoyItinerary.delete({
-			where: { id: req.params.id },
+			where: { platoonId, id: req.params.id },
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'CONVOY',
 			action: 'DELETE',
 			entityType: 'ConvoyItinerary',

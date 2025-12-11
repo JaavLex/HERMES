@@ -1,15 +1,17 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 // GET /api/activity-log - Get activity logs with optional filters
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { module, action, entityType, limit = '100', offset = '0' } = req.query;
 
-		const where: Record<string, unknown> = {};
+		const where: Record<string, unknown> = { platoonId };
 
 		if (module) {
 			where.module = module;
@@ -23,6 +25,16 @@ router.get('/', async (req, res) => {
 
 		const logs = await prisma.activityLog.findMany({
 			where,
+			include: {
+				user: {
+					select: {
+						id: true,
+						firstName: true,
+						lastName: true,
+						email: true,
+					},
+				},
+			},
 			orderBy: { timestamp: 'desc' },
 			take: parseInt(limit as string),
 			skip: parseInt(offset as string),
@@ -36,14 +48,26 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/activity-log/transport - Get transport-specific logs (assignments only)
-router.get('/transport', async (req, res) => {
+router.get('/transport', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { limit = '50' } = req.query;
 
 		const logs = await prisma.activityLog.findMany({
 			where: {
+				platoonId,
 				module: 'TRANSPORT',
 				action: { in: ['ASSIGN', 'RELEASE'] },
+			},
+			include: {
+				user: {
+					select: {
+						id: true,
+						firstName: true,
+						lastName: true,
+						email: true,
+					},
+				},
 			},
 			orderBy: { timestamp: 'desc' },
 			take: parseInt(limit as string),
@@ -57,12 +81,13 @@ router.get('/transport', async (req, res) => {
 });
 
 // GET /api/activity-log/entity/:entityId - Get logs for a specific entity
-router.get('/entity/:entityId', async (req, res) => {
+router.get('/entity/:entityId', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { entityId } = req.params;
 		const { action, limit = '100' } = req.query;
 
-		const where: Record<string, unknown> = { entityId };
+		const where: Record<string, unknown> = { platoonId, entityId };
 
 		if (action) {
 			// Support multiple actions via comma-separated list
@@ -72,6 +97,16 @@ router.get('/entity/:entityId', async (req, res) => {
 
 		const logs = await prisma.activityLog.findMany({
 			where,
+			include: {
+				user: {
+					select: {
+						id: true,
+						firstName: true,
+						lastName: true,
+						email: true,
+					},
+				},
+			},
 			orderBy: { timestamp: 'desc' },
 			take: parseInt(limit as string),
 		});

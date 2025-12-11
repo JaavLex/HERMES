@@ -562,7 +562,7 @@ export function printConvoy(convoy: ConvoyItinerary, t: TFunction): void {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function printRoute(route: Route, _t: TFunction): void {
+export function printRoute(route: Route, t: TFunction): void {
 	const printWindow = window.open('', '_blank', 'width=1200,height=800');
 	if (!printWindow) return;
 
@@ -608,11 +608,37 @@ export function printRoute(route: Route, _t: TFunction): void {
 		...wp,
 		instruction:
 			index === 0
-				? 'START'
+				? t('map.routeViewer.start').toUpperCase()
 				: index === selectedWaypoints.length - 1
-				? 'END'
-				: `Checkpoint ${index}`,
+				? t('map.routeViewer.end').toUpperCase()
+				: `${t('map.checkpoint')} ${index}`,
 	}));
+
+	// Pre-translate all strings
+	const translations = {
+		militaryRouteDoc: t('map.print.militaryRouteDocumentation'),
+		from: t('map.print.from'),
+		to: t('map.print.to'),
+		distance: t('map.print.distance'),
+		estTime: t('map.print.estTime'),
+		min: t('map.print.min'),
+		startSwiss: t('map.print.startSwiss'),
+		endSwiss: t('map.print.endSwiss'),
+		routeConstraints: t('map.print.routeConstraints'),
+		avoidAreas: t('map.print.avoidAreas'),
+		mustGoPoints: t('map.print.mustGoPoints'),
+		priority: t('map.print.priority'),
+		swissCoords: t('map.swissCoords'),
+		wgs84: t('map.wgs84'),
+		itinerary: t('map.print.itinerary'),
+		points: t('map.print.points'),
+		navigationNotes: t('map.print.navigationNotes'),
+		followBlueRoute: t('map.print.followBlueRoute'),
+		verifyCoordinates: t('map.print.verifyCoordinates'),
+		reportDeviations: t('map.print.reportDeviations'),
+		maintainConvoy: t('map.print.maintainConvoy'),
+		routeVisualization: t('map.print.routeVisualization'),
+	};
 
 	// Get route display name
 	const getDisplayName = (routeName: string, routeType: string) => {
@@ -832,7 +858,7 @@ export function printRoute(route: Route, _t: TFunction): void {
           <div class="header">
             <h1>${getDisplayName(route.name, route.type)}</h1>
             <div class="meta">
-              <div>Military Route Documentation</div>
+              <div>${translations.militaryRouteDoc}</div>
               <div>${new Date().toLocaleDateString(
 								getCurrentLocale()
 							)} ${new Date().toLocaleTimeString(getCurrentLocale())}</div>
@@ -842,17 +868,23 @@ export function printRoute(route: Route, _t: TFunction): void {
           <div class="container">
             <div class="map-section">
               <div class="route-info">
-                <div><strong>From:</strong> ${
-									route.fromPoint?.name || 'Unknown'
-								}</div>
-                <div><strong>To:</strong> ${route.toPoint?.name || 'Unknown'}</div>
-                <div><strong>Distance:</strong> ${distance.toFixed(1)} km</div>
-                <div><strong>Est. Time:</strong> ${Math.round(
-									distance * 1.5
-								)} min</div>
+                <div><strong>${translations.from}</strong> ${
+		route.fromPoint?.name || 'Unknown'
+	}</div>
+                <div><strong>${translations.to}</strong> ${
+		route.toPoint?.name || 'Unknown'
+	}</div>
+                <div><strong>${translations.distance}</strong> ${distance.toFixed(
+		1
+	)} km</div>
+                <div><strong>${translations.estTime}</strong> ${Math.round(
+		distance * 1.5
+	)} ${translations.min}</div>
                 ${
 									route.fromPoint
-										? `<div class="coordinates full-width"><strong>Start Swiss:</strong> ${formatSwissCoordinates(
+										? `<div class="coordinates full-width"><strong>${
+												translations.startSwiss
+										  }</strong> ${formatSwissCoordinates(
 												wgs84ToSwiss(route.fromPoint.lat, route.fromPoint.lng).east,
 												wgs84ToSwiss(route.fromPoint.lat, route.fromPoint.lng).north
 										  )}</div>`
@@ -869,13 +901,17 @@ export function printRoute(route: Route, _t: TFunction): void {
 											];
 										const endLat = endCoord[1];
 										const endLng = endCoord[0];
-										return `<div class="coordinates full-width"><strong>End Swiss:</strong> ${formatSwissCoordinates(
+										return `<div class="coordinates full-width"><strong>${
+											translations.endSwiss
+										}</strong> ${formatSwissCoordinates(
 											wgs84ToSwiss(endLat, endLng).east,
 											wgs84ToSwiss(endLat, endLng).north
 										)}</div>`;
 									}
 									if (route.toPoint) {
-										return `<div class="coordinates full-width"><strong>End Swiss:</strong> ${formatSwissCoordinates(
+										return `<div class="coordinates full-width"><strong>${
+											translations.endSwiss
+										}</strong> ${formatSwissCoordinates(
 											wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).east,
 											wgs84ToSwiss(route.toPoint.lat, route.toPoint.lng).north
 										)}</div>`;
@@ -888,72 +924,74 @@ export function printRoute(route: Route, _t: TFunction): void {
 								route.type !== 'DECOY' &&
 								(route.avoidAreas?.length || route.mustGoPoints?.length)
 									? `
-              <div class="constraints-info" style="background: #fff3cd; border: 1px solid #fbbf24; padding: 6px; margin-bottom: 8px; font-size: 8px;">
-                <div style="font-weight: bold; margin-bottom: 4px; font-size: 9px;">ROUTE CONSTRAINTS</div>
-                
-                ${
-									route.avoidAreas && route.avoidAreas.length > 0
-										? `
-                <div style="margin-bottom: 4px;">
-                  <div style="font-weight: bold; color: #dc2626;">AVOID AREAS (${
-										route.avoidAreas.length
-									}):</div>
-                  ${route.avoidAreas
-										.map(
-											(area, index) => `
-                    <div style="margin-left: 8px; margin-bottom: 1px; line-height: 1.2;">
-                      ${index + 1}. <strong>${area.name}</strong> - ${area.reason}
-                    </div>
-                  `
-										)
-										.join('')}
-                </div>
-                `
-										: ''
-								}
-                
-                ${
-									route.mustGoPoints && route.mustGoPoints.length > 0
-										? `
-                <div>
-                  <div style="font-weight: bold; color: #d97706;">📍 MUST-GO POINTS (${
-										route.mustGoPoints.length
-									}):</div>
-                  ${route.mustGoPoints
-										.map((point, index) => {
-											const swissCoords = wgs84ToSwiss(point.lat, point.lng);
-											return `
-                      <div style="margin-left: 8px; margin-bottom: 1px; line-height: 1.2;">
-                        ${index + 1}. <strong>${point.name}</strong> (Priority: ${
-												point.priority
-											})
-                        <br/><span style="margin-left: 12px; font-size: 7px; color: #666;">
-                          Swiss: ${formatSwissCoordinates(
-														swissCoords.east,
-														swissCoords.north
-													)}
-                        </span>
-                      </div>
-                    `;
-										})
-										.join('')}
-                </div>
-                `
-										: ''
-								}
-              </div>
-              `
+				<div class="constraints-info" style="background: #fff3cd; border: 1px solid #fbbf24; padding: 6px; margin-bottom: 8px; font-size: 8px;">
+					<div style="font-weight: bold; margin-bottom: 4px; font-size: 9px;">${
+						translations.routeConstraints
+					}</div>
+					
+					${
+						route.avoidAreas && route.avoidAreas.length > 0
+							? `
+					<div style="margin-bottom: 4px;">
+						<div style="font-weight: bold; color: #dc2626;">${translations.avoidAreas} (${
+									route.avoidAreas.length
+							  }):</div>
+						${route.avoidAreas
+							.map(
+								(area, index) => `
+							<div style="margin-left: 8px; margin-bottom: 1px; line-height: 1.2;">
+								${index + 1}. <strong>${area.name}</strong> - ${area.reason}
+							</div>
+							`
+							)
+							.join('')}
+					</div>
+					`
+							: ''
+					}
+					
+					${
+						route.mustGoPoints && route.mustGoPoints.length > 0
+							? `
+					<div>
+						<div style="font-weight: bold; color: #d97706;">📍 ${translations.mustGoPoints} (${
+									route.mustGoPoints.length
+							  }):</div>
+						${route.mustGoPoints
+							.map((point, index) => {
+								const swissCoords = wgs84ToSwiss(point.lat, point.lng);
+								return `
+								<div style="margin-left: 8px; margin-bottom: 1px; line-height: 1.2;">
+									${index + 1}. <strong>${point.name}</strong> (${translations.priority}: ${
+									point.priority
+								})
+									<br/><span style="margin-left: 12px; font-size: 7px; color: #666;">
+										${translations.swissCoords}: ${formatSwissCoordinates(
+									swissCoords.east,
+									swissCoords.north
+								)}
+									</span>
+								</div>
+							`;
+							})
+							.join('')}
+					</div>
+					`
+							: ''
+					}
+				</div>
+				`
 									: ''
-							}
-              
-              <div id="map"></div>
+							}              <div id="map"></div>
               <div class="map-caption">
-                Route visualization with NATO PEN and PEC symbols
+                ${translations.routeVisualization}
               </div>
             </div>
             
             <div class="itinerary-section">
-              <h3 class="waypoints-title">Itinerary (${waypoints.length} points)</h3>
+              <h3 class="waypoints-title">${translations.itinerary} (${
+		waypoints.length
+	} ${translations.points})</h3>
               
               ${waypoints
 								.map((waypoint, index) => {
@@ -965,13 +1003,15 @@ export function printRoute(route: Route, _t: TFunction): void {
                       <span>${waypoint.distance?.toFixed(1)} km</span>
                     </div>
                     <div class="waypoint-coords">
-                      Swiss: ${formatSwissCoordinates(
-												swissCoords.east,
-												swissCoords.north
-											)}
+                      ${translations.swissCoords}: ${formatSwissCoordinates(
+										swissCoords.east,
+										swissCoords.north
+									)}
                     </div>
                     <div class="waypoint-coords">
-                      WGS84: ${waypoint.lat.toFixed(5)}, ${waypoint.lng.toFixed(5)}
+                      ${translations.wgs84}: ${waypoint.lat.toFixed(
+										5
+									)}, ${waypoint.lng.toFixed(5)}
                     </div>
                   </div>
                 `;
@@ -979,11 +1019,11 @@ export function printRoute(route: Route, _t: TFunction): void {
 								.join('')}
               
               <div class="nav-notes">
-                <strong>Navigation Notes:</strong><br/>
-                • Follow blue route line on GPS<br/>
-                • Verify coordinates at checkpoints<br/>
-                • Report deviations to command<br/>
-                • Maintain convoy speed/spacing
+                <strong>${translations.navigationNotes}</strong><br/>
+                • ${translations.followBlueRoute}<br/>
+                • ${translations.verifyCoordinates}<br/>
+                • ${translations.reportDeviations}<br/>
+                • ${translations.maintainConvoy}
               </div>
             </div>
           </div>

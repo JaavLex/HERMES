@@ -1,13 +1,15 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger.js';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 // POST /api/trailer-bookings/release-expired - Release trailers from expired bookings
-router.post('/release-expired', async (req, res) => {
+router.post('/release-expired', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const now = new Date();
 		const today = now.toISOString().split('T')[0];
 		const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(
@@ -17,6 +19,7 @@ router.post('/release-expired', async (req, res) => {
 		// Find all ACTIVE bookings that have ended
 		const expiredBookings = await prisma.trailerBooking.findMany({
 			where: {
+				platoonId,
 				status: 'ACTIVE',
 				OR: [
 					// End date is before today
@@ -65,6 +68,8 @@ router.post('/release-expired', async (req, res) => {
 				}
 
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'RELEASE',
 					entityType: 'Trailer',
@@ -106,8 +111,9 @@ router.post('/release-expired', async (req, res) => {
 });
 
 // GET all trailer bookings (with optional filters)
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { upcoming, trailerId, month, startDate, endDate, status, eventId } =
 			req.query;
 
@@ -173,6 +179,7 @@ router.get('/', async (req, res) => {
 			where.startDate = { lte: monthEndDate };
 			where.endDate = { gte: monthStartDate };
 		}
+		where.platoonId = platoonId;
 
 		const bookings = await prisma.trailerBooking.findMany({
 			where,
@@ -190,8 +197,9 @@ router.get('/', async (req, res) => {
 });
 
 // POST create new trailer booking
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			trailerId,
 			customName,
@@ -229,6 +237,7 @@ router.post('/', async (req, res) => {
 
 		const booking = await prisma.trailerBooking.create({
 			data: {
+				platoonId,
 				trailerId,
 				customName,
 				customUnit,
@@ -268,6 +277,8 @@ router.post('/', async (req, res) => {
 
 				// Log the assignment
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Trailer',
@@ -294,6 +305,8 @@ router.post('/', async (req, res) => {
 
 				// Log the assignment
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Trailer',
@@ -314,6 +327,8 @@ router.post('/', async (req, res) => {
 
 		// Log activity
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'TRANSPORT',
 			action: 'BOOK',
 			entityType: 'Trailer',
@@ -332,7 +347,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT update trailer booking
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const { id } = req.params;
 		const {
@@ -352,7 +367,7 @@ router.put('/:id', async (req, res) => {
 		} = req.body;
 
 		const booking = await prisma.trailerBooking.update({
-			where: { id },
+			where: { id, platoonId },
 			data: {
 				customName,
 				customUnit,
@@ -397,6 +412,8 @@ router.put('/:id', async (req, res) => {
 
 				// Log the assignment
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Trailer',
@@ -423,6 +440,8 @@ router.put('/:id', async (req, res) => {
 
 				// Log the assignment
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'ASSIGN',
 					entityType: 'Trailer',
@@ -449,12 +468,12 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE trailer booking
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const { id } = req.params;
 
 		const booking = await prisma.trailerBooking.findUnique({
-			where: { id },
+			where: { id, platoonId },
 			include: { trailer: true },
 		});
 
@@ -488,6 +507,8 @@ router.delete('/:id', async (req, res) => {
 
 				// Log the release
 				await logActivity({
+					userId: req.user?.userId,
+					platoonId,
 					module: 'TRANSPORT',
 					action: 'RELEASE',
 					entityType: 'Trailer',
@@ -504,11 +525,11 @@ router.delete('/:id', async (req, res) => {
 		}
 
 		await prisma.trailerBooking.delete({
-			where: { id },
-		});
-
-		// Log activity
+			where: { id, platoonId },
+		}); // Log activity
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'TRANSPORT',
 			action: 'CANCEL_BOOKING',
 			entityType: 'TrailerBooking',
@@ -524,73 +545,83 @@ router.delete('/:id', async (req, res) => {
 	}
 });
 
-// DELETE /api/trailer-bookings/event/:eventId - Delete all trailer bookings for an event
-router.delete('/event/:eventId', async (req, res) => {
-	try {
-		const { eventId } = req.params;
-		console.log(
-			'[DELETE /api/trailer-bookings/event/:eventId] Received request for eventId:',
-			eventId
-		);
+// DELETE /api/trailer-bookings/event/:eventId - Delete all bookings for event
+router.delete(
+	'/event/:eventId',
+	authenticateToken,
+	async (req: AuthRequest, res) => {
+		try {
+			const platoonId = getPlatoonId(req);
+			const { eventId } = req.params;
+			console.log(
+				'[DELETE /api/trailer-bookings/event/:eventId] Received request for eventId:',
+				eventId
+			);
 
-		const result = await prisma.trailerBooking.deleteMany({
-			where: { eventId },
-		});
+			const result = await prisma.trailerBooking.deleteMany({
+				where: { eventId, platoonId },
+			});
 
-		console.log(
-			`[DELETE /api/trailer-bookings/event/:eventId] Deleted ${result.count} trailer bookings`
-		);
+			console.log(
+				`[DELETE /api/trailer-bookings/event/:eventId] Deleted ${result.count} trailer bookings`
+			);
 
-		res.json({
-			message: `Deleted ${result.count} trailer bookings for event ${eventId}`,
-			count: result.count,
-		});
-	} catch (error) {
-		console.error('Error deleting trailer bookings by eventId:', error);
-		res.status(500).json({ error: 'Failed to delete trailer bookings' });
+			res.json({
+				message: `Deleted ${result.count} trailer bookings for event ${eventId}`,
+				count: result.count,
+			});
+		} catch (error) {
+			console.error('Error deleting trailer bookings by eventId:', error);
+			res.status(500).json({ error: 'Failed to delete trailer bookings' });
+		}
 	}
-});
+);
 
 // POST check trailer availability
-router.post('/check-availability', async (req, res) => {
-	try {
-		const { trailerId, startDate, endDate, startTime, endTime, excludeBookingId } =
-			req.body;
+router.post(
+	'/check-availability',
+	authenticateToken,
+	async (req: AuthRequest, res) => {
+		try {
+			const { trailerId, startDate, endDate, startTime, endTime, excludeBookingId } =
+				req.body;
 
-		if (!trailerId || !startDate || !endDate || !startTime || !endTime) {
-			return res.status(400).json({ error: 'Missing required fields' });
+			if (!trailerId || !startDate || !endDate || !startTime || !endTime) {
+				return res.status(400).json({ error: 'Missing required fields' });
+			}
+
+			const start = new Date(startDate);
+			const end = new Date(endDate);
+
+			// Check for conflicting bookings
+			const conflicts = await prisma.trailerBooking.findMany({
+				where: {
+					platoonId,
+					trailerId,
+					status: 'ACTIVE',
+					id: excludeBookingId ? { not: excludeBookingId } : undefined,
+					OR: [
+						{
+							AND: [{ startDate: { lte: end } }, { endDate: { gte: start } }],
+						},
+					],
+				},
+				include: {
+					trailer: true,
+				},
+			});
+
+			const available = conflicts.length === 0;
+
+			res.json({
+				available,
+				conflicts,
+			});
+		} catch (error) {
+			console.error('Error checking trailer availability:', error);
+			res.status(500).json({ error: 'Failed to check trailer availability' });
 		}
-
-		const start = new Date(startDate);
-		const end = new Date(endDate);
-
-		// Check for conflicting bookings
-		const conflicts = await prisma.trailerBooking.findMany({
-			where: {
-				trailerId,
-				status: 'ACTIVE',
-				id: excludeBookingId ? { not: excludeBookingId } : undefined,
-				OR: [
-					{
-						AND: [{ startDate: { lte: end } }, { endDate: { gte: start } }],
-					},
-				],
-			},
-			include: {
-				trailer: true,
-			},
-		});
-
-		const available = conflicts.length === 0;
-
-		res.json({
-			available,
-			conflicts,
-		});
-	} catch (error) {
-		console.error('Error checking trailer availability:', error);
-		res.status(500).json({ error: 'Failed to check trailer availability' });
 	}
-});
+);
 
 export default router;

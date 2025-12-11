@@ -1,6 +1,7 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { logActivity } from '../utils/activityLogger';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -18,12 +19,19 @@ interface OrderItem {
 }
 
 // GET /api/orders - Get all orders sorted by date (newest first)
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const orders = await prisma.logisticalOrder.findMany({
+			where: { platoonId },
 			orderBy: { orderDate: 'desc' },
 		});
-		res.json(orders);
+		// Map platoonName to platoon for frontend compatibility
+		const mappedOrders = orders.map(order => ({
+			...order,
+			platoon: order.platoonName,
+		}));
+		res.json(mappedOrders);
 	} catch (error) {
 		console.error('Error fetching orders:', error);
 		res.status(500).json({ error: 'Failed to fetch orders' });
@@ -31,16 +39,22 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/orders/:id - Get single order
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const order = await prisma.logisticalOrder.findUnique({
-			where: { id },
+			where: { id, platoonId },
 		});
 		if (!order) {
 			return res.status(404).json({ error: 'Order not found' });
 		}
-		res.json(order);
+		// Map platoonName to platoon for frontend compatibility
+		const mappedOrder = {
+			...order,
+			platoon: order.platoonName,
+		};
+		res.json(mappedOrder);
 	} catch (error) {
 		console.error('Error fetching order:', error);
 		res.status(500).json({ error: 'Failed to fetch order' });
@@ -48,8 +62,9 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/orders - Create new order and subtract from inventory
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			orderDate,
 			platoon,
@@ -69,8 +84,9 @@ router.post('/', async (req, res) => {
 		// Create order first
 		const order = await prisma.logisticalOrder.create({
 			data: {
+				platoonId,
 				orderDate: new Date(orderDate),
-				platoon,
+				platoonName: platoon,
 				company,
 				personInChargeRank,
 				personInChargeName,
@@ -148,6 +164,8 @@ router.post('/', async (req, res) => {
 		}
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'ORDERS',
 			action: 'CREATE',
 			entityType: 'Order',
@@ -165,17 +183,20 @@ router.post('/', async (req, res) => {
 });
 
 // PATCH /api/orders/:id/status - Update order status
-router.patch('/:id/status', async (req, res) => {
+router.patch('/:id/status', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const { status } = req.body;
 
 		const order = await prisma.logisticalOrder.update({
-			where: { id },
+			where: { id, platoonId },
 			data: { status },
 		});
 
 		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
 			module: 'ORDERS',
 			action: 'UPDATE',
 			entityType: 'Order',
@@ -192,14 +213,15 @@ router.patch('/:id/status', async (req, res) => {
 	}
 });
 
-// POST /api/orders/:id/return - Process item returns
-router.post('/:id/return', async (req, res) => {
+// POST /api/orders/:id/return - Return items to inventory
+router.post('/:id/return', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const { returns } = req.body; // Array of { itemIndex: number, returnQuantity: number }
 
 		const order = await prisma.logisticalOrder.findUnique({
-			where: { id },
+			where: { id, platoonId },
 		});
 
 		if (!order) {
@@ -292,7 +314,7 @@ router.post('/:id/return', async (req, res) => {
 
 		// Update order with new items data
 		const updatedOrder = await prisma.logisticalOrder.update({
-			where: { id },
+			where: { id, platoonId },
 			data: { orderItems: JSON.stringify(items) },
 		});
 
@@ -304,11 +326,12 @@ router.post('/:id/return', async (req, res) => {
 });
 
 // DELETE /api/orders/:id - Delete order (without restoring inventory)
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		await prisma.logisticalOrder.delete({
-			where: { id },
+			where: { id, platoonId },
 		});
 		res.json({ success: true });
 	} catch (error) {
@@ -318,12 +341,13 @@ router.delete('/:id', async (req, res) => {
 });
 
 // DELETE /api/orders/:id/restore - Delete order AND restore inventory (considering returns)
-router.delete('/:id/restore', async (req, res) => {
+router.delete('/:id/restore', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
 		const order = await prisma.logisticalOrder.findUnique({
-			where: { id },
+			where: { id, platoonId },
 		});
 
 		if (!order) {
@@ -407,7 +431,7 @@ router.delete('/:id/restore', async (req, res) => {
 
 		// Delete the order
 		await prisma.logisticalOrder.delete({
-			where: { id },
+			where: { id, platoonId },
 		});
 
 		res.json({ success: true, restored: true });

@@ -9,8 +9,74 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ============ AUTHENTICATION & MULTI-TENANCY ============
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Many-to-many relationship with platoons
+  memberships  PlatoonMembership[]
+  chatMessages ChatMessage[]
+  activityLogs ActivityLog[]
+
+  @@index([email])
+}
+
+model PlatoonMembership {
+  id        String   @id @default(cuid())
+  userId    String
+  platoonId String
+  isOwner   Boolean  @default(false) // Is the platoon creator
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platoon Platoon @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, platoonId]) // A user can only be in a platoon once
+  @@index([userId])
+  @@index([platoonId])
+}
+
+model Platoon {
+  id             String   @id @default(cuid())
+  name           String // e.g., "Log Platoon 1"
+  inviteCode     String   @unique // 6-character code for joining
+  invitesEnabled Boolean  @default(true) // Can new members join?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations - all data belongs to a platoon
+  memberships       PlatoonMembership[]
+  mapPoints         MapPoint[]
+  routes            Route[]
+  personnel         Personnel[]
+  vehicles          Vehicle[]
+  vehicleBookings   VehicleBooking[]
+  trailers          Trailer[]
+  trailerBookings   TrailerBooking[]
+  supplies          Supply[]
+  journalEntries    JournalEntry[]
+  logisticalOrders  LogisticalOrder[]
+  calendarEvents    CalendarEvent[]
+  commandSquads     CommandSquad[]
+  squads            Squad[]
+  squadMembers      SquadMember[]
+  activityLogs      ActivityLog[]
+  convoyItineraries ConvoyItinerary[]
+  chatMessages      ChatMessage[]
+}
+
 model MapPoint {
   id        String    @id @default(cuid())
+  platoonId String
+  platoon   Platoon   @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   name      String
   type      PointType
   lat       Float
@@ -22,10 +88,14 @@ model MapPoint {
   // Relations
   routesFrom Route[] @relation("RouteFromPoint")
   routesTo   Route[] @relation("RouteToPoint")
+
+  @@index([platoonId])
 }
 
 model Route {
   id           String    @id @default(cuid())
+  platoonId    String
+  platoon      Platoon   @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   name         String
   type         RouteType
   fromPointId  String?
@@ -38,10 +108,14 @@ model Route {
   // Relations
   fromPoint MapPoint? @relation("RouteFromPoint", fields: [fromPointId], references: [id])
   toPoint   MapPoint? @relation("RouteToPoint", fields: [toPointId], references: [id])
+
+  @@index([platoonId])
 }
 
 model Personnel {
   id                String    @id @default(cuid())
+  platoonId         String
+  platoon           Platoon   @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   firstName         String
   lastName          String
   rank              Rank
@@ -54,11 +128,15 @@ model Personnel {
   notes             String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+
+  @@index([platoonId])
 }
 
 model Vehicle {
   id                  String   @id @default(cuid())
-  licensePlate        String   @unique
+  platoonId           String
+  platoon             Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+  licensePlate        String
   name                String
   vehicleType         String // Free text vehicle type
   isFunctional        Boolean  @default(true)
@@ -85,10 +163,15 @@ model Vehicle {
   bookings     VehicleBooking[]
   // Linked supply for fuel tanker vehicles
   linkedSupply Supply?          @relation("VehicleSupply")
+
+  @@unique([platoonId, licensePlate])
+  @@index([platoonId])
 }
 
 model VehicleBooking {
   id                  String        @id @default(cuid())
+  platoonId           String
+  platoon             Platoon       @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   vehicleId           String
   vehicle             Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   // Who booked it (external only - internal personnel bookings are via calendar events)
@@ -115,11 +198,14 @@ model VehicleBooking {
   @@index([vehicleId])
   @@index([startDate, endDate])
   @@index([status])
+  @@index([platoonId])
 }
 
 model Trailer {
   id                  String      @id @default(cuid())
-  licensePlate        String      @unique
+  platoonId           String
+  platoon             Platoon     @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+  licensePlate        String
   name                String
   trailerType         TrailerType
   customTrailerType   String? // Custom type when trailerType is OTHER
@@ -141,10 +227,15 @@ model Trailer {
   linkedSupply Supply?          @relation("TrailerSupply")
   // Bookings for this trailer
   bookings     TrailerBooking[]
+
+  @@unique([platoonId, licensePlate])
+  @@index([platoonId])
 }
 
 model TrailerBooking {
   id                  String        @id @default(cuid())
+  platoonId           String
+  platoon             Platoon       @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   trailerId           String
   trailer             Trailer       @relation(fields: [trailerId], references: [id], onDelete: Cascade)
   // Who booked it (external only - internal personnel bookings are via calendar events)
@@ -171,10 +262,13 @@ model TrailerBooking {
   @@index([trailerId])
   @@index([startDate, endDate])
   @@index([status])
+  @@index([platoonId])
 }
 
 model Supply {
   id              String          @id @default(cuid())
+  platoonId       String
+  platoon         Platoon         @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   natoClass       NATOSupplyClass
   name            String
   quantity        Float
@@ -187,11 +281,15 @@ model Supply {
   linkedVehicle   Vehicle?        @relation("VehicleSupply", fields: [linkedVehicleId], references: [id], onDelete: SetNull)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+
+  @@index([platoonId])
 }
 
 model JournalEntry {
   id                       String   @id @default(cuid())
-  date                     DateTime @unique
+  platoonId                String
+  platoon                  Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+  date                     DateTime
   notes                    String? // Large text field
   retrospectivePersonnel   String?
   retrospectiveInstruction String?
@@ -203,12 +301,17 @@ model JournalEntry {
   perspectiveConduct       String?
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
+
+  @@unique([platoonId, date])
+  @@index([platoonId])
 }
 
 model LogisticalOrder {
   id                 String      @id @default(cuid())
+  platoonId          String
+  platoon            Platoon     @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   orderDate          DateTime
-  platoon            String // e.g., "Log Platoon 1"
+  platoonName        String // e.g., "Log Platoon 1"
   company            String // e.g., "Cp log 1"
   personInChargeRank String // Rank of person in charge
   personInChargeName String // Name of person in charge
@@ -217,10 +320,14 @@ model LogisticalOrder {
   orderItems         String // JSON array of OrderItem
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
+
+  @@index([platoonId])
 }
 
 model CalendarEvent {
   id                String    @id @default(cuid())
+  platoonId         String
+  platoon           Platoon   @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   title             String
   date              DateTime // The day of the event
   startTime         String // "08:00" format
@@ -242,6 +349,8 @@ model CalendarEvent {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([platoonId])
 }
 
 enum AssignmentMode {
@@ -253,6 +362,8 @@ enum AssignmentMode {
 
 model CommandSquad {
   id              String   @id @default(cuid())
+  platoonId       String
+  platoon         Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   name            String   @default("Command Squad")
   platoonLeaderId String? // Personnel ID of platoon leader
   helperIds       String? // JSON array of Personnel IDs for helpers
@@ -261,10 +372,14 @@ model CommandSquad {
 
   // Related squads under command
   squads Squad[]
+
+  @@index([platoonId])
 }
 
 model Squad {
   id                String       @id @default(cuid())
+  platoonId         String
+  platoon           Platoon      @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   name              String // e.g., "Squad 1", "Alpha Squad"
   order             Int          @default(0) // For ordering squads
   squadLeaderId     String? // Personnel ID of squad leader
@@ -276,10 +391,14 @@ model Squad {
 
   // Squad members
   members SquadMember[]
+
+  @@index([platoonId])
 }
 
 model SquadMember {
   id                  String   @id @default(cuid())
+  platoonId           String
+  platoon             Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   personnelId         String // Personnel ID
   squadId             String
   squad               Squad    @relation(fields: [squadId], references: [id], onDelete: Cascade)
@@ -288,6 +407,7 @@ model SquadMember {
   updatedAt           DateTime @updatedAt
 
   @@unique([personnelId]) // A person can only be in one squad
+  @@index([platoonId])
 }
 
 enum EventType {
@@ -395,6 +515,10 @@ enum NATOSupplyClass {
 // Activity Log for tracking all system changes
 model ActivityLog {
   id          String    @id @default(cuid())
+  platoonId   String
+  platoon     Platoon   @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   module      LogModule // Which part of the app
   action      LogAction // What type of action
   entityType  String? // e.g., "Vehicle", "Personnel", "Order"
@@ -403,6 +527,9 @@ model ActivityLog {
   description String // Full description of the action
   details     String? // JSON for extra data
   timestamp   DateTime  @default(now())
+
+  @@index([platoonId])
+  @@index([userId])
 }
 
 enum LogModule {
@@ -435,6 +562,8 @@ enum LogAction {
 // Convoy Itinerary Model
 model ConvoyItinerary {
   id            String   @id @default(cuid())
+  platoonId     String
+  platoon       Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   name          String
   pen           String // JSON: { lat, lng }
   pec           String // JSON: { lat, lng }
@@ -445,4 +574,20 @@ model ConvoyItinerary {
   avoidAreas    String? // JSON array of avoid areas
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+
+  @@index([platoonId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  platoonId String
+  platoon   Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userName  String // Cached name for display
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([platoonId])
+  @@index([userId])
 }

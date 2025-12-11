@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../contexts/AuthContext';
 import {
 	Plus,
 	Trash2,
@@ -20,6 +21,7 @@ import {
 	Search,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import logoSrc from '../assets/logo.svg';
 
 // Types
 interface Supply {
@@ -153,6 +155,7 @@ const useMediaQuery = (query: string) => {
 
 export default function LogisticalOrders() {
 	const { t } = useTranslation();
+	const { currentPlatoon } = useAuth();
 	const isMobile = useMediaQuery('(max-width: 768px)');
 	const [orders, setOrders] = useState<LogisticalOrder[]>([]);
 	const [supplies, setSupplies] = useState<Supply[]>([]);
@@ -190,7 +193,7 @@ export default function LogisticalOrders() {
 	// Form state
 	const [formData, setFormData] = useState({
 		orderDate: format(new Date(), 'yyyy-MM-dd'),
-		platoon: '',
+		platoon: currentPlatoon?.name || '',
 		company: '',
 		personInChargeRank: 'SERGEANT',
 		personInChargeName: '',
@@ -656,7 +659,7 @@ export default function LogisticalOrders() {
 			<div class="page${isCopy ? ' page-break' : ''}">
 				${isCopy ? `<div class="watermark">${t('orders.copy')}</div>` : ''}
 				<div class="header">
-					<div class="logo">+</div>
+					<div class="logo"><img src="${logoSrc}" style="height: 36px; width: auto;" /></div>
 					<div class="title">
 						<h1>HERMES</h1>
 						<h2>${t('orders.materialDeliveryOrder')}</h2>
@@ -807,7 +810,8 @@ export default function LogisticalOrders() {
 						position: relative;
 						z-index: 1;
 					}
-					.logo { font-size: 48px; margin-right: 15px; }
+					.logo { margin-right: 15px; display: flex; align-items: center; }
+					.logo img { height: 48px; width: auto; }
 					.title { flex: 1; }
 					.title h1 { font-size: 20px; color: #4a5d23; letter-spacing: 2px; }
 					.title h2 { font-size: 14px; font-weight: normal; color: #666; margin-top: 4px; }
@@ -944,7 +948,7 @@ export default function LogisticalOrders() {
 		setShowForm(false);
 		setFormData({
 			orderDate: format(new Date(), 'yyyy-MM-dd'),
-			platoon: '',
+			platoon: currentPlatoon?.name || '',
 			company: '',
 			personInChargeRank: 'SERGEANT',
 			personInChargeName: '',
@@ -2304,7 +2308,7 @@ export default function LogisticalOrders() {
 														}}
 													>
 														<Printer size={isMobile ? 12 : 14} />{' '}
-														{isMobile ? '🖨' : t('common.print')}
+														{isMobile ? t('common.print') : t('common.print')}
 													</button>
 													<button
 														className="btn btn-small btn-secondary"
@@ -2322,7 +2326,9 @@ export default function LogisticalOrders() {
 														}}
 													>
 														<Undo2 size={isMobile ? 12 : 14} />{' '}
-														{isMobile ? '↩' : t('orders.recipientReturn')}
+														{isMobile
+															? t('orders.mobile.returnsShort')
+															: t('orders.recipientReturn')}
 													</button>
 												</div>
 											</div>

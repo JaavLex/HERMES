@@ -29,6 +29,7 @@ import {
 	Thermometer,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import PlatoonChat from './PlatoonChat';
 
 interface Personnel {
 	id: string;
@@ -276,8 +277,8 @@ export default function Dashboard() {
 			}
 		};
 		fetchData();
-		// Refresh every 2 minutes
-		const interval = setInterval(fetchData, 120000);
+		// Refresh every 30 seconds for real-time updates
+		const interval = setInterval(fetchData, 30000);
 		return () => clearInterval(interval);
 	}, []);
 
@@ -938,6 +939,11 @@ export default function Dashboard() {
 							</span>
 						</div>
 					)}
+				</div>
+
+				{/* Row 4: Platoon Chat */}
+				<div className="dash-section dash-chat-section">
+					<PlatoonChat />
 				</div>
 			</div>
 		</div>

@@ -2,6 +2,7 @@ import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import { broadcastLog } from './logStream';
 import { logActivity } from '../utils/activityLogger';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -86,22 +87,32 @@ async function fetchOSRMRoute(
 			'info'
 		);
 
-		const response = await fetch(url);
-		if (!response.ok) {
-			throw new Error(`OSRM API failed: ${response.status}`);
-		}
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
 
-		const data = await response.json();
+		try {
+			const response = await fetch(url, { signal: controller.signal });
+			clearTimeout(timeoutId);
 
-		if (data.routes && data.routes.length > 0) {
-			const route = data.routes[0];
-			log(
-				`✅ OSRM returned route with ${route.geometry.coordinates.length} points`,
-				'success'
-			);
-			return route.geometry;
-		} else {
-			throw new Error('No route found by OSRM');
+			if (!response.ok) {
+				throw new Error(`OSRM API failed: ${response.status}`);
+			}
+
+			const data = await response.json();
+
+			if (data.routes && data.routes.length > 0) {
+				const route = data.routes[0];
+				log(
+					`✅ OSRM returned route with ${route.geometry.coordinates.length} points`,
+					'success'
+				);
+				return route.geometry;
+			} else {
+				throw new Error('No route found by OSRM');
+			}
+		} catch (fetchError) {
+			clearTimeout(timeoutId);
+			throw fetchError;
 		}
 	} catch (error) {
 		log(`⚠️ OSRM routing failed: ${(error as Error).message}`, 'warning');
@@ -316,10 +327,21 @@ async function fetchDirectOSRMRoute(
 ) {
 	try {
 		const url = `https://router.project-osrm.org/route/v1/${profile}/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
-		const response = await fetch(url);
-		if (!response.ok) return null;
-		const data = await response.json();
-		return data.routes?.[0]?.geometry || null;
+
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+		try {
+			const response = await fetch(url, { signal: controller.signal });
+			clearTimeout(timeoutId);
+
+			if (!response.ok) return null;
+			const data = await response.json();
+			return data.routes?.[0]?.geometry || null;
+		} catch (fetchError) {
+			clearTimeout(timeoutId);
+			return null;
+		}
 	} catch {
 		return null;
 	}
@@ -866,10 +888,21 @@ async function fetchSimpleOSRMSegment(
 ): Promise<number[][] | null> {
 	try {
 		const url = `https://router.project-osrm.org/route/v1/${profile}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
-		const response = await fetch(url);
-		if (!response.ok) return null;
-		const data = await response.json();
-		return data.routes?.[0]?.geometry?.coordinates || null;
+
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+		try {
+			const response = await fetch(url, { signal: controller.signal });
+			clearTimeout(timeoutId);
+
+			if (!response.ok) return null;
+			const data = await response.json();
+			return data.routes?.[0]?.geometry?.coordinates || null;
+		} catch (fetchError) {
+			clearTimeout(timeoutId);
+			return null;
+		}
 	} catch {
 		return null;
 	}
@@ -1278,8 +1311,9 @@ async function generateRouteWithMustGoPoints(
 }
 
 // POST /api/routes/generate - Generate routes from logPoint to ILT
-router.post('/generate', async (req, res) => {
+router.post('/generate', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const {
 			logPointId,
 			iltId,
@@ -1295,8 +1329,12 @@ router.post('/generate', async (req, res) => {
 		);
 
 		// Fetch the points
-		const logPoint = await prisma.mapPoint.findUnique({ where: { id: logPointId } });
-		const iltPoint = await prisma.mapPoint.findUnique({ where: { id: iltId } });
+		const logPoint = await prisma.mapPoint.findUnique({
+			where: { id: logPointId, platoonId },
+		});
+		const iltPoint = await prisma.mapPoint.findUnique({
+			where: { id: iltId, platoonId },
+		});
 
 		if (!logPoint || !iltPoint) {
 			log(`❌ Invalid point IDs provided`, 'error');
@@ -1336,6 +1374,7 @@ router.post('/generate', async (req, res) => {
 
 					const route = await prisma.route.create({
 						data: {
+							platoonId,
 							name: routeName,
 							type: routeType,
 							fromPointId: logPoint.id,
@@ -1390,6 +1429,8 @@ router.post('/generate', async (req, res) => {
 		// Log each generated route
 		for (const route of routes) {
 			await logActivity({
+				userId: req.user?.userId,
+				platoonId,
 				module: 'ROUTES',
 				action: 'GENERATE',
 				entityType: 'Route',
@@ -1412,9 +1453,11 @@ router.post('/generate', async (req, res) => {
 });
 
 // GET /api/routes - Get all routes
-router.get('/', async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const routes = await prisma.route.findMany({
+			where: { platoonId },
 			include: {
 				fromPoint: true,
 				toPoint: true,
@@ -1437,15 +1480,16 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/routes/:id/export - Export route in different formats
-router.get('/:id/export', async (req, res) => {
+router.get('/:id/export', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 		const { format = 'geojson' } = req.query;
 
 		console.log(`Exporting route ${id} as ${format}`);
 
 		const route = await prisma.route.findUnique({
-			where: { id },
+			where: { id, platoonId },
 			include: {
 				fromPoint: true,
 				toPoint: true,
@@ -1533,18 +1577,21 @@ router.get('/:id/export', async (req, res) => {
 });
 
 // DELETE /api/routes/:id - Delete route
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
+		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const route = await prisma.route.findUnique({ where: { id } });
+		const route = await prisma.route.findUnique({ where: { id, platoonId } });
 
 		await prisma.route.delete({
-			where: { id },
+			where: { id, platoonId },
 		});
 
 		if (route) {
 			await logActivity({
+				userId: req.user?.userId,
+				platoonId,
 				module: 'ROUTES',
 				action: 'DELETE',
 				entityType: 'Route',
