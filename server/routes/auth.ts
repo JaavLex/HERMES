@@ -1,7 +1,6 @@
 import express from 'express';
 import { prisma } from '../utils/prisma.js';
 import {
-import { prisma } from '../utils/prisma.js';
 	generateInviteCode,
 	hashPassword,
 	verifyPassword,
