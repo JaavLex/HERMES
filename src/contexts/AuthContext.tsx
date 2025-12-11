@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { API_ENDPOINTS } from '../config/api';
 
 interface Platoon {
 	id: string;
@@ -53,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 	const verifyToken = async () => {
 		try {
-			const response = await fetch('http://localhost:3001/api/auth/verify', {
+			const response = await fetch(API_ENDPOINTS.auth.verify, {
 				credentials: 'include',
 			});
 
@@ -71,7 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	};
 
 	const login = async (email: string, password: string) => {
-		const response = await fetch('http://localhost:3001/api/auth/login', {
+		const response = await fetch(API_ENDPOINTS.auth.login, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			credentials: 'include',
@@ -90,7 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	};
 
 	const register = async (registerData: RegisterData) => {
-		const response = await fetch('http://localhost:3001/api/auth/register', {
+		const response = await fetch(API_ENDPOINTS.auth.register, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			credentials: 'include',
@@ -109,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	};
 
 	const switchPlatoon = async (platoonId: string) => {
-		const response = await fetch('http://localhost:3001/api/auth/switch-platoon', {
+		const response = await fetch(API_ENDPOINTS.auth.switchPlatoon, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			credentials: 'include',
@@ -129,7 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	};
 
 	const joinPlatoon = async (inviteCode: string) => {
-		const response = await fetch('http://localhost:3001/api/auth/join-platoon', {
+		const response = await fetch(API_ENDPOINTS.auth.joinPlatoon, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			credentials: 'include',
@@ -146,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	};
 
 	const createPlatoon = async (platoonName: string) => {
-		const response = await fetch('http://localhost:3001/api/auth/create-platoon', {
+		const response = await fetch(API_ENDPOINTS.auth.createPlatoon, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			credentials: 'include',
@@ -163,7 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	};
 
 	const refreshPlatoons = async () => {
-		const response = await fetch('http://localhost:3001/api/auth/platoons', {
+		const response = await fetch(API_ENDPOINTS.auth.platoons, {
 			credentials: 'include',
 		});
 
@@ -174,7 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	};
 
 	const logout = async () => {
-		await fetch('http://localhost:3001/api/auth/logout', {
+		await fetch(API_ENDPOINTS.auth.logout, {
 			method: 'POST',
 			credentials: 'include',
 		});
