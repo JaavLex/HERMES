@@ -95,7 +95,7 @@ if (isProduction) {
 // Rate limiting
 const generalLimiter = rateLimit({
 	windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000'), // 15 minutes
-	max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100'),
+	max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000'), // Increased from 100 to 1000
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: 'Too many requests from this IP, please try again later.',
@@ -103,7 +103,7 @@ const generalLimiter = rateLimit({
 
 const authLimiter = rateLimit({
 	windowMs: parseInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS || '900000'), // 15 minutes
-	max: parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || '5'),
+	max: parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || '20'), // Increased from 5 to 20
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: 'Too many authentication attempts, please try again later.',
