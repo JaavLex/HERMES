@@ -18,6 +18,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { renderToString } from 'react-dom/server';
 import { NATOSymbol } from './NATOSymbols';
+import { API_ENDPOINTS } from '../config/api';
 
 // Add pulse animation styles
 const pulseStyle = document.createElement('style');
@@ -1617,7 +1618,7 @@ async function fetchRouteViaWaypoints(
 		`${to.lng},${to.lat}`,
 	].join(';');
 
-	const url = `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
+	const url = `${API_ENDPOINTS.proxy.osrm}/route/v1/driving/${coordStr}?overview=full&geometries=geojson`;
 
 	try {
 		const response = await fetch(url);
@@ -1721,7 +1722,7 @@ async function fetchRouteWithAvoidance(
 	log: (msg: string) => void
 ): Promise<[number, number][]> {
 	try {
-		const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+		const url = `${API_ENDPOINTS.proxy.osrm}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
 		const response = await fetch(url);
 
 		if (!response.ok) throw new Error('OSRM failed');
@@ -1802,7 +1803,7 @@ async function fetchRouteWithWaypoints(
 		const segTo = allPoints[i + 1];
 
 		try {
-			const url = `https://router.project-osrm.org/route/v1/driving/${segFrom.lng},${segFrom.lat};${segTo.lng},${segTo.lat}?overview=full&geometries=geojson`;
+			const url = `${API_ENDPOINTS.proxy.osrm}/route/v1/driving/${segFrom.lng},${segFrom.lat};${segTo.lng},${segTo.lat}?overview=full&geometries=geojson`;
 			const response = await fetch(url);
 			const data = await response.json();
 
@@ -2131,16 +2132,14 @@ async function findLargeParkingBetweenPaths(
         node["highway"="services"](around:${searchRadius},${centerLat},${centerLng});
         way["highway"="services"](around:${searchRadius},${centerLat},${centerLng});
       );
-      out center body;
-    `;
+		out center body;
+	`;
 
-		const response = await fetch('https://overpass-api.de/api/interpreter', {
-			method: 'POST',
-			body: `data=${encodeURIComponent(overpassQuery)}`,
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-		});
-
-		if (!response.ok) {
+	const response = await fetch(API_ENDPOINTS.proxy.overpass, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ query: `data=${encodeURIComponent(overpassQuery)}` }),
+	});		if (!response.ok) {
 			log(`Overpass API error: ${response.status}`);
 			return null;
 		}

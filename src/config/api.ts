@@ -18,5 +18,9 @@ export const API_ENDPOINTS = {
     joinPlatoon: `${API_BASE_URL}/api/auth/join-platoon`,
     createPlatoon: `${API_BASE_URL}/api/auth/create-platoon`,
     platoons: `${API_BASE_URL}/api/auth/platoons`,
-  }
+  },
+  proxy: {
+    osrm: `${API_BASE_URL}/api/proxy/osrm`,
+    overpass: `${API_BASE_URL}/api/proxy/overpass`,
+  },
 };

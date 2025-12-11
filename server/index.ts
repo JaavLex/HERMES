@@ -32,6 +32,7 @@ import trailerBookingsRoutes from './routes/trailerBookings.js';
 import convoysRoutes from './routes/convoys.js';
 import chatRoutes from './routes/chat.js';
 import platoonRoutes from './routes/platoon.js';
+import proxyRoutes from './routes/proxy.js';
 import { prisma } from './utils/prisma.js';
 
 // Load environment variables
@@ -168,6 +169,7 @@ app.use('/api/trailer-bookings', trailerBookingsRoutes);
 app.use('/api/convoys', convoysRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/platoon', platoonRoutes);
+app.use('/api/proxy', proxyRoutes);
 
 // Serve static files from the dist directory
 const distPath = path.join(__dirname, '..', 'dist');
