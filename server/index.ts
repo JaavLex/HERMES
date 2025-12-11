@@ -63,17 +63,26 @@ app.use(compression());
 
 // Logging middleware
 if (isProduction) {
-	// Production: Log to file
-	const logDir = process.env.LOG_FILE_PATH
-		? path.dirname(process.env.LOG_FILE_PATH)
-		: '/var/log/hermes';
-	if (!fs.existsSync(logDir)) {
-		fs.mkdirSync(logDir, { recursive: true });
+	// Production: Log to console on Heroku, file on traditional servers
+	const logFilePath = process.env.LOG_FILE_PATH;
+	
+	if (logFilePath) {
+		// Traditional server with file logging
+		const logDir = path.dirname(logFilePath);
+		try {
+			if (!fs.existsSync(logDir)) {
+				fs.mkdirSync(logDir, { recursive: true });
+			}
+			const accessLogStream = fs.createWriteStream(logFilePath, { flags: 'a' });
+			app.use(morgan('combined', { stream: accessLogStream }));
+		} catch (error) {
+			console.warn('Could not create log file, logging to console:', error);
+			app.use(morgan('combined'));
+		}
+	} else {
+		// Heroku or cloud platform: log to console
+		app.use(morgan('combined'));
 	}
-	const accessLogStream = fs.createWriteStream(path.join(logDir, 'access.log'), {
-		flags: 'a',
-	});
-	app.use(morgan('combined', { stream: accessLogStream }));
 } else {
 	// Development: Log to console
 	app.use(morgan('dev'));
