@@ -1,0 +1,82 @@
+{
+  "name": "HERMES Logistics Manager",
+  "description": "Military logistics management system - Readiness isn't paperwork",
+  "repository": "https://github.com/JaavLex/MILLog-Manager",
+  "keywords": ["logistics", "military", "nodejs", "react", "typescript", "prisma", "postgresql"],
+  "buildpacks": [
+    {
+      "url": "heroku/nodejs"
+    }
+  ],
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "addons": [
+    {
+      "plan": "heroku-postgresql:mini",
+      "as": "DATABASE"
+    },
+    {
+      "plan": "scheduler:standard",
+      "as": "SCHEDULER"
+    },
+    {
+      "plan": "papertrail:choklad",
+      "as": "LOGGING"
+    }
+  ],
+  "env": {
+    "NODE_ENV": {
+      "description": "Node environment",
+      "value": "production",
+      "required": true
+    },
+    "JWT_SECRET": {
+      "description": "JWT secret for authentication (MUST be strong, 64+ characters)",
+      "generator": "secret",
+      "required": true
+    },
+    "FRONTEND_URL": {
+      "description": "Frontend URL for CORS",
+      "value": "https://your-app-name.herokuapp.com",
+      "required": true
+    },
+    "ALLOWED_ORIGINS": {
+      "description": "Comma-separated allowed origins for CORS",
+      "value": "https://your-app-name.herokuapp.com",
+      "required": true
+    },
+    "RATE_LIMIT_WINDOW_MS": {
+      "description": "Rate limit window in milliseconds",
+      "value": "900000",
+      "required": false
+    },
+    "RATE_LIMIT_MAX_REQUESTS": {
+      "description": "Max requests per window",
+      "value": "100",
+      "required": false
+    },
+    "AUTH_RATE_LIMIT_WINDOW_MS": {
+      "description": "Auth rate limit window in milliseconds",
+      "value": "900000",
+      "required": false
+    },
+    "AUTH_RATE_LIMIT_MAX_REQUESTS": {
+      "description": "Max auth requests per window",
+      "value": "5",
+      "required": false
+    },
+    "LOG_LEVEL": {
+      "description": "Logging level",
+      "value": "info",
+      "required": false
+    }
+  },
+  "scripts": {
+    "postdeploy": "npx prisma generate"
+  },
+  "stack": "heroku-22"
+}

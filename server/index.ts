@@ -1,8 +1,14 @@
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import compression from 'compression';
+import morgan from 'morgan';
+import rateLimit from 'express-rate-limit';
 import { PrismaClient } from '@prisma/client';
 import { config } from 'dotenv';
+import fs from 'fs';
+import path from 'path';
 
 // Import routes
 import authRoutes from './routes/auth.js';
@@ -30,23 +36,94 @@ config();
 const app = express();
 const prisma = new PrismaClient();
 const PORT = process.env.PORT || 3001;
+const isProduction = process.env.NODE_ENV === 'production';
 
-// Middleware
+// Security: Helmet middleware for security headers
 app.use(
-	cors({
-		origin: [
+	helmet({
+		contentSecurityPolicy: {
+			directives: {
+				defaultSrc: ["'self'"],
+				scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+				styleSrc: ["'self'", "'unsafe-inline'"],
+				imgSrc: ["'self'", 'data:', 'https:'],
+				connectSrc: ["'self'"],
+				fontSrc: ["'self'", 'data:'],
+				objectSrc: ["'none'"],
+				mediaSrc: ["'self'"],
+				frameSrc: ["'none'"],
+			},
+		},
+		crossOriginEmbedderPolicy: false,
+	})
+);
+
+// Compression middleware
+app.use(compression());
+
+// Logging middleware
+if (isProduction) {
+	// Production: Log to file
+	const logDir = process.env.LOG_FILE_PATH
+		? path.dirname(process.env.LOG_FILE_PATH)
+		: '/var/log/hermes';
+	if (!fs.existsSync(logDir)) {
+		fs.mkdirSync(logDir, { recursive: true });
+	}
+	const accessLogStream = fs.createWriteStream(path.join(logDir, 'access.log'), {
+		flags: 'a',
+	});
+	app.use(morgan('combined', { stream: accessLogStream }));
+} else {
+	// Development: Log to console
+	app.use(morgan('dev'));
+}
+
+// Rate limiting
+const generalLimiter = rateLimit({
+	windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000'), // 15 minutes
+	max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100'),
+	standardHeaders: true,
+	legacyHeaders: false,
+	message: 'Too many requests from this IP, please try again later.',
+});
+
+const authLimiter = rateLimit({
+	windowMs: parseInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS || '900000'), // 15 minutes
+	max: parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || '5'),
+	standardHeaders: true,
+	legacyHeaders: false,
+	message: 'Too many authentication attempts, please try again later.',
+	skipSuccessfulRequests: true,
+});
+
+// Apply rate limiting
+app.use('/api/', generalLimiter);
+app.use('/api/auth', authLimiter);
+
+// CORS configuration
+const allowedOrigins = isProduction
+	? process.env.ALLOWED_ORIGINS?.split(',') || [
+			process.env.FRONTEND_URL || 'https://your-domain.com',
+	  ]
+	: [
 			'http://localhost:5173',
 			'http://localhost:5174',
 			'http://localhost:5175',
 			'http://127.0.0.1:5173',
 			'http://127.0.0.1:5174',
 			'http://127.0.0.1:5175',
-		], // Allow multiple Vite ports
-		credentials: true, // Allow cookies
+	  ];
+
+app.use(
+	cors({
+		origin: allowedOrigins,
+		credentials: true,
 		methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
 		allowedHeaders: ['Content-Type', 'Authorization'],
 	})
 );
+
 app.use(cookieParser());
 app.use(express.json({ limit: '50mb' })); // Increased limit for convoy GeoJSON data
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
@@ -75,25 +152,64 @@ app.use('/api/platoon', platoonRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
-	res.json({ status: 'OK', message: 'HERMES Server is running' });
+	res.json({
+		status: 'OK',
+		message: 'HERMES Server is running',
+		timestamp: new Date().toISOString(),
+		environment: process.env.NODE_ENV || 'development',
+		uptime: process.uptime(),
+	});
+});
+
+// Metrics endpoint for Prometheus (optional)
+app.get('/metrics', (req, res) => {
+	// Add Prometheus metrics here if needed
+	res.set('Content-Type', 'text/plain');
+	res.send('# HELP hermes_up Server status\n# TYPE hermes_up gauge\nhermes_up 1\n');
 });
 
 // Error handling middleware
 app.use((err: any, req: any, res: any, next: any) => {
-	console.error(err.stack);
-	res.status(500).json({ error: 'Something went wrong!' });
+	console.error('Error:', err);
+
+	// Don't leak error details in production
+	const errorMessage = isProduction
+		? 'An error occurred processing your request'
+		: err.message;
+
+	res.status(err.status || 500).json({
+		error: errorMessage,
+		...(isProduction ? {} : { stack: err.stack }),
+	});
 });
 
 // Graceful shutdown
-process.on('SIGINT', async () => {
-	console.log('Shutting down gracefully...');
-	await prisma.$disconnect();
-	process.exit(0);
-});
+const gracefulShutdown = async (signal: string) => {
+	console.log(`\n${signal} received. Shutting down gracefully...`);
 
-app.listen(PORT, () => {
-	console.log(`🚀 Server running on http://localhost:${PORT}`);
+	// Stop accepting new connections
+	server.close(() => {
+		console.log('HTTP server closed');
+	});
+
+	// Close database connections
+	await prisma.$disconnect();
+	console.log('Database connections closed');
+
+	process.exit(0);
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+// Start server
+const server = app.listen(PORT, () => {
+	console.log(`🚀 HERMES Server running on http://localhost:${PORT}`);
 	console.log(`📊 Health check: http://localhost:${PORT}/api/health`);
+	console.log(`🔒 Environment: ${process.env.NODE_ENV || 'development'}`);
+	if (isProduction) {
+		console.log('✅ Production security enabled');
+	}
 });
 
 export default app;

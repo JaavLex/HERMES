@@ -955,6 +955,20 @@ npm run db:studio
 
 ## 🚢 Deployment
 
+### 🎯 Quick Deploy to Heroku (Recommended)
+
+[![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy)
+
+**One-command setup:**
+
+```bash
+bash scripts/heroku-setup.sh
+```
+
+See **[HEROKU_DEPLOYMENT.md](HEROKU_DEPLOYMENT.md)** for complete Heroku deployment guide.
+
+---
+
 ### Production Build
 
 ```bash
@@ -966,136 +980,286 @@ npm run build
 
 ### Environment Configuration
 
-Create `.env` file in project root:
+Create `.env.production` file:
 
 ```env
-# Database
-DATABASE_URL="file:./dev.db"  # SQLite for dev
-# DATABASE_URL="postgresql://user:pass@localhost:5432/hermes"  # PostgreSQL for prod
+# Database (PostgreSQL for production)
+DATABASE_URL="postgresql://user:pass@localhost:5432/hermes"
 
-# JWT Secret (generate strong secret for production)
-JWT_SECRET="your-secure-random-secret-here"
+# JWT Secret (REQUIRED - 64+ characters)
+# Generate with: openssl rand -base64 64
+JWT_SECRET="your-secure-random-secret-here-minimum-64-characters"
 
-# Server Port
+# Server
 PORT=3001
-
-# Node Environment
 NODE_ENV=production
+
+# CORS Configuration
+FRONTEND_URL="https://your-domain.com"
+ALLOWED_ORIGINS="https://your-domain.com,https://www.your-domain.com"
+
+# Rate Limiting
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX_REQUESTS=100
+AUTH_RATE_LIMIT_WINDOW_MS=900000
+AUTH_RATE_LIMIT_MAX_REQUESTS=5
+
+# Logging
+LOG_LEVEL=info
+LOG_FILE=/var/log/hermes/app.log
 ```
 
 ### Deployment Options
 
-#### Option 1: Traditional Server (VPS/Dedicated)
+#### ⭐ Option 1: Heroku (Cloud Platform) - **RECOMMENDED**
+
+**Fastest deployment with full production features:**
 
 ```bash
-# 1. Upload files to server
-scp -r dist/ server/ prisma/ package*.json user@server:/path/to/app/
+# Quick setup script
+bash scripts/heroku-setup.sh
 
-# 2. SSH into server
-ssh user@server
+# Or manual setup:
+heroku create your-app-name
+heroku addons:create heroku-postgresql:mini
+heroku config:set JWT_SECRET="$(openssl rand -base64 64)"
+git push heroku main
+```
 
-# 3. Install dependencies
-cd /path/to/app
+**Features:**
+
+- ✅ Automatic SSL/TLS
+- ✅ PostgreSQL database included
+- ✅ Automated backups via Scheduler
+- ✅ Zero-downtime deployments
+- ✅ Built-in monitoring
+- ✅ GitHub integration
+
+**Documentation:**
+
+- 📖 [HEROKU_DEPLOYMENT.md](HEROKU_DEPLOYMENT.md) - Complete guide
+- 📋 [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) - Pre-deployment checklist
+
+---
+
+#### Option 2: Docker (Full Production Stack)
+
+Complete production setup with PostgreSQL, Nginx, Prometheus, Grafana:
+
+```bash
+# One-command deployment
+npm run docker:up
+
+# Or step by step:
+docker-compose -f docker-compose.prod.yml build
+docker-compose -f docker-compose.prod.yml up -d
+
+# View logs
+npm run docker:logs
+```
+
+**Included Services:**
+
+- API server with health checks
+- PostgreSQL database
+- Nginx reverse proxy with SSL
+- Prometheus metrics
+- Grafana dashboards
+- Automatic backups
+
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for complete Docker guide.
+
+---
+
+#### Option 3: PM2 (Traditional VPS/Server)
+
+```bash
+# Install dependencies
 npm ci --production
 
-# 4. Setup database
-npm run db:generate
-npm run db:push
+# Setup database
+npm run db:migrate
+npm run db:seed  # Optional: demo data
 
-# 5. Run with PM2 (process manager)
-npm install -g pm2
-pm2 start server/index.js --name hermes-api
-pm2 startup
+# Start with PM2
+npm run start:prod
+
+# Or manually:
+pm2 start ecosystem.config.cjs --env production
 pm2 save
-
-# 6. Serve frontend with Nginx
-# Configure Nginx to serve dist/ folder and proxy /api to localhost:3001
+pm2 startup
 ```
 
-#### Option 2: Docker Deployment
+**Production Setup:**
 
-Create `Dockerfile`:
+- Nginx reverse proxy
+- SSL/TLS certificates (Let's Encrypt)
+- Automated backups via cron
+- Log rotation
+- Monitoring with PM2
 
-```dockerfile
-FROM node:18-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --production
-COPY . .
-RUN npm run db:generate
-RUN npm run build
-EXPOSE 3001
-CMD ["npm", "run", "server:prod"]
-```
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** for PM2 configuration.
 
-```bash
-# Build and run
-docker build -t hermes:alpha-1.0 .
-docker run -p 3001:3001 -v ./data:/app/data hermes:alpha-1.0
-```
-
-#### Option 3: Cloud Platform (Railway, Render, Heroku)
-
-1. Connect GitHub repository
-2. Configure build command: `npm run build`
-3. Configure start command: `npm run server:prod`
-4. Set environment variables
-5. Deploy
+---
 
 ### Production Database
 
-**Recommendation**: Switch from SQLite to PostgreSQL
-
-Update `prisma/schema.prisma`:
+**PostgreSQL Configuration** (already set up):
 
 ```prisma
+// prisma/schema.prisma
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 ```
 
-Benefits:
+**Benefits:**
 
-- Better performance
-- Concurrent connections
-- Advanced features
-- Easier backups
+- High performance and scalability
+- Concurrent connections support
+- Advanced indexing and queries
+- ACID compliance
+- Built-in backup tools
+- Heroku Postgres integration
+
+---
+
+### Security Features (Implemented)
+
+✅ **Production-Ready Security:**
+
+- **Helmet.js**: Security headers (CSP, XSS, HSTS)
+- **Rate Limiting**: 100 req/15min (API), 5 req/15min (auth)
+- **CORS**: Environment-aware origins
+- **JWT Authentication**: HTTP-only secure cookies
+- **Password Hashing**: bcryptjs with salt rounds
+- **Request Compression**: gzip for responses
+- **HTTP Logging**: Morgan (console dev, file production)
+- **Error Handling**: Hidden details in production
+- **Graceful Shutdown**: SIGTERM/SIGINT handling
+
+**Security Documentation:**
+
+- 🔐 [SECURITY.md](SECURITY.md) - Complete security guide
+- ✅ [scripts/security-check.sh](scripts/security-check.sh) - Pre-deployment audit
+
+---
 
 ### Backup Strategy
 
+**Automated Backups** (implemented):
+
 ```bash
-# SQLite backup
-cp prisma/dev.db prisma/dev.db.backup
+# Manual backup
+npm run backup
 
-# PostgreSQL backup
-pg_dump -h localhost -U user -d hermes > backup_$(date +%Y%m%d).sql
+# Restore from backup
+npm run restore
 
-# Automate with cron (daily backups)
-0 2 * * * /path/to/backup.sh
+# Heroku backup
+heroku pg:backups:capture
 ```
 
-### Monitoring
+**Backup Configuration:**
 
-**Recommended Tools**:
+- Daily automated backups (2:00 AM)
+- 30-day retention policy
+- Compressed SQL dumps
+- Heroku Scheduler integration
+- S3 upload support (optional)
 
-- **PM2**: Process monitoring and log management
-- **Nginx**: Reverse proxy with access logs
-- **Prometheus + Grafana**: Metrics and dashboards
-- **Sentry**: Error tracking and alerts
+**Scripts:**
 
-### Security Checklist for Production
+- `scripts/backup.sh` - Traditional server backups
+- `scripts/heroku-backup.sh` - Heroku-specific backups
+- `scripts/restore.sh` - Database restoration
 
-- [ ] HTTPS/TLS enabled (SSL certificate)
-- [ ] Strong JWT_SECRET set
-- [ ] Database connection secured
-- [ ] CORS restricted to frontend domain
-- [ ] Rate limiting on auth endpoints
-- [ ] Helmet.js security headers
-- [ ] Regular dependency updates
-- [ ] Automated backups configured
-- [ ] Monitoring and alerts active
-- [ ] Logs rotated and archived
+---
+
+### Monitoring & Logging
+
+**Production Monitoring:**
+
+- **Prometheus**: Metrics collection (`monitoring/prometheus.yml`)
+- **Grafana**: Dashboards and visualization
+- **PM2**: Process monitoring and auto-restart
+- **Papertrail**: Centralized logging (Heroku)
+- **Alert Rules**: CPU, memory, disk, response time
+
+**Health Check Endpoint:**
+
+```bash
+curl https://your-app.com/api/health
+```
+
+**Monitoring Documentation:**
+
+- 📊 [monitoring/alerts.yml](monitoring/alerts.yml) - Alert rules
+- 📈 Grafana dashboards in `monitoring/grafana/`
+
+---
+
+### 📋 Production Checklist
+
+Before deploying to production:
+
+- [ ] ✅ JWT_SECRET generated (64+ characters)
+- [ ] ✅ PostgreSQL database configured
+- [ ] ✅ CORS origins set correctly
+- [ ] ✅ HTTPS/SSL enabled
+- [ ] ✅ Rate limiting active
+- [ ] ✅ Security headers configured
+- [ ] ✅ Automated backups scheduled
+- [ ] ✅ Monitoring and alerts setup
+- [ ] ✅ Error tracking configured
+- [ ] ✅ Logs being collected
+
+See **[DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md)** for complete checklist.
+
+---
+
+### 📚 Deployment Documentation
+
+| Document                                                 | Purpose                                        |
+| -------------------------------------------------------- | ---------------------------------------------- |
+| [HEROKU_DEPLOYMENT.md](HEROKU_DEPLOYMENT.md)             | Complete Heroku deployment guide (recommended) |
+| [DEPLOYMENT.md](DEPLOYMENT.md)                           | Docker & PM2 deployment guide                  |
+| [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md)       | Pre-deployment verification                    |
+| [SECURITY.md](SECURITY.md)                               | Security hardening guide                       |
+| [QUICKSTART.md](QUICKSTART.md)                           | 5-minute quick start                           |
+| [IMPLEMENTATION_SECURITY.md](IMPLEMENTATION_SECURITY.md) | Implementation summary                         |
+
+---
+
+### 🆘 Quick Commands
+
+```bash
+# Heroku deployment
+bash scripts/heroku-setup.sh          # Interactive setup
+git push heroku main                  # Deploy
+heroku logs --tail                    # Monitor logs
+heroku open                           # Open application
+
+# Docker deployment
+npm run docker:up                     # Start all services
+npm run docker:logs                   # View logs
+npm run docker:down                   # Stop services
+
+# PM2 deployment
+npm run start:prod                    # Start with PM2
+pm2 logs hermes-api                   # View logs
+pm2 restart hermes-api                # Restart
+
+# Database
+npm run db:migrate                    # Run migrations
+npm run db:seed                       # Seed demo data
+npm run backup                        # Backup database
+npm run restore                       # Restore database
+
+# Security
+bash scripts/security-check.sh        # Run security audit
+```
 
 ---
 

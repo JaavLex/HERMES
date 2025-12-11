@@ -12,6 +12,34 @@ dist
 dist-ssr
 *.local
 
+# Environment variables
+.env
+.env.local
+.env.production
+.env.*.local
+!.env.example
+!.env.production.example
+
+# Database
+*.db
+*.db-journal
+/prisma/dev.db
+/prisma/dev.db-journal
+
+# Backups
+/backups/*.sql
+/backups/*.gz
+
+# SSL Certificates
+*.key
+*.crt
+*.pem
+/ssl/*
+
+# PM2
+.pm2
+.pm2/*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
