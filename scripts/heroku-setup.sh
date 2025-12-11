@@ -44,8 +44,8 @@ echo "📦 Adding PostgreSQL database..."
 if heroku addons:info -a "$APP_NAME" DATABASE 2>/dev/null; then
     echo "✅ PostgreSQL already added"
 else
-    heroku addons:create heroku-postgresql:mini -a "$APP_NAME"
-    echo "✅ PostgreSQL added"
+    heroku addons:create heroku-postgresql:essential-0 -a "$APP_NAME"
+    echo "✅ PostgreSQL added (Essential 0 - $5/month)"
 fi
 
 echo ""

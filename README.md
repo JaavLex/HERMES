@@ -1021,7 +1021,7 @@ bash scripts/heroku-setup.sh
 
 # Or manual setup:
 heroku create your-app-name
-heroku addons:create heroku-postgresql:mini
+heroku addons:create heroku-postgresql:essential-0
 heroku config:set JWT_SECRET="$(openssl rand -base64 64)"
 git push heroku main
 ```
