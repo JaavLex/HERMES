@@ -21,6 +21,7 @@ export default function PlatoonChat() {
 	const [currentUserId, setCurrentUserId] = useState<string>('');
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 	const chatContainerRef = useRef<HTMLDivElement>(null);
+	const isInitialMount = useRef(true);
 
 	const scrollToBottom = () => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -36,14 +37,18 @@ export default function PlatoonChat() {
 	}, []);
 
 	useEffect(() => {
+		// Don't auto-scroll on initial mount to prevent unwanted scrolling on mobile dashboard
+		if (isInitialMount.current) {
+			isInitialMount.current = false;
+			return;
+		}
+
 		// Only auto-scroll to bottom if user is already near bottom of chat
-		// or if it's the initial load (prevents unwanted scrolling on mobile)
 		if (chatContainerRef.current) {
 			const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
 			const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
-			const isInitialLoad = scrollTop === 0 && messages.length > 0;
 
-			if (isNearBottom || isInitialLoad) {
+			if (isNearBottom) {
 				scrollToBottom();
 			}
 		}
