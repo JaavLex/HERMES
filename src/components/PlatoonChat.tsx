@@ -36,7 +36,17 @@ export default function PlatoonChat() {
 	}, []);
 
 	useEffect(() => {
-		scrollToBottom();
+		// Only auto-scroll to bottom if user is already near bottom of chat
+		// or if it's the initial load (prevents unwanted scrolling on mobile)
+		if (chatContainerRef.current) {
+			const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
+			const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+			const isInitialLoad = scrollTop === 0 && messages.length > 0;
+
+			if (isNearBottom || isInitialLoad) {
+				scrollToBottom();
+			}
+		}
 	}, [messages]);
 
 	const fetchCurrentUser = async () => {
