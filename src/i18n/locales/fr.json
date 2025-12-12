@@ -1008,7 +1008,13 @@
 		"returnNow": "Retour maintenant",
 		"allReturned": "Tout retourné",
 		"confirmReturns": "Confirmer les retours",
-		"fuelTankers": "Citernes de carburant (Remorques & Véhicules)"
+		"fuelTankers": "Citernes de carburant (Remorques & Véhicules)",
+		"vehicleRequirements": "Exigences véhiculaires",
+		"vehicleDisclaimerTitle": "⚠️ Important : Exigences véhiculaires et logistiques",
+		"vehicleDisclaimerFood": "• La nourriture (Classe I) et le carburant (Classe III) ne peuvent pas être transportés ensemble dans le même véhicule",
+		"vehicleDisclaimerExplosives": "• Les grenades et explosifs (Classe V) nécessitent une garde spéciale, donc un véhicule supplémentaire",
+		"vehicleDisclaimerPlanning": "• Considérez les dimensions et quantités des articles lors de la planification des besoins en transport",
+		"vehicleDisclaimerNote": "Planifiez l'allocation de vos véhicules en conséquence pour respecter ces exigences réglementaires."
 	},
 	"supplies": {
 		"title": "Inventaire approvisionnement",

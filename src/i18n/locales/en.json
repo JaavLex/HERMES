@@ -1006,7 +1006,13 @@
 		"returnNow": "Return Now",
 		"allReturned": "All returned",
 		"confirmReturns": "Confirm Returns",
-		"fuelTankers": "Fuel Tankers (Trailers & Vehicles)"
+		"fuelTankers": "Fuel Tankers (Trailers & Vehicles)",
+		"vehicleRequirements": "Vehicle Requirements",
+		"vehicleDisclaimerTitle": "⚠️ Important: Vehicle and Logistics Requirements",
+		"vehicleDisclaimerFood": "• Food (Class I) and Fuel (Class III) cannot be transported together in the same vehicle",
+		"vehicleDisclaimerExplosives": "• Grenades and explosives (Class V) require a special guard, thus requiring an additional vehicle",
+		"vehicleDisclaimerPlanning": "• Consider item dimensions and quantities when planning transport requirements",
+		"vehicleDisclaimerNote": "Plan your vehicle allocation accordingly to meet these regulatory requirements."
 	},
 	"supplies": {
 		"title": "Supply Inventory",

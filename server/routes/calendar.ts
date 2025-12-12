@@ -25,6 +25,7 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 		if (date) {
 			const queryDate = new Date(date as string);
 			whereClause = {
+				platoonId,
 				date: {
 					gte: new Date(
 						queryDate.getFullYear(),
@@ -42,6 +43,7 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 		// Date range query (for week view)
 		else if (startDate && endDate) {
 			whereClause = {
+				platoonId,
 				date: {
 					gte: new Date(startDate as string),
 					lte: new Date(endDate as string),

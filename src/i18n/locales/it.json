@@ -1008,7 +1008,13 @@
 		"returnNow": "Restituisci ora",
 		"allReturned": "Tutto restituito",
 		"confirmReturns": "Conferma resi",
-		"fuelTankers": "Cisterne carburante (Rimorchi & Veicoli)"
+		"fuelTankers": "Cisterne carburante (Rimorchi & Veicoli)",
+		"vehicleRequirements": "Requisiti veicoli",
+		"vehicleDisclaimerTitle": "⚠️ Importante: Requisiti logistici e veicolari",
+		"vehicleDisclaimerFood": "• Il cibo (Classe I) e il carburante (Classe III) non possono essere trasportati insieme nello stesso veicolo",
+		"vehicleDisclaimerExplosives": "• Granate ed esplosivi (Classe V) richiedono una guardia speciale, quindi un veicolo aggiuntivo",
+		"vehicleDisclaimerPlanning": "• Considera le dimensioni e le quantità degli articoli quando pianifichi i requisiti di trasporto",
+		"vehicleDisclaimerNote": "Pianifica l'allocazione dei veicoli di conseguenza per soddisfare questi requisiti normativi."
 	},
 	"supplies": {
 		"title": "Inventario rifornimenti",

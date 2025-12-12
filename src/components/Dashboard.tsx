@@ -922,7 +922,11 @@ export default function Dashboard() {
 						</div>
 					)}
 					{vehicles.filter(v => !v.isFunctional).length > 0 && (
-						<div className="dash-status-item error">
+						<div 
+							className="dash-status-item error"
+							onClick={() => navigate('/transport')}
+							style={{ cursor: 'pointer' }}
+						>
 							<XCircle size={16} />
 							<span>
 								{vehicles.filter(v => !v.isFunctional).length}{' '}
@@ -931,7 +935,11 @@ export default function Dashboard() {
 						</div>
 					)}
 					{trailers.filter(t => !t.isFunctional).length > 0 && (
-						<div className="dash-status-item error">
+						<div 
+							className="dash-status-item error"
+							onClick={() => navigate('/transport')}
+							style={{ cursor: 'pointer' }}
+						>
 							<XCircle size={16} />
 							<span>
 								{trailers.filter(t => !t.isFunctional).length}{' '}

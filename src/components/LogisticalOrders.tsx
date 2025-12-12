@@ -1539,6 +1539,58 @@ export default function LogisticalOrders() {
 							)}
 						</div>
 
+						{/* Vehicle Requirements Disclaimer */}
+						{orderItems.length > 0 && (
+							<div
+								style={{
+									background: 'var(--warning-bg)',
+									border: '1px solid var(--warning)',
+									borderRadius: '8px',
+									padding: '16px',
+									marginTop: '16px',
+								}}
+							>
+								<div
+									style={{
+										fontSize: '14px',
+										fontWeight: '600',
+										marginBottom: '12px',
+										color: 'var(--warning-dark)',
+									}}
+								>
+									{t('orders.vehicleDisclaimerTitle')}
+								</div>
+								<div
+									style={{
+										fontSize: '13px',
+										color: 'var(--text-primary)',
+										lineHeight: '1.6',
+									}}
+								>
+									<div style={{ marginBottom: '6px' }}>
+										{t('orders.vehicleDisclaimerFood')}
+									</div>
+									<div style={{ marginBottom: '6px' }}>
+										{t('orders.vehicleDisclaimerExplosives')}
+									</div>
+									<div style={{ marginBottom: '6px' }}>
+										{t('orders.vehicleDisclaimerPlanning')}
+									</div>
+									<div
+										style={{
+											marginTop: '12px',
+											paddingTop: '12px',
+											borderTop: '1px solid var(--warning)',
+											fontStyle: 'italic',
+											fontSize: '12px',
+										}}
+									>
+										{t('orders.vehicleDisclaimerNote')}
+									</div>
+								</div>
+							</div>
+						)}
+
 						{/* Add Item Modal */}
 						{showAddItem && (
 							<div

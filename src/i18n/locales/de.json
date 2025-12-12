@@ -1007,7 +1007,13 @@
 		"returnNow": "Jetzt zurückgeben",
 		"allReturned": "Alles zurück",
 		"confirmReturns": "Rückgaben bestätigen",
-		"fuelTankers": "Treibstofftanker (Anhänger & Fahrzeuge)"
+		"fuelTankers": "Treibstofftanker (Anhänger & Fahrzeuge)",
+		"vehicleRequirements": "Fahrzeuganforderungen",
+		"vehicleDisclaimerTitle": "⚠️ Wichtig: Fahrzeug- und Logistikanforderungen",
+		"vehicleDisclaimerFood": "• Lebensmittel (Klasse I) und Kraftstoff (Klasse III) können nicht zusammen im selben Fahrzeug transportiert werden",
+		"vehicleDisclaimerExplosives": "• Granaten und Sprengstoffe (Klasse V) erfordern eine spezielle Wache, daher ein zusätzliches Fahrzeug",
+		"vehicleDisclaimerPlanning": "• Berücksichtigen Sie Artikelabmessungen und -mengen bei der Planung der Transportanforderungen",
+		"vehicleDisclaimerNote": "Planen Sie Ihre Fahrzeugzuweisung entsprechend, um diese regulatorischen Anforderungen zu erfüllen."
 	},
 	"supplies": {
 		"title": "Nachschub-Inventar",
