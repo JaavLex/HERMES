@@ -50,19 +50,19 @@ app.use(
 			directives: {
 				defaultSrc: ["'self'"],
 				scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
-			styleSrc: ["'self'", "'unsafe-inline'"],
-			imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
-			connectSrc: [
-				"'self'",
-				'https://nominatim.openstreetmap.org',
-				'https://api.open-meteo.com',
-				'https://*.tile.openstreetmap.org',
-				'https://router.project-osrm.org',
-				'https://routing.openstreetmap.de',
-				'https://overpass-api.de',
-			],
-			fontSrc: ["'self'", 'data:'],
-			objectSrc: ["'none'"],
+				styleSrc: ["'self'", "'unsafe-inline'"],
+				imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+				connectSrc: [
+					"'self'",
+					'https://nominatim.openstreetmap.org',
+					'https://api.open-meteo.com',
+					'https://*.tile.openstreetmap.org',
+					'https://router.project-osrm.org',
+					'https://routing.openstreetmap.de',
+					'https://overpass-api.de',
+				],
+				fontSrc: ["'self'", 'data:'],
+				objectSrc: ["'none'"],
 				mediaSrc: ["'self'"],
 				frameSrc: ["'none'"],
 			},
@@ -78,7 +78,7 @@ app.use(compression());
 if (isProduction) {
 	// Production: Log to console on Heroku, file on traditional servers
 	const logFilePath = process.env.LOG_FILE_PATH;
-	
+
 	if (logFilePath) {
 		// Traditional server with file logging
 		const logDir = path.dirname(logFilePath);

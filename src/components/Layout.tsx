@@ -144,13 +144,19 @@ export default function Layout({ children }: LayoutProps) {
 						{/* Mobile: Show primary items + More button */}
 						{isMobile && (
 							<>
-								{primaryNavItems.filter(item => !item.desktopOnly).map(item => (
-									<li key={item.to} className="nav-item">
-										<NavLink to={item.to} className="nav-link" title={t(item.label)}>
-											<item.icon size={24} />
-										</NavLink>
-									</li>
-								))}
+								{primaryNavItems
+									.filter(item => !item.desktopOnly)
+									.map(item => (
+										<li key={item.to} className="nav-item">
+											<NavLink
+												to={item.to}
+												className="nav-link"
+												title={t(item.label)}
+											>
+												<item.icon size={24} />
+											</NavLink>
+										</li>
+									))}
 								<li className="nav-item">
 									<button
 										className={`nav-link mobile-more-btn ${

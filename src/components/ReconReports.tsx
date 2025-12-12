@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Trash2, Printer, Edit2, X, Upload, Image as ImageIcon } from 'lucide-react';
+import {
+	Plus,
+	Trash2,
+	Printer,
+	Edit2,
+	X,
+	Upload,
+	Image as ImageIcon,
+} from 'lucide-react';
 import { format } from 'date-fns';
 
 interface ReconReport {
@@ -53,7 +61,7 @@ function useMediaQuery(query: string): boolean {
 export default function ReconReports() {
 	const { t } = useTranslation();
 	const isMobile = useMediaQuery('(max-width: 768px)');
-	
+
 	const [reports, setReports] = useState<ReconReport[]>([]);
 	const [showForm, setShowForm] = useState(false);
 	const [editingReport, setEditingReport] = useState<ReconReport | null>(null);
@@ -109,7 +117,9 @@ export default function ReconReports() {
 		}
 	};
 
-	const handleImageUpload = (field: 'overviewImage' | 'detailImage' | 'mapImage') => {
+	const handleImageUpload = (
+		field: 'overviewImage' | 'detailImage' | 'mapImage'
+	) => {
 		if (isMobile) {
 			alert(t('recon.imageUploadDisabled'));
 			return;
@@ -118,7 +128,7 @@ export default function ReconReports() {
 		const input = document.createElement('input');
 		input.type = 'file';
 		input.accept = 'image/*';
-		input.onchange = async (e) => {
+		input.onchange = async e => {
 			const file = (e.target as HTMLInputElement).files?.[0];
 			if (file) {
 				// Convert to base64
@@ -126,7 +136,7 @@ export default function ReconReports() {
 				reader.onload = () => {
 					setFormData(prev => ({
 						...prev,
-						[field]: reader.result as string
+						[field]: reader.result as string,
 					}));
 				};
 				reader.readAsDataURL(file);
@@ -174,12 +184,12 @@ export default function ReconReports() {
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		
+
 		try {
-			const url = editingReport 
-				? `/api/recon-reports/${editingReport.id}` 
+			const url = editingReport
+				? `/api/recon-reports/${editingReport.id}`
 				: '/api/recon-reports';
-			
+
 			const method = editingReport ? 'PUT' : 'POST';
 
 			const response = await fetch(url, {
@@ -458,8 +468,16 @@ export default function ReconReports() {
 				<div class="section-content">${report.bprDescription || ''}</div>
 			</div>
 			<div class="header-section">
-				<div class="header-info"><strong>${t('recon.variantName')}:</strong> ${report.variantName}</div>
-				<div class="header-info"><strong>${t('recon.variantRetained')}:</strong> ${report.variantRetained === 'YES' ? t('recon.yes') : report.variantRetained === 'NO' ? t('recon.no') : t('recon.neither')}</div>
+				<div class="header-info"><strong>${t('recon.variantName')}:</strong> ${
+			report.variantName
+		}</div>
+				<div class="header-info"><strong>${t('recon.variantRetained')}:</strong> ${
+			report.variantRetained === 'YES'
+				? t('recon.yes')
+				: report.variantRetained === 'NO'
+				? t('recon.no')
+				: t('recon.neither')
+		}</div>
 				<div class="header-info"><strong>${t('recon.coordinates')}:</strong></div>
 				<div class="section-content">${report.coordinates}</div>
 			</div>
@@ -467,10 +485,14 @@ export default function ReconReports() {
 		
 		<div class="header" style="border-bottom: none;">
 			<div class="header-section" style="padding: 3px 10px;">
-				<div class="header-info"><strong>${t('recon.remarks')}:</strong> ${report.remarks}</div>
+				<div class="header-info"><strong>${t('recon.remarks')}:</strong> ${
+			report.remarks
+		}</div>
 			</div>
 			<div class="header-section" style="padding: 3px 10px;">
-				<div class="header-info"><strong>${t('recon.missionReceived')}:</strong> ${report.missionReceived}</div>
+				<div class="header-info"><strong>${t('recon.missionReceived')}:</strong> ${
+			report.missionReceived
+		}</div>
 			</div>
 			<div class="header-section" style="padding: 3px 10px;">
 				<div class="header-info"><strong>${t('recon.intendedUse')}:</strong></div>
@@ -566,7 +588,14 @@ export default function ReconReports() {
 
 	return (
 		<div style={{ padding: '20px', maxWidth: '1400px', margin: '0 auto' }}>
-			<div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+			<div
+				style={{
+					marginBottom: '20px',
+					display: 'flex',
+					justifyContent: 'space-between',
+					alignItems: 'center',
+				}}
+			>
 				<div>
 					<h1 style={{ marginBottom: '8px' }}>{t('recon.title')}</h1>
 					<p style={{ color: 'var(--text-muted)' }}>{t('recon.subtitle')}</p>
@@ -582,7 +611,14 @@ export default function ReconReports() {
 			{/* Form */}
 			{showForm && (
 				<div className="card" style={{ marginBottom: '20px' }}>
-					<div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+					<div
+						className="card-header"
+						style={{
+							display: 'flex',
+							justifyContent: 'space-between',
+							alignItems: 'center',
+						}}
+					>
 						<h2 className="card-title">
 							{editingReport ? t('recon.editReport') : t('recon.newReport')}
 						</h2>
@@ -591,736 +627,1022 @@ export default function ReconReports() {
 						</button>
 					</div>
 
-				<form onSubmit={handleSubmit} style={{ maxWidth: isMobile ? '100%' : '1200px', margin: '0 auto', padding: '24px' }}>
-					{/* Header Section - 4 columns */}
-					<div style={{
-						background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-						border: '2px solid var(--military-olive)',
-						borderRadius: '8px',
-						padding: isMobile ? '16px' : '24px',
-						marginBottom: '24px',
-						boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-					}}>
-						<div style={{
-							display: 'grid',
-							gridTemplateColumns: isMobile ? '1fr' : 'repeat(4, 1fr)',
-							gap: '16px'
-						}}>
-							<div>
-								<label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--military-olive)' }}>
-									{t('recon.variantName')} *
+					<form
+						onSubmit={handleSubmit}
+						style={{
+							maxWidth: isMobile ? '100%' : '1200px',
+							margin: '0 auto',
+							padding: '24px',
+						}}
+					>
+						{/* Header Section - 4 columns */}
+						<div
+							style={{
+								background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+								border: '2px solid var(--military-olive)',
+								borderRadius: '8px',
+								padding: isMobile ? '16px' : '24px',
+								marginBottom: '24px',
+								boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+							}}
+						>
+							<div
+								style={{
+									display: 'grid',
+									gridTemplateColumns: isMobile ? '1fr' : 'repeat(4, 1fr)',
+									gap: '16px',
+								}}
+							>
+								<div>
+									<label
+										style={{
+											display: 'block',
+											marginBottom: '8px',
+											fontWeight: 600,
+											color: 'var(--military-olive)',
+										}}
+									>
+										{t('recon.variantName')} *
+									</label>
+									<input
+										type="text"
+										value={formData.variantName}
+										onChange={e =>
+											setFormData({ ...formData, variantName: e.target.value })
+										}
+										style={{
+											width: '100%',
+											padding: '10px',
+											border: '1px solid #ddd',
+											borderRadius: '4px',
+											fontSize: '14px',
+										}}
+										required
+									/>
+								</div>
+
+								<div>
+									<label
+										style={{
+											display: 'block',
+											marginBottom: '8px',
+											fontWeight: 600,
+											color: 'var(--military-olive)',
+										}}
+									>
+										{t('recon.variantRetained')}
+									</label>
+									<select
+										value={
+											formData.variantRetained === null
+												? ''
+												: formData.variantRetained
+										}
+										onChange={e =>
+											setFormData({
+												...formData,
+												variantRetained:
+													e.target.value === '' ? null : e.target.value,
+											})
+										}
+										style={{
+											width: '100%',
+											padding: '10px',
+											border: '1px solid #ddd',
+											borderRadius: '4px',
+											fontSize: '14px',
+											backgroundColor: 'white',
+										}}
+									>
+										<option value="">{t('recon.neither')}</option>
+										<option value="YES">{t('recon.yes')}</option>
+										<option value="NO">{t('recon.no')}</option>
+									</select>
+								</div>
+
+								<div>
+									<label
+										style={{
+											display: 'block',
+											marginBottom: '8px',
+											fontWeight: 600,
+											color: 'var(--military-olive)',
+										}}
+									>
+										{t('recon.coordinates')}
+									</label>
+									<input
+										type="text"
+										value={formData.coordinates}
+										onChange={e =>
+											setFormData({ ...formData, coordinates: e.target.value })
+										}
+										placeholder="CH1903+ / WGS84"
+										style={{
+											width: '100%',
+											padding: '10px',
+											border: '1px solid #ddd',
+											borderRadius: '4px',
+											fontSize: '14px',
+										}}
+									/>
+								</div>
+
+								<div>
+									<label
+										style={{
+											display: 'block',
+											marginBottom: '8px',
+											fontWeight: 600,
+											color: 'var(--military-olive)',
+										}}
+									>
+										{t('recon.bprDescription')} *
+									</label>
+									<input
+										type="text"
+										value={formData.bprDescription}
+										onChange={e =>
+											setFormData({ ...formData, bprDescription: e.target.value })
+										}
+										style={{
+											width: '100%',
+											padding: '10px',
+											border: '1px solid #ddd',
+											borderRadius: '4px',
+											fontSize: '14px',
+										}}
+										required
+									/>
+								</div>
+							</div>
+						</div>
+
+						{/* Two-column text areas: Remarks & Mission Received */}
+						<div
+							style={{
+								display: 'grid',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+								gap: '24px',
+								marginBottom: '24px',
+							}}
+						>
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.remarks')}
 								</label>
-								<input
-									type="text"
-									value={formData.variantName}
-									onChange={(e) => setFormData({ ...formData, variantName: e.target.value })}
+								<textarea
+									value={formData.remarks}
+									onChange={e =>
+										setFormData({ ...formData, remarks: e.target.value })
+									}
+									rows={6}
+									placeholder={t('recon.remarksPlaceholder')}
 									style={{
 										width: '100%',
-										padding: '10px',
+										padding: '12px',
 										border: '1px solid #ddd',
 										borderRadius: '4px',
-										fontSize: '14px'
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
 									}}
-									required
 								/>
 							</div>
 
-							<div>
-								<label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--military-olive)' }}>
-									{t('recon.variantRetained')}
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.missionReceived')}
 								</label>
-								<select
-									value={formData.variantRetained === null ? '' : formData.variantRetained}
-									onChange={(e) => setFormData({ ...formData, variantRetained: e.target.value === '' ? null : e.target.value })}
+								<textarea
+									value={formData.missionReceived}
+									onChange={e =>
+										setFormData({ ...formData, missionReceived: e.target.value })
+									}
+									rows={6}
+									placeholder={t('recon.missionPlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+						</div>
+
+						{/* Utilisation prévue section with checkboxes */}
+						<div
+							style={{
+								background: 'linear-gradient(135deg, #f5f7f6 0%, #e8ebe9 100%)',
+								border: '2px solid var(--military-olive)',
+								borderRadius: '8px',
+								padding: isMobile ? '16px' : '24px',
+								marginBottom: '24px',
+								boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+							}}
+						>
+							<h3
+								style={{
+									margin: '0 0 20px 0',
+									paddingBottom: '12px',
+									color: 'var(--military-olive)',
+									borderBottom: '2px solid var(--military-olive)',
+									fontSize: '18px',
+									fontWeight: 600,
+									textTransform: 'uppercase',
+									letterSpacing: '0.5px',
+								}}
+							>
+								{t('recon.intendedUse')}
+							</h3>
+
+							<div
+								style={{
+									display: 'grid',
+									gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)',
+									gap: '12px',
+									marginBottom: '16px',
+								}}
+							>
+								<label
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '10px',
+										cursor: 'pointer',
+										padding: '12px 16px',
+										background: formData.baseExplo
+											? 'var(--military-olive)'
+											: '#fff',
+										color: formData.baseExplo ? '#fff' : 'inherit',
+										borderRadius: '6px',
+										border: '2px solid var(--military-olive)',
+										transition: 'all 0.2s',
+										fontWeight: formData.baseExplo ? 600 : 400,
+									}}
+								>
+									<input
+										type="checkbox"
+										checked={formData.baseExplo}
+										onChange={e =>
+											setFormData({ ...formData, baseExplo: e.target.checked })
+										}
+										style={{ width: '18px', height: '18px' }}
+									/>
+									<span>{t('recon.baseExplo')}</span>
+								</label>
+
+								<label
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '10px',
+										cursor: 'pointer',
+										padding: '12px 16px',
+										background: formData.pcCbtAct ? 'var(--military-olive)' : '#fff',
+										color: formData.pcCbtAct ? '#fff' : 'inherit',
+										borderRadius: '6px',
+										border: '2px solid var(--military-olive)',
+										transition: 'all 0.2s',
+										fontWeight: formData.pcCbtAct ? 600 : 400,
+									}}
+								>
+									<input
+										type="checkbox"
+										checked={formData.pcCbtAct}
+										onChange={e =>
+											setFormData({ ...formData, pcCbtAct: e.target.checked })
+										}
+										style={{ width: '18px', height: '18px' }}
+									/>
+									<span>{t('recon.pcCbt')}</span>
+								</label>
+
+								<label
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '10px',
+										cursor: 'pointer',
+										padding: '12px 16px',
+										background: formData.pcLogAct ? 'var(--military-olive)' : '#fff',
+										color: formData.pcLogAct ? '#fff' : 'inherit',
+										borderRadius: '6px',
+										border: '2px solid var(--military-olive)',
+										transition: 'all 0.2s',
+										fontWeight: formData.pcLogAct ? 600 : 400,
+									}}
+								>
+									<input
+										type="checkbox"
+										checked={formData.pcLogAct}
+										onChange={e =>
+											setFormData({ ...formData, pcLogAct: e.target.checked })
+										}
+										style={{ width: '18px', height: '18px' }}
+									/>
+									<span>{t('recon.pcLog')}</span>
+								</label>
+
+								<label
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '10px',
+										cursor: 'pointer',
+										padding: '12px 16px',
+										background: formData.poObs ? 'var(--military-olive)' : '#fff',
+										color: formData.poObs ? '#fff' : 'inherit',
+										borderRadius: '6px',
+										border: '2px solid var(--military-olive)',
+										transition: 'all 0.2s',
+										fontWeight: formData.poObs ? 600 : 400,
+									}}
+								>
+									<input
+										type="checkbox"
+										checked={formData.poObs}
+										onChange={e =>
+											setFormData({ ...formData, poObs: e.target.checked })
+										}
+										style={{ width: '18px', height: '18px' }}
+									/>
+									<span>{t('recon.poObs')}</span>
+								</label>
+
+								<label
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '10px',
+										cursor: 'pointer',
+										padding: '12px 16px',
+										background: formData.relais ? 'var(--military-olive)' : '#fff',
+										color: formData.relais ? '#fff' : 'inherit',
+										borderRadius: '6px',
+										border: '2px solid var(--military-olive)',
+										transition: 'all 0.2s',
+										fontWeight: formData.relais ? 600 : 400,
+									}}
+								>
+									<input
+										type="checkbox"
+										checked={formData.relais}
+										onChange={e =>
+											setFormData({ ...formData, relais: e.target.checked })
+										}
+										style={{ width: '18px', height: '18px' }}
+									/>
+									<span>{t('recon.relais')}</span>
+								</label>
+
+								<label
+									style={{
+										display: 'flex',
+										alignItems: 'center',
+										gap: '10px',
+										cursor: 'pointer',
+										padding: '12px 16px',
+										background: formData.ptLog ? 'var(--military-olive)' : '#fff',
+										color: formData.ptLog ? '#fff' : 'inherit',
+										borderRadius: '6px',
+										border: '2px solid var(--military-olive)',
+										transition: 'all 0.2s',
+										fontWeight: formData.ptLog ? 600 : 400,
+									}}
+								>
+									<input
+										type="checkbox"
+										checked={formData.ptLog}
+										onChange={e =>
+											setFormData({ ...formData, ptLog: e.target.checked })
+										}
+										style={{ width: '18px', height: '18px' }}
+									/>
+									<span>{t('recon.ptLog')}</span>
+								</label>
+							</div>
+
+							<div className="form-group" style={{ marginTop: '16px', margin: 0 }}>
+								<label
+									style={{
+										fontWeight: '600',
+										fontSize: '14px',
+										marginBottom: '8px',
+										display: 'block',
+										color: '#666',
+									}}
+								>
+									{t('recon.autre')}
+								</label>
+								<input
+									type="text"
+									value={formData.autre}
+									onChange={e => setFormData({ ...formData, autre: e.target.value })}
+									placeholder={t('recon.autrePlaceholder')}
 									style={{
 										width: '100%',
 										padding: '10px',
 										border: '1px solid #ddd',
 										borderRadius: '4px',
 										fontSize: '14px',
-										backgroundColor: 'white'
-									}}
-								>
-									<option value="">{t('recon.neither')}</option>
-									<option value="YES">{t('recon.yes')}</option>
-									<option value="NO">{t('recon.no')}</option>
-								</select>
-							</div>
-
-							<div>
-								<label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--military-olive)' }}>
-									{t('recon.coordinates')}
-								</label>
-								<input
-									type="text"
-									value={formData.coordinates}
-									onChange={(e) => setFormData({ ...formData, coordinates: e.target.value })}
-									placeholder="CH1903+ / WGS84"
-									style={{
-										width: '100%',
-										padding: '10px',
-										border: '1px solid #ddd',
-										borderRadius: '4px',
-										fontSize: '14px'
+										backgroundColor: 'white',
 									}}
 								/>
 							</div>
-
-							<div>
-								<label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--military-olive)' }}>
-									{t('recon.bprDescription')} *
-								</label>
-								<input
-									type="text"
-									value={formData.bprDescription}
-									onChange={(e) => setFormData({ ...formData, bprDescription: e.target.value })}
-									style={{
-										width: '100%',
-										padding: '10px',
-										border: '1px solid #ddd',
-										borderRadius: '4px',
-										fontSize: '14px'
-									}}
-									required
-								/>
-							</div>
 						</div>
-					</div>
 
-					{/* Two-column text areas: Remarks & Mission Received */}
-					<div style={{
-						display: 'grid',
-						gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
-						gap: '24px',
-						marginBottom: '24px'
-					}}>
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.remarks')}
-							</label>
-							<textarea
-								value={formData.remarks}
-								onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
-								rows={6}
-								placeholder={t('recon.remarksPlaceholder')}
+						{/* Two-column layout for remaining text areas */}
+						<div
+							style={{
+								display: 'grid',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+								gap: '24px',
+								marginBottom: '24px',
+							}}
+						>
+							<div
 								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.missionReceived')}
-							</label>
-							<textarea
-								value={formData.missionReceived}
-								onChange={(e) => setFormData({ ...formData, missionReceived: e.target.value })}
-								rows={6}
-								placeholder={t('recon.missionPlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-					</div>
-
-					{/* Utilisation prévue section with checkboxes */}
-					<div style={{
-						background: 'linear-gradient(135deg, #f5f7f6 0%, #e8ebe9 100%)',
-						border: '2px solid var(--military-olive)',
-						borderRadius: '8px',
-						padding: isMobile ? '16px' : '24px',
-						marginBottom: '24px',
-						boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-					}}>
-						<h3 style={{
-							margin: '0 0 20px 0',
-							paddingBottom: '12px',
-							color: 'var(--military-olive)',
-							borderBottom: '2px solid var(--military-olive)',
-							fontSize: '18px',
-							fontWeight: 600,
-							textTransform: 'uppercase',
-							letterSpacing: '0.5px'
-						}}>
-							{t('recon.intendedUse')}
-						</h3>
-
-						<div style={{
-							display: 'grid',
-							gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)',
-							gap: '12px',
-							marginBottom: '16px'
-						}}>
-							<label style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '10px',
-								cursor: 'pointer',
-								padding: '12px 16px',
-								background: formData.baseExplo ? 'var(--military-olive)' : '#fff',
-								color: formData.baseExplo ? '#fff' : 'inherit',
-								borderRadius: '6px',
-								border: '2px solid var(--military-olive)',
-								transition: 'all 0.2s',
-								fontWeight: formData.baseExplo ? 600 : 400
-							}}>
-								<input
-									type="checkbox"
-									checked={formData.baseExplo}
-									onChange={(e) => setFormData({ ...formData, baseExplo: e.target.checked })}
-									style={{ width: '18px', height: '18px' }}
-								/>
-								<span>{t('recon.baseExplo')}</span>
-							</label>
-
-							<label style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '10px',
-								cursor: 'pointer',
-								padding: '12px 16px',
-								background: formData.pcCbtAct ? 'var(--military-olive)' : '#fff',
-								color: formData.pcCbtAct ? '#fff' : 'inherit',
-								borderRadius: '6px',
-								border: '2px solid var(--military-olive)',
-								transition: 'all 0.2s',
-								fontWeight: formData.pcCbtAct ? 600 : 400
-							}}>
-								<input
-									type="checkbox"
-									checked={formData.pcCbtAct}
-									onChange={(e) => setFormData({ ...formData, pcCbtAct: e.target.checked })}
-									style={{ width: '18px', height: '18px' }}
-								/>
-								<span>{t('recon.pcCbt')}</span>
-							</label>
-
-							<label style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '10px',
-								cursor: 'pointer',
-								padding: '12px 16px',
-								background: formData.pcLogAct ? 'var(--military-olive)' : '#fff',
-								color: formData.pcLogAct ? '#fff' : 'inherit',
-								borderRadius: '6px',
-								border: '2px solid var(--military-olive)',
-								transition: 'all 0.2s',
-								fontWeight: formData.pcLogAct ? 600 : 400
-							}}>
-								<input
-									type="checkbox"
-									checked={formData.pcLogAct}
-									onChange={(e) => setFormData({ ...formData, pcLogAct: e.target.checked })}
-									style={{ width: '18px', height: '18px' }}
-								/>
-								<span>{t('recon.pcLog')}</span>
-							</label>
-
-							<label style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '10px',
-								cursor: 'pointer',
-								padding: '12px 16px',
-								background: formData.poObs ? 'var(--military-olive)' : '#fff',
-								color: formData.poObs ? '#fff' : 'inherit',
-								borderRadius: '6px',
-								border: '2px solid var(--military-olive)',
-								transition: 'all 0.2s',
-								fontWeight: formData.poObs ? 600 : 400
-							}}>
-								<input
-									type="checkbox"
-									checked={formData.poObs}
-									onChange={(e) => setFormData({ ...formData, poObs: e.target.checked })}
-									style={{ width: '18px', height: '18px' }}
-								/>
-								<span>{t('recon.poObs')}</span>
-							</label>
-
-							<label style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '10px',
-								cursor: 'pointer',
-								padding: '12px 16px',
-								background: formData.relais ? 'var(--military-olive)' : '#fff',
-								color: formData.relais ? '#fff' : 'inherit',
-								borderRadius: '6px',
-								border: '2px solid var(--military-olive)',
-								transition: 'all 0.2s',
-								fontWeight: formData.relais ? 600 : 400
-							}}>
-								<input
-									type="checkbox"
-									checked={formData.relais}
-									onChange={(e) => setFormData({ ...formData, relais: e.target.checked })}
-									style={{ width: '18px', height: '18px' }}
-								/>
-								<span>{t('recon.relais')}</span>
-							</label>
-
-							<label style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '10px',
-								cursor: 'pointer',
-								padding: '12px 16px',
-								background: formData.ptLog ? 'var(--military-olive)' : '#fff',
-								color: formData.ptLog ? '#fff' : 'inherit',
-								borderRadius: '6px',
-								border: '2px solid var(--military-olive)',
-								transition: 'all 0.2s',
-								fontWeight: formData.ptLog ? 600 : 400
-							}}>
-								<input
-									type="checkbox"
-									checked={formData.ptLog}
-									onChange={(e) => setFormData({ ...formData, ptLog: e.target.checked })}
-									style={{ width: '18px', height: '18px' }}
-								/>
-								<span>{t('recon.ptLog')}</span>
-							</label>
-						</div>
-
-						<div className="form-group" style={{ marginTop: '16px', margin: 0 }}>
-							<label style={{ fontWeight: '600', fontSize: '14px', marginBottom: '8px', display: 'block', color: '#666' }}>
-								{t('recon.autre')}
-							</label>
-							<input
-								type="text"
-								value={formData.autre}
-								onChange={(e) => setFormData({ ...formData, autre: e.target.value })}
-								placeholder={t('recon.autrePlaceholder')}
-								style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px', fontSize: '14px', backgroundColor: 'white' }}
-							/>
-						</div>
-					</div>
-
-					{/* Two-column layout for remaining text areas */}
-					<div style={{
-						display: 'grid',
-						gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
-						gap: '24px',
-						marginBottom: '24px'
-					}}>
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.liaisons')}
-							</label>
-							<textarea
-								value={formData.liaisons}
-								onChange={(e) => setFormData({ ...formData, liaisons: e.target.value })}
-								rows={4}
-								placeholder={t('recon.liaisonsPlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.capacityDuration')}
-							</label>
-							<textarea
-								value={formData.capacityDuration}
-								onChange={(e) => setFormData({ ...formData, capacityDuration: e.target.value })}
-								rows={4}
-								placeholder={t('recon.capacityDurationPlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.approcheFuite')}
-							</label>
-							<textarea
-								value={formData.approcheFuite}
-								onChange={(e) => setFormData({ ...formData, approcheFuite: e.target.value })}
-								rows={4}
-								placeholder={t('recon.approcheFuitePlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.camouflageSurete')}
-							</label>
-							<textarea
-								value={formData.camouflageSurete}
-								onChange={(e) => setFormData({ ...formData, camouflageSurete: e.target.value })}
-								rows={4}
-								placeholder={t('recon.camouflageSuretePlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.logistique')}
-							</label>
-							<textarea
-								value={formData.logistique}
-								onChange={(e) => setFormData({ ...formData, logistique: e.target.value })}
-								rows={4}
-								placeholder={t('recon.logistiquePlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.forces')}
-							</label>
-							<textarea
-								value={formData.forces}
-								onChange={(e) => setFormData({ ...formData, forces: e.target.value })}
-								rows={4}
-								placeholder={t('recon.forcesPlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.faiblesses')}
-							</label>
-							<textarea
-								value={formData.faiblesses}
-								onChange={(e) => setFormData({ ...formData, faiblesses: e.target.value })}
-								rows={4}
-								placeholder={t('recon.faiblessesPlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.divers')}
-							</label>
-							<textarea
-								value={formData.divers}
-								onChange={(e) => setFormData({ ...formData, divers: e.target.value })}
-								rows={4}
-								placeholder={t('recon.diversPlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-
-						<div style={{
-							background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
-							border: '2px solid var(--military-olive)',
-							borderRadius: '8px',
-							padding: isMobile ? '16px' : '24px',
-							boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-						}}>
-							<label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--military-olive)', fontSize: '16px', borderBottom: '2px solid var(--military-olive)', paddingBottom: '4px' }}>
-								{t('recon.ownerContact')}
-							</label>
-							<textarea
-								value={formData.ownerContact}
-								onChange={(e) => setFormData({ ...formData, ownerContact: e.target.value })}
-								rows={4}
-								placeholder={t('recon.ownerContactPlaceholder')}
-								style={{
-									width: '100%',
-									padding: '12px',
-									border: '1px solid #ddd',
-									borderRadius: '4px',
-									fontSize: '14px',
-									fontFamily: 'inherit',
-									resize: 'vertical'
-								}}
-							/>
-						</div>
-					</div>
-
-					{/* Image Upload Section */}
-					{!isMobile && (
-						<div style={{
-							display: 'grid',
-							gridTemplateColumns: 'repeat(3, 1fr)',
-							gap: '24px',
-							marginBottom: '24px'
-						}}>
-							{[
-								{ key: 'overviewImage', label: t('recon.overviewImage') },
-								{ key: 'detailImage', label: t('recon.detailImage') },
-								{ key: 'mapImage', label: t('recon.mapImage') }
-							].map(({ key, label }) => (
-								<div key={key} style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
 									border: '2px solid var(--military-olive)',
 									borderRadius: '8px',
-									overflow: 'hidden',
+									padding: isMobile ? '16px' : '24px',
 									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-									background: 'white'
-								}}>
-									<div style={{
-										padding: '16px',
-										background: '#f5f5f5',
-										borderBottom: '3px solid var(--military-olive)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
 										fontWeight: 600,
-										color: '#333',
-										fontSize: '15px',
-										textAlign: 'center'
-									}}>
-										{label}
-									</div>
-									<div style={{ padding: '16px' }}>
-										{formData[key as keyof typeof formData] ? (
-											<div>
-												<img
-													src={formData[key as keyof typeof formData] as string}
-													alt={label}
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.liaisons')}
+								</label>
+								<textarea
+									value={formData.liaisons}
+									onChange={e =>
+										setFormData({ ...formData, liaisons: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.liaisonsPlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.capacityDuration')}
+								</label>
+								<textarea
+									value={formData.capacityDuration}
+									onChange={e =>
+										setFormData({ ...formData, capacityDuration: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.capacityDurationPlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.approcheFuite')}
+								</label>
+								<textarea
+									value={formData.approcheFuite}
+									onChange={e =>
+										setFormData({ ...formData, approcheFuite: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.approcheFuitePlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.camouflageSurete')}
+								</label>
+								<textarea
+									value={formData.camouflageSurete}
+									onChange={e =>
+										setFormData({ ...formData, camouflageSurete: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.camouflageSuretePlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.logistique')}
+								</label>
+								<textarea
+									value={formData.logistique}
+									onChange={e =>
+										setFormData({ ...formData, logistique: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.logistiquePlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.forces')}
+								</label>
+								<textarea
+									value={formData.forces}
+									onChange={e =>
+										setFormData({ ...formData, forces: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.forcesPlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.faiblesses')}
+								</label>
+								<textarea
+									value={formData.faiblesses}
+									onChange={e =>
+										setFormData({ ...formData, faiblesses: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.faiblessesPlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.divers')}
+								</label>
+								<textarea
+									value={formData.divers}
+									onChange={e =>
+										setFormData({ ...formData, divers: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.diversPlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+
+							<div
+								style={{
+									background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)',
+									border: '2px solid var(--military-olive)',
+									borderRadius: '8px',
+									padding: isMobile ? '16px' : '24px',
+									boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+								}}
+							>
+								<label
+									style={{
+										display: 'block',
+										marginBottom: '12px',
+										fontWeight: 600,
+										color: 'var(--military-olive)',
+										fontSize: '16px',
+										borderBottom: '2px solid var(--military-olive)',
+										paddingBottom: '4px',
+									}}
+								>
+									{t('recon.ownerContact')}
+								</label>
+								<textarea
+									value={formData.ownerContact}
+									onChange={e =>
+										setFormData({ ...formData, ownerContact: e.target.value })
+									}
+									rows={4}
+									placeholder={t('recon.ownerContactPlaceholder')}
+									style={{
+										width: '100%',
+										padding: '12px',
+										border: '1px solid #ddd',
+										borderRadius: '4px',
+										fontSize: '14px',
+										fontFamily: 'inherit',
+										resize: 'vertical',
+									}}
+								/>
+							</div>
+						</div>
+
+						{/* Image Upload Section */}
+						{!isMobile && (
+							<div
+								style={{
+									display: 'grid',
+									gridTemplateColumns: 'repeat(3, 1fr)',
+									gap: '24px',
+									marginBottom: '24px',
+								}}
+							>
+								{[
+									{ key: 'overviewImage', label: t('recon.overviewImage') },
+									{ key: 'detailImage', label: t('recon.detailImage') },
+									{ key: 'mapImage', label: t('recon.mapImage') },
+								].map(({ key, label }) => (
+									<div
+										key={key}
+										style={{
+											border: '2px solid var(--military-olive)',
+											borderRadius: '8px',
+											overflow: 'hidden',
+											boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+											background: 'white',
+										}}
+									>
+										<div
+											style={{
+												padding: '16px',
+												background: '#f5f5f5',
+												borderBottom: '3px solid var(--military-olive)',
+												fontWeight: 600,
+												color: '#333',
+												fontSize: '15px',
+												textAlign: 'center',
+											}}
+										>
+											{label}
+										</div>
+										<div style={{ padding: '16px' }}>
+											{formData[key as keyof typeof formData] ? (
+												<div>
+													<img
+														src={formData[key as keyof typeof formData] as string}
+														alt={label}
+														style={{
+															width: '100%',
+															height: '200px',
+															objectFit: 'cover',
+															borderRadius: '4px',
+															marginBottom: '12px',
+														}}
+													/>
+													<button
+														type="button"
+														onClick={() => setFormData({ ...formData, [key]: null })}
+														style={{
+															width: '100%',
+															padding: '8px',
+															background: '#dc3545',
+															color: 'white',
+															border: 'none',
+															borderRadius: '4px',
+															cursor: 'pointer',
+															fontSize: '14px',
+															fontWeight: 500,
+														}}
+													>
+														<X
+															size={16}
+															style={{ marginRight: '6px', verticalAlign: 'middle' }}
+														/>
+														{t('recon.removeImage')}
+													</button>
+												</div>
+											) : (
+												<div
+													onClick={() =>
+														handleImageUpload(
+															key as 'overviewImage' | 'detailImage' | 'mapImage'
+														)
+													}
 													style={{
-														width: '100%',
-														height: '200px',
-														objectFit: 'cover',
+														padding: '60px 20px',
+														border: '2px dashed #ddd',
 														borderRadius: '4px',
-														marginBottom: '12px'
-													}}
-												/>
-												<button
-													type="button"
-													onClick={() => setFormData({ ...formData, [key]: null })}
-													style={{
-														width: '100%',
-														padding: '8px',
-														background: '#dc3545',
-														color: 'white',
-														border: 'none',
-														borderRadius: '4px',
+														textAlign: 'center',
 														cursor: 'pointer',
-														fontSize: '14px',
-														fontWeight: 500
+														background: '#fafafa',
+														transition: 'all 0.2s ease',
 													}}
 												>
-													<X size={16} style={{ marginRight: '6px', verticalAlign: 'middle' }} />
-													{t('recon.removeImage')}
-												</button>
-											</div>
-										) : (
-											<div
-												onClick={() => handleImageUpload(key as 'overviewImage' | 'detailImage' | 'mapImage')}
-												style={{
-													padding: '60px 20px',
-													border: '2px dashed #ddd',
-													borderRadius: '4px',
-													textAlign: 'center',
-													cursor: 'pointer',
-													background: '#fafafa',
-													transition: 'all 0.2s ease'
-												}}
-											>
-												<Upload size={32} style={{ color: '#666', marginBottom: '12px' }} />
-												<div style={{ color: '#666', fontSize: '14px' }}>
-													{t('recon.clickToUpload')}
+													<Upload
+														size={32}
+														style={{ color: '#666', marginBottom: '12px' }}
+													/>
+													<div style={{ color: '#666', fontSize: '14px' }}>
+														{t('recon.clickToUpload')}
+													</div>
 												</div>
-											</div>
-										)}
+											)}
+										</div>
 									</div>
-								</div>
-							))}
-						</div>
-					)}
+								))}
+							</div>
+						)}
 
-					{/* Submit Buttons */}
-					<div style={{
-						display: 'flex',
-						gap: '16px',
-						justifyContent: 'flex-end',
-						flexWrap: 'wrap',
-						paddingTop: '16px',
-						borderTop: '2px solid #e9ecef'
-					}}>
-						<button
-							type="button"
-							onClick={resetForm}
+						{/* Submit Buttons */}
+						<div
 							style={{
-								padding: '12px 32px',
-								background: '#6c757d',
-								color: 'white',
-								border: 'none',
-								borderRadius: '6px',
-								cursor: 'pointer',
-								fontSize: '16px',
-								fontWeight: 600,
-								transition: 'all 0.2s ease'
+								display: 'flex',
+								gap: '16px',
+								justifyContent: 'flex-end',
+								flexWrap: 'wrap',
+								paddingTop: '16px',
+								borderTop: '2px solid #e9ecef',
 							}}
 						>
-							<X size={18} style={{ marginRight: '8px', verticalAlign: 'middle' }} />
-							{t('recon.cancel')}
-						</button>
-						<button
-							type="submit"
-							disabled={loading}
-							style={{
-								padding: '12px 32px',
-								background: loading ? '#ccc' : '#6b7c4e',
-								color: '#ffffff',
-								border: 'none',
-								borderRadius: '6px',
-								cursor: loading ? 'not-allowed' : 'pointer',
-								fontSize: '16px',
-								fontWeight: 600,
-								transition: 'all 0.2s ease',
-								boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-							}}
-							onMouseOver={(e) => {
-								if (!loading) {
-									e.currentTarget.style.background = '#5a6a3f';
-								}
-							}}
-							onMouseOut={(e) => {
-								if (!loading) {
-									e.currentTarget.style.background = '#6b7c4e';
-								}
-							}}
-						>
-							{loading ? t('recon.saving') : (editingReport ? t('recon.updateReport') : t('recon.createReport'))}
-						</button>
-					</div>
-				</form>
+							<button
+								type="button"
+								onClick={resetForm}
+								style={{
+									padding: '12px 32px',
+									background: '#6c757d',
+									color: 'white',
+									border: 'none',
+									borderRadius: '6px',
+									cursor: 'pointer',
+									fontSize: '16px',
+									fontWeight: 600,
+									transition: 'all 0.2s ease',
+								}}
+							>
+								<X
+									size={18}
+									style={{ marginRight: '8px', verticalAlign: 'middle' }}
+								/>
+								{t('recon.cancel')}
+							</button>
+							<button
+								type="submit"
+								disabled={loading}
+								style={{
+									padding: '12px 32px',
+									background: loading ? '#ccc' : '#6b7c4e',
+									color: '#ffffff',
+									border: 'none',
+									borderRadius: '6px',
+									cursor: loading ? 'not-allowed' : 'pointer',
+									fontSize: '16px',
+									fontWeight: 600,
+									transition: 'all 0.2s ease',
+									boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+								}}
+								onMouseOver={e => {
+									if (!loading) {
+										e.currentTarget.style.background = '#5a6a3f';
+									}
+								}}
+								onMouseOut={e => {
+									if (!loading) {
+										e.currentTarget.style.background = '#6b7c4e';
+									}
+								}}
+							>
+								{loading
+									? t('recon.saving')
+									: editingReport
+									? t('recon.updateReport')
+									: t('recon.createReport')}
+							</button>
+						</div>
+					</form>
 				</div>
 			)}
 
@@ -1335,7 +1657,16 @@ export default function ReconReports() {
 						{t('recon.noReports')}
 					</div>
 				) : (
-					<div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px', padding: '16px' }}>
+					<div
+						style={{
+							display: 'grid',
+							gridTemplateColumns: isMobile
+								? '1fr'
+								: 'repeat(auto-fill, minmax(300px, 1fr))',
+							gap: '16px',
+							padding: '16px',
+						}}
+					>
 						{reports.map(report => (
 							<div
 								key={report.id}
@@ -1346,10 +1677,22 @@ export default function ReconReports() {
 									border: '1px solid var(--border-color)',
 								}}
 							>
-								<div style={{ fontWeight: 'bold', fontSize: '16px', marginBottom: '8px' }}>
+								<div
+									style={{
+										fontWeight: 'bold',
+										fontSize: '16px',
+										marginBottom: '8px',
+									}}
+								>
 									{report.variantName}
 								</div>
-								<div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}>
+								<div
+									style={{
+										fontSize: '13px',
+										color: 'var(--text-muted)',
+										marginBottom: '8px',
+									}}
+								>
 									{format(new Date(report.createdAt), 'dd.MM.yyyy HH:mm')}
 								</div>
 								<div style={{ fontSize: '13px', marginBottom: '12px' }}>

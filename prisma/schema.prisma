@@ -595,68 +595,68 @@ model ChatMessage {
 }
 
 model ReconReport {
-  id                   String   @id @default(cuid())
-  platoonId            String
-  platoon              Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
-  
+  id        String  @id @default(cuid())
+  platoonId String
+  platoon   Platoon @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+
   // Header info
-  variantName          String   // e.g., "Echo"
-  variantRetained      String?  // "YES", "NO", or null for neither
-  coordinates          String   // e.g., "2564'359.67, 1253'141.72"
-  
+  variantName     String // e.g., "Echo"
+  variantRetained String? // "YES", "NO", or null for neither
+  coordinates     String // e.g., "2564'359.67, 1253'141.72"
+
   // BPR Description
-  bprDescription       String   @db.Text
-  
+  bprDescription String @db.Text
+
   // Remarks section
-  remarks              String   @db.Text // Camouflage, speed of action, etc.
-  
+  remarks String @db.Text // Camouflage, speed of action, etc.
+
   // Mission
-  missionReceived      String   @db.Text
-  
+  missionReceived String @db.Text
+
   // Utilisation prévue
-  baseExplo            Boolean  @default(false)
-  pcCbtAct             Boolean  @default(false)
-  pcLogAct             Boolean  @default(false)
-  poObs                Boolean  @default(false)
-  relais               Boolean  @default(false)
-  ptLog                Boolean  @default(false)
-  autre                String? // Other usage
-  
+  baseExplo Boolean @default(false)
+  pcCbtAct  Boolean @default(false)
+  pcLogAct  Boolean @default(false)
+  poObs     Boolean @default(false)
+  relais    Boolean @default(false)
+  ptLog     Boolean @default(false)
+  autre     String? // Other usage
+
   // Execution de la mission
-  parBpc               Boolean  @default(false) // By BPC possible
-  
+  parBpc Boolean @default(false) // By BPC possible
+
   // Liaisons (connections/links)
-  liaisons             String   @db.Text
-  
+  liaisons String @db.Text
+
   // Capacité à durer
-  capacityDuration     String   @db.Text
-  
+  capacityDuration String @db.Text
+
   // Approche/fuite (approach/escape)
-  approcheFuite        String   @db.Text
-  
+  approcheFuite String @db.Text
+
   // Camouflage/sûreté
-  camouflageSurete     String   @db.Text
-  
+  camouflageSurete String @db.Text
+
   // Logistique
-  logistique           String   @db.Text
-  
+  logistique String @db.Text
+
   // Forces et Faiblesses
-  forces               String   @db.Text // Strengths
-  faiblesses           String   @db.Text // Weaknesses
-  
+  forces     String @db.Text // Strengths
+  faiblesses String @db.Text // Weaknesses
+
   // Divers/particularités
-  divers               String?  @db.Text
-  
+  divers String? @db.Text
+
   // Contact du propriétaire
-  ownerContact         String?
-  
+  ownerContact String?
+
   // Images (stored as base64 or URLs)
-  overviewImage        String?  @db.Text // Vue d'ensemble
-  detailImage          String?  @db.Text // Extrait de carte / croquis plan
-  mapImage             String?  @db.Text // Photo(s) de la zone observée
-  
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  overviewImage String? @db.Text // Vue d'ensemble
+  detailImage   String? @db.Text // Extrait de carte / croquis plan
+  mapImage      String? @db.Text // Photo(s) de la zone observée
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([platoonId])
 }

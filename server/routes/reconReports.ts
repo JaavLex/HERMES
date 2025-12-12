@@ -117,7 +117,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			entityId: report.id,
 			entityName: report.variantName,
 			description: `Created recon report: ${report.variantName}`,
-			details: { variantName: report.variantName }
+			details: { variantName: report.variantName },
 		});
 
 		res.status(201).json(report);
@@ -212,7 +212,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			entityId: report.id,
 			entityName: report.variantName,
 			description: `Updated recon report: ${report.variantName}`,
-			details: { variantName: report.variantName }
+			details: { variantName: report.variantName },
 		});
 
 		res.json(report);
@@ -250,7 +250,7 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			entityId: id,
 			entityName: existing.variantName,
 			description: `Deleted recon report: ${existing.variantName}`,
-			details: { variantName: existing.variantName }
+			details: { variantName: existing.variantName },
 		});
 
 		res.json({ success: true });
