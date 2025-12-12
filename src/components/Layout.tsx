@@ -23,6 +23,7 @@ import {
 	Copy,
 	Check,
 	Settings,
+	FileText,
 } from 'lucide-react';
 import Logo from '../assets/logo.svg';
 import LanguageSelector from './LanguageSelector';
@@ -71,6 +72,7 @@ export default function Layout({ children }: LayoutProps) {
 		{ to: '/transport', icon: Truck, label: 'nav.transport' },
 		{ to: '/orders', icon: ClipboardList, label: 'nav.orders' },
 		{ to: '/calendar', icon: Calendar, label: 'nav.calendar' },
+		{ to: '/recon', icon: FileText, label: 'nav.recon', desktopOnly: true },
 	];
 
 	// Secondary nav items for mobile "more" menu
@@ -142,7 +144,7 @@ export default function Layout({ children }: LayoutProps) {
 						{/* Mobile: Show primary items + More button */}
 						{isMobile && (
 							<>
-								{primaryNavItems.map(item => (
+								{primaryNavItems.filter(item => !item.desktopOnly).map(item => (
 									<li key={item.to} className="nav-item">
 										<NavLink to={item.to} className="nav-link" title={t(item.label)}>
 											<item.icon size={24} />

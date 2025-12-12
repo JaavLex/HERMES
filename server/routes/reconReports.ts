@@ -1,0 +1,263 @@
+import express from 'express';
+import { prisma } from '../utils/prisma.js';
+import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { logActivity } from '../utils/activityLogger';
+
+const router = express.Router();
+
+// GET /api/recon-reports - Get all recon reports for platoon
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
+	try {
+		const platoonId = getPlatoonId(req);
+
+		const reports = await prisma.reconReport.findMany({
+			where: { platoonId },
+			orderBy: { createdAt: 'desc' },
+		});
+
+		res.json(reports);
+	} catch (error) {
+		console.error('Error fetching recon reports:', error);
+		res.status(500).json({ error: 'Failed to fetch recon reports' });
+	}
+});
+
+// GET /api/recon-reports/:id - Get single recon report
+router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
+	try {
+		const platoonId = getPlatoonId(req);
+		const { id } = req.params;
+
+		const report = await prisma.reconReport.findUnique({
+			where: { id, platoonId },
+		});
+
+		if (!report) {
+			return res.status(404).json({ error: 'Recon report not found' });
+		}
+
+		res.json(report);
+	} catch (error) {
+		console.error('Error fetching recon report:', error);
+		res.status(500).json({ error: 'Failed to fetch recon report' });
+	}
+});
+
+// POST /api/recon-reports - Create new recon report
+router.post('/', authenticateToken, async (req: AuthRequest, res) => {
+	try {
+		const platoonId = getPlatoonId(req);
+		const {
+			variantName,
+			variantRetained,
+			coordinates,
+			bprDescription,
+			remarks,
+			missionReceived,
+			baseExplo,
+			pcCbtAct,
+			pcLogAct,
+			poObs,
+			relais,
+			ptLog,
+			autre,
+			parBpc,
+			liaisons,
+			capacityDuration,
+			approcheFuite,
+			camouflageSurete,
+			logistique,
+			forces,
+			faiblesses,
+			divers,
+			ownerContact,
+			overviewImage,
+			detailImage,
+			mapImage,
+		} = req.body;
+
+		const report = await prisma.reconReport.create({
+			data: {
+				platoonId,
+				variantName,
+				variantRetained: variantRetained || null,
+				coordinates: coordinates || '',
+				bprDescription,
+				remarks: remarks || '',
+				missionReceived: missionReceived || '',
+				baseExplo: baseExplo ?? false,
+				pcCbtAct: pcCbtAct ?? false,
+				pcLogAct: pcLogAct ?? false,
+				poObs: poObs ?? false,
+				relais: relais ?? false,
+				ptLog: ptLog ?? false,
+				autre: autre || '',
+				parBpc: parBpc ?? false,
+				liaisons: liaisons || '',
+				capacityDuration: capacityDuration || '',
+				approcheFuite: approcheFuite || '',
+				camouflageSurete: camouflageSurete || '',
+				logistique: logistique || '',
+				forces: forces || '',
+				faiblesses: faiblesses || '',
+				divers: divers || '',
+				ownerContact: ownerContact || '',
+				overviewImage,
+				detailImage,
+				mapImage,
+			},
+		});
+
+		await logActivity({
+			platoonId,
+			userId: req.user?.userId,
+			module: 'RECON',
+			action: 'CREATE',
+			entityType: 'recon-report',
+			entityId: report.id,
+			entityName: report.variantName,
+			description: `Created recon report: ${report.variantName}`,
+			details: { variantName: report.variantName }
+		});
+
+		res.status(201).json(report);
+	} catch (error) {
+		console.error('Error creating recon report:', error);
+		res.status(500).json({ error: 'Failed to create recon report' });
+	}
+});
+
+// PUT /api/recon-reports/:id - Update recon report
+router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
+	try {
+		const platoonId = getPlatoonId(req);
+		const { id } = req.params;
+
+		// Verify the report exists and belongs to this platoon
+		const existing = await prisma.reconReport.findUnique({
+			where: { id, platoonId },
+		});
+
+		if (!existing) {
+			return res.status(404).json({ error: 'Recon report not found' });
+		}
+
+		const {
+			variantName,
+			variantRetained,
+			coordinates,
+			bprDescription,
+			remarks,
+			missionReceived,
+			baseExplo,
+			pcCbtAct,
+			pcLogAct,
+			poObs,
+			relais,
+			ptLog,
+			autre,
+			parBpc,
+			liaisons,
+			capacityDuration,
+			approcheFuite,
+			camouflageSurete,
+			logistique,
+			forces,
+			faiblesses,
+			divers,
+			ownerContact,
+			overviewImage,
+			detailImage,
+			mapImage,
+		} = req.body;
+
+		const report = await prisma.reconReport.update({
+			where: { id },
+			data: {
+				variantName,
+				variantRetained: variantRetained || null,
+				coordinates,
+				bprDescription,
+				remarks,
+				missionReceived,
+				baseExplo,
+				pcCbtAct,
+				pcLogAct,
+				poObs,
+				relais,
+				ptLog,
+				autre,
+				parBpc,
+				liaisons,
+				capacityDuration,
+				approcheFuite,
+				camouflageSurete,
+				logistique,
+				forces,
+				faiblesses,
+				divers,
+				ownerContact,
+				overviewImage,
+				detailImage,
+				mapImage,
+			},
+		});
+
+		await logActivity({
+			platoonId,
+			userId: req.user?.userId,
+			module: 'RECON',
+			action: 'UPDATE',
+			entityType: 'recon-report',
+			entityId: report.id,
+			entityName: report.variantName,
+			description: `Updated recon report: ${report.variantName}`,
+			details: { variantName: report.variantName }
+		});
+
+		res.json(report);
+	} catch (error) {
+		console.error('Error updating recon report:', error);
+		res.status(500).json({ error: 'Failed to update recon report' });
+	}
+});
+
+// DELETE /api/recon-reports/:id - Delete recon report
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
+	try {
+		const platoonId = getPlatoonId(req);
+		const { id } = req.params;
+
+		// Verify the report exists and belongs to this platoon
+		const existing = await prisma.reconReport.findUnique({
+			where: { id, platoonId },
+		});
+
+		if (!existing) {
+			return res.status(404).json({ error: 'Recon report not found' });
+		}
+
+		await prisma.reconReport.delete({
+			where: { id },
+		});
+
+		await logActivity({
+			platoonId,
+			userId: req.user?.userId,
+			module: 'RECON',
+			action: 'DELETE',
+			entityType: 'recon-report',
+			entityId: id,
+			entityName: existing.variantName,
+			description: `Deleted recon report: ${existing.variantName}`,
+			details: { variantName: existing.variantName }
+		});
+
+		res.json({ success: true });
+	} catch (error) {
+		console.error('Error deleting recon report:', error);
+		res.status(500).json({ error: 'Failed to delete recon report' });
+	}
+});
+
+export default router;

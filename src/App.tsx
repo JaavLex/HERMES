@@ -16,6 +16,7 @@ import JournalManager from './components/JournalManager';
 import CalendarView from './components/CalendarView';
 import Organigram from './components/Organigram';
 import ActivityLogViewer from './components/ActivityLogViewer';
+import ReconReports from './components/ReconReports';
 import './App.css';
 
 function App() {
@@ -36,6 +37,7 @@ function App() {
 							<Route path="/test-map" element={<TestMap />} />
 							<Route path="/personnel" element={<PersonnelManager />} />
 							<Route path="/organigram" element={<Organigram />} />
+							<Route path="/recon" element={<ReconReports />} />
 							<Route path="/transport" element={<TransportCentral />} />
 							<Route path="/orders" element={<LogisticalOrders />} />
 							<Route path="/supplies" element={<SuppliesManager />} />

@@ -1,0 +1,1043 @@
+import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Plus, Trash2, Printer, Edit2, X, Upload, Image as ImageIcon } from 'lucide-react';
+import { format } from 'date-fns';
+
+interface ReconReport {
+	id: string;
+	variantName: string;
+	variantRetained: string | null;
+	coordinates: string;
+	bprDescription: string;
+	remarks: string;
+	missionReceived: string;
+	baseExplo: boolean;
+	pcCbtAct: boolean;
+	pcLogAct: boolean;
+	poObs: boolean;
+	relais: boolean;
+	ptLog: boolean;
+	autre: string;
+	parBpc: boolean;
+	liaisons: string;
+	capacityDuration: string;
+	approcheFuite: string;
+	camouflageSurete: string;
+	logistique: string;
+	forces: string;
+	faiblesses: string;
+	divers: string;
+	ownerContact: string;
+	overviewImage: string | null;
+	detailImage: string | null;
+	mapImage: string | null;
+	createdAt: string;
+	updatedAt: string;
+}
+
+// Hook for responsive design
+function useMediaQuery(query: string): boolean {
+	const [matches, setMatches] = useState(false);
+	useEffect(() => {
+		const media = window.matchMedia(query);
+		if (media.matches !== matches) {
+			setMatches(media.matches);
+		}
+		const listener = () => setMatches(media.matches);
+		media.addEventListener('change', listener);
+		return () => media.removeEventListener('change', listener);
+	}, [matches, query]);
+	return matches;
+}
+
+export default function ReconReports() {
+	const { t } = useTranslation();
+	const isMobile = useMediaQuery('(max-width: 768px)');
+	
+	const [reports, setReports] = useState<ReconReport[]>([]);
+	const [showForm, setShowForm] = useState(false);
+	const [editingReport, setEditingReport] = useState<ReconReport | null>(null);
+	const [loading, setLoading] = useState(true);
+
+	// Form state
+	const [formData, setFormData] = useState({
+		variantName: '',
+		variantRetained: null as string | null,
+		coordinates: '',
+		bprDescription: '',
+		remarks: '',
+		missionReceived: '',
+		baseExplo: false,
+		pcCbtAct: false,
+		pcLogAct: false,
+		poObs: false,
+		relais: false,
+		ptLog: false,
+		autre: '',
+		parBpc: false,
+		liaisons: '',
+		capacityDuration: '',
+		approcheFuite: '',
+		camouflageSurete: '',
+		logistique: '',
+		forces: '',
+		faiblesses: '',
+		divers: '',
+		ownerContact: '',
+		overviewImage: null as string | null,
+		detailImage: null as string | null,
+		mapImage: null as string | null,
+	});
+
+	useEffect(() => {
+		fetchReports();
+	}, []);
+
+	const fetchReports = async () => {
+		try {
+			const response = await fetch('/api/recon-reports', {
+				credentials: 'include',
+			});
+			if (response.ok) {
+				const data = await response.json();
+				setReports(data);
+			}
+		} catch (error) {
+			console.error('Error fetching reports:', error);
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const handleImageUpload = (field: 'overviewImage' | 'detailImage' | 'mapImage') => {
+		if (isMobile) {
+			alert(t('recon.imageUploadDisabled'));
+			return;
+		}
+
+		const input = document.createElement('input');
+		input.type = 'file';
+		input.accept = 'image/*';
+		input.onchange = async (e) => {
+			const file = (e.target as HTMLInputElement).files?.[0];
+			if (file) {
+				// Convert to base64
+				const reader = new FileReader();
+				reader.onload = () => {
+					setFormData(prev => ({
+						...prev,
+						[field]: reader.result as string
+					}));
+				};
+				reader.readAsDataURL(file);
+			}
+		};
+		input.click();
+	};
+
+	const removeImage = (field: 'overviewImage' | 'detailImage' | 'mapImage') => {
+		setFormData(prev => ({ ...prev, [field]: null }));
+	};
+
+	const resetForm = () => {
+		setFormData({
+			variantName: '',
+			variantRetained: null,
+			coordinates: '',
+			bprDescription: '',
+			remarks: '',
+			missionReceived: '',
+			baseExplo: false,
+			poObs: false,
+			relais: false,
+			ptLog: false,
+			pcCbtAct: false,
+			pcLogAct: false,
+			autre: '',
+			parBpc: false,
+			liaisons: '',
+			capacityDuration: '',
+			approcheFuite: '',
+			camouflageSurete: '',
+			logistique: '',
+			forces: '',
+			faiblesses: '',
+			divers: '',
+			ownerContact: '',
+			overviewImage: null,
+			detailImage: null,
+			mapImage: null,
+		});
+		setEditingReport(null);
+		setShowForm(false);
+	};
+
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		
+		try {
+			const url = editingReport 
+				? `/api/recon-reports/${editingReport.id}` 
+				: '/api/recon-reports';
+			
+			const method = editingReport ? 'PUT' : 'POST';
+
+			const response = await fetch(url, {
+				method,
+				headers: { 'Content-Type': 'application/json' },
+				credentials: 'include',
+				body: JSON.stringify(formData),
+			});
+
+			if (response.ok) {
+				alert(t(editingReport ? 'recon.reportUpdated' : 'recon.reportCreated'));
+				fetchReports();
+				resetForm();
+			}
+		} catch (error) {
+			console.error('Error saving report:', error);
+			alert('Error saving report');
+		}
+	};
+
+	const handleEdit = (report: ReconReport) => {
+		setEditingReport(report);
+		setFormData({
+			variantName: report.variantName,
+			variantRetained: report.variantRetained,
+			coordinates: report.coordinates,
+			bprDescription: report.bprDescription,
+			remarks: report.remarks,
+			missionReceived: report.missionReceived,
+			baseExplo: report.baseExplo,
+			pcCbtAct: report.pcCbtAct,
+			poObs: report.poObs,
+			relais: report.relais,
+			ptLog: report.ptLog,
+			pcLogAct: report.pcLogAct,
+			autre: report.autre,
+			parBpc: report.parBpc,
+			liaisons: report.liaisons,
+			capacityDuration: report.capacityDuration,
+			approcheFuite: report.approcheFuite,
+			camouflageSurete: report.camouflageSurete,
+			logistique: report.logistique,
+			forces: report.forces,
+			faiblesses: report.faiblesses,
+			divers: report.divers,
+			ownerContact: report.ownerContact,
+			overviewImage: report.overviewImage,
+			detailImage: report.detailImage,
+			mapImage: report.mapImage,
+		});
+		setShowForm(true);
+	};
+
+	const handleDelete = async (id: string) => {
+		if (!confirm(t('recon.confirmDelete'))) return;
+
+		try {
+			const response = await fetch(`/api/recon-reports/${id}`, {
+				method: 'DELETE',
+				credentials: 'include',
+			});
+
+			if (response.ok) {
+				alert(t('recon.reportDeleted'));
+				fetchReports();
+			}
+		} catch (error) {
+			console.error('Error deleting report:', error);
+		}
+	};
+
+	const printReport = (report: ReconReport) => {
+		const printWindow = window.open('', '_blank');
+		if (!printWindow) return;
+
+		const printContent = generatePrintContent(report);
+		printWindow.document.write(printContent);
+		printWindow.document.close();
+		printWindow.focus();
+		setTimeout(() => {
+			printWindow.print();
+		}, 250);
+	};
+
+	const generatePrintContent = (report: ReconReport) => {
+		return `
+<!DOCTYPE html>
+<html>
+<head>
+	<title>${t('recon.reconReport')} - ${report.variantName}</title>
+	<meta charset="utf-8">
+	<style>
+		@page {
+			size: A4 landscape;
+			margin: 10mm;
+		}
+		
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+		
+		body {
+			font-family: Arial, sans-serif;
+			font-size: 9px;
+			color: #000;
+			line-height: 1.2;
+		}
+		
+		.container {
+			width: 100%;
+			border: 2px solid #000;
+		}
+		
+		.header {
+			display: grid;
+			grid-template-columns: auto 1fr auto;
+			border-bottom: 2px solid #000;
+			background: #f0f0f0;
+		}
+		
+		.header-section {
+			padding: 5px 10px;
+			border-right: 2px solid #000;
+		}
+		
+		.header-section:last-child {
+			border-right: none;
+		}
+		
+		.title {
+			font-size: 14px;
+			font-weight: bold;
+			text-align: center;
+			margin-bottom: 3px;
+		}
+		
+		.subtitle {
+			font-size: 10px;
+			text-align: center;
+		}
+		
+		.main-grid {
+			display: grid;
+			grid-template-columns: 2fr 1fr 1.5fr;
+			min-height: 600px;
+		}
+		
+		.left-column, .middle-column, .right-column {
+			border-right: 2px solid #000;
+			display: flex;
+			flex-direction: column;
+		}
+		
+		.right-column {
+			border-right: none;
+		}
+		
+		.section {
+			padding: 8px;
+			border-bottom: 1px solid #666;
+			flex-shrink: 0;
+		}
+		
+		.section:last-child {
+			border-bottom: none;
+			flex: 1;
+		}
+		
+		.section-title {
+			font-weight: bold;
+			font-size: 9px;
+			margin-bottom: 4px;
+			text-decoration: underline;
+		}
+		
+		.section-content {
+			font-size: 8px;
+			white-space: pre-wrap;
+		}
+		
+		.image-section {
+			padding: 5px;
+			border-bottom: 1px solid #666;
+			text-align: center;
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+		}
+		
+		.image-section:last-child {
+			border-bottom: none;
+		}
+		
+		.image-title {
+			font-weight: bold;
+			font-size: 8px;
+			margin-bottom: 3px;
+		}
+		
+		.image-container {
+			flex: 1;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			background: #f9f9f9;
+			border: 1px solid #ccc;
+			min-height: 150px;
+		}
+		
+		.image-container img {
+			max-width: 100%;
+			max-height: 100%;
+			object-fit: contain;
+		}
+		
+		.checkbox-group {
+			display: flex;
+			flex-direction: column;
+			gap: 3px;
+		}
+		
+		.checkbox-item {
+			display: flex;
+			align-items: center;
+			gap: 5px;
+		}
+		
+		.checkbox {
+			width: 12px;
+			height: 12px;
+			border: 1px solid #000;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			font-weight: bold;
+		}
+		
+		.header-info {
+			font-size: 8px;
+			margin: 2px 0;
+		}
+		
+		.color-section {
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+			font-size: 7px;
+		}
+		
+		.color-row {
+			display: flex;
+			align-items: center;
+			gap: 4px;
+		}
+		
+		.color-box {
+			width: 15px;
+			height: 10px;
+			border: 1px solid #000;
+		}
+	</style>
+</head>
+<body>
+	<div class="container">
+		<!-- Header -->
+		<div class="header">
+			<div class="header-section">
+				<div class="title">${t('engagement')}</div>
+				<div class="header-info"><strong>BPR</strong></div>
+			</div>
+			<div class="header-section">
+				<div class="header-info"><strong>${t('recon.bprDescription')}:</strong></div>
+				<div class="section-content">${report.bprDescription || ''}</div>
+			</div>
+			<div class="header-section">
+				<div class="header-info"><strong>${t('recon.variantName')}:</strong> ${report.variantName}</div>
+				<div class="header-info"><strong>${t('recon.variantRetained')}:</strong> ${report.variantRetained ? t('recon.yes') : t('recon.no')}</div>
+				<div class="header-info"><strong>${t('recon.coordinates')}:</strong></div>
+				<div class="section-content">${report.coordinates}</div>
+			</div>
+		</div>
+		
+		<div class="header" style="border-bottom: none;">
+			<div class="header-section" style="padding: 3px 10px;">
+				<div class="header-info"><strong>${t('recon.remarks')}:</strong> ${report.remarks}</div>
+			</div>
+			<div class="header-section" style="padding: 3px 10px;">
+				<div class="header-info"><strong>${t('recon.missionReceived')}:</strong> ${report.missionReceived}</div>
+			</div>
+			<div class="header-section" style="padding: 3px 10px;">
+				<div class="header-info"><strong>${t('recon.intendedUse')}:</strong></div>
+				<div style="display: flex; gap: 8px; font-size: 7px;">
+					<span>${t('recon.baseExplo')}: ${report.baseExplo ? '☑' : '☐'}</span>
+					<span>${t('recon.pcCbt')}: ${report.pcCbtAct ? '☑' : '☐'}</span>
+					<span>${t('recon.pcLog')}: ${report.pcLogAct ? '☑' : '☐'}</span>
+					${report.autre ? `<span>${t('recon.other')}: ${report.autre}</span>` : ''}
+				</span>
+			</div>
+		</div>
+		
+		<!-- Main Grid -->
+		<div class="main-grid">
+			<!-- Left Column: Images -->
+			<div class="left-column">
+				<div class="image-section">
+					<div class="image-title">${t('recon.overviewImage')}</div>
+					<div class="image-container">
+						${report.overviewImage ? `<img src="${report.overviewImage}" alt="Overview" />` : ''}
+					</div>
+				</div>
+				<div class="image-section">
+					<div class="image-title">${t('recon.detailImage')}</div>
+					<div class="image-container">
+						${report.detailImage ? `<img src="${report.detailImage}" alt="Detail" />` : ''}
+					</div>
+				</div>
+			</div>
+			
+			<!-- Middle Column: Report Details -->
+			<div class="middle-column">
+				<div class="section">
+					<div class="section-title">${t('recon.missionExecution')}</div>
+					<div class="section-content">${report.parBpc ? '☑' : '☐'} ${t('recon.byBpcPossible')}</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.liaisons')}</div>
+					<div class="section-content">${report.liaisons || ''}</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.capacityDuration')}</div>
+					<div class="section-content">${report.capacityDuration || ''}</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.approachEscape')}</div>
+					<div class="section-content">${report.approcheFuite || ''}</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.camouflageSafety')}</div>
+					<div class="section-content">${report.camouflageSurete || ''}</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.logistics')}</div>
+					<div class="section-content">${report.logistique || ''}</div>
+				</div>
+			</div>
+			
+			<!-- Right Column: Map + Strengths/Weaknesses -->
+			<div class="right-column">
+				<div class="image-section" style="flex: 1.2;">
+					<div class="image-title">${t('recon.mapImage')}</div>
+					<div class="image-container">
+						${report.mapImage ? `<img src="${report.mapImage}" alt="Map" />` : ''}
+					</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.strengths')}</div>
+					<div class="section-content">${report.forces || ''}</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.weaknesses')}</div>
+					<div class="section-content">${report.faiblesses || ''}</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.miscellaneous')}</div>
+					<div class="section-content">${report.divers || ''}</div>
+				</div>
+				<div class="section">
+					<div class="section-title">${t('recon.ownerContact')}</div>
+					<div class="section-content">${report.ownerContact || ''}</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</html>
+		`;
+	};
+
+	if (loading) {
+		return <div className="card">{t('common.loading')}</div>;
+	}
+
+	return (
+		<div style={{ padding: '20px', maxWidth: '1400px', margin: '0 auto' }}>
+			<div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+				<div>
+					<h1 style={{ marginBottom: '8px' }}>{t('recon.title')}</h1>
+					<p style={{ color: 'var(--text-muted)' }}>{t('recon.subtitle')}</p>
+				</div>
+				{!showForm && (
+					<button className="btn btn-primary" onClick={() => setShowForm(true)}>
+						<Plus size={16} />
+						{t('recon.newReport')}
+					</button>
+				)}
+			</div>
+
+			{/* Form */}
+			{showForm && (
+				<div className="card" style={{ marginBottom: '20px' }}>
+					<div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+						<h2 className="card-title">
+							{editingReport ? t('recon.editReport') : t('recon.newReport')}
+						</h2>
+						<button className="btn btn-secondary btn-small" onClick={resetForm}>
+							<X size={16} />
+						</button>
+					</div>
+
+				<form onSubmit={handleSubmit} style={{ padding: '24px' }}>
+					{/* Professional Header Section */}
+					<div style={{ 
+						background: 'linear-gradient(to bottom, #f8f9fa, #ffffff)', 
+						border: '2px solid var(--military-olive)', 
+						borderRadius: '8px', 
+						padding: '20px', 
+						marginBottom: '24px',
+						boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+					}}>
+						<div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(4, 1fr)', gap: '16px' }}>
+							<div className="form-group" style={{ margin: 0 }}>
+								<label style={{ fontWeight: '600', fontSize: '14px', marginBottom: '8px', display: 'block', color: 'var(--military-olive)' }}>
+									{t('recon.variantName')} *
+								</label>
+								<input
+									type="text"
+									required
+									value={formData.variantName}
+									onChange={e => setFormData({ ...formData, variantName: e.target.value })}
+									style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px' }}
+								/>
+							</div>
+
+							<div className="form-group" style={{ margin: 0 }}>
+								<label style={{ fontWeight: '600', fontSize: '14px', marginBottom: '8px', display: 'block', color: 'var(--military-olive)' }}>
+									{t('recon.variantRetained')}
+								</label>
+								<select
+									value={formData.variantRetained || ''}
+									onChange={e => setFormData({ ...formData, variantRetained: e.target.value || null })}
+									style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px' }}
+								>
+									<option value="">{t('recon.neither')}</option>
+									<option value="YES">{t('recon.yes')}</option>
+									<option value="NO">{t('recon.no')}</option>
+								</select>
+							</div>
+
+							<div className="form-group" style={{ margin: 0 }}>
+								<label style={{ fontWeight: '600', fontSize: '14px', marginBottom: '8px', display: 'block', color: 'var(--military-olive)' }}>
+									{t('recon.coordinates')}
+								</label>
+								<input
+									type="text"
+									value={formData.coordinates}
+									onChange={e => setFormData({ ...formData, coordinates: e.target.value })}
+									placeholder="2564'359.67, 1253'141.72"
+									style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px' }}
+								/>
+							</div>
+
+							<div className="form-group" style={{ margin: 0 }}>
+								<label style={{ fontWeight: '600', fontSize: '14px', marginBottom: '8px', display: 'block', color: 'var(--military-olive)' }}>
+									{t('recon.bprDescription')} *
+								</label>
+								<input
+									type="text"
+									required
+									value={formData.bprDescription}
+									onChange={e => setFormData({ ...formData, bprDescription: e.target.value })}
+									style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px' }}
+								/>
+							</div>
+						</div>
+					</div>
+
+					{/* Text Areas */}
+						<div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px', marginTop: '16px' }}>
+							<div className="form-group">
+								<label>{t('recon.remarks')}</label>
+								<textarea
+									rows={2}
+									value={formData.remarks}
+									onChange={e => setFormData({ ...formData, remarks: e.target.value })}
+									placeholder={t('recon.remarksPlaceholder')}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.missionReceived')}</label>
+								<textarea
+									rows={2}
+									value={formData.missionReceived}
+									onChange={e => setFormData({ ...formData, missionReceived: e.target.value })}
+									placeholder={t('recon.missionPlaceholder')}
+								/>
+							</div>
+						</div>
+
+						{/* Checkboxes */}
+						<div style={{ marginTop: '16px' }}>
+							<label style={{ display: 'block', marginBottom: '8px', fontWeight: 'bold' }}>
+								{t('recon.intendedUse')}
+							</label>
+							<div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+								<label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+									<input
+										type="checkbox"
+										checked={formData.baseExplo}
+										onChange={e => setFormData({ ...formData, baseExplo: e.target.checked })}
+									/>
+									{t('recon.baseExplo')}
+								</label>
+								<label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+									<input
+										type="checkbox"
+										checked={formData.pcCbtAct}
+										onChange={e => setFormData({ ...formData, pcCbtAct: e.target.checked })}
+									/>
+									{t('recon.pcCbt')}
+								</label>
+								<label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+									<input
+									type="checkbox"
+									checked={formData.pcLogAct}
+									onChange={e => setFormData({ ...formData, pcLogAct: e.target.checked })}
+								/>
+								{t('recon.pcLog')}
+							</label>
+							<label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+								<input
+									type="checkbox"
+									checked={formData.poObs}
+									onChange={e => setFormData({ ...formData, poObs: e.target.checked })}
+								/>
+								{t('recon.poObs')}
+							</label>
+							<label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+								<input
+									type="checkbox"
+									checked={formData.relais}
+									onChange={e => setFormData({ ...formData, relais: e.target.checked })}
+								/>
+								{t('recon.relais')}
+							</label>
+							<label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+								<input
+									type="checkbox"
+									checked={formData.ptLog}
+									onChange={e => setFormData({ ...formData, ptLog: e.target.checked })}
+								/>
+								{t('recon.ptLog')}
+							</label>
+						</div>
+						<div className="form-group" style={{ marginTop: '8px' }}>
+							<label style={{ fontWeight: '600', fontSize: '14px', marginBottom: '8px', display: 'block', color: '#666' }}>
+								{t('recon.autre')}
+							</label>
+							<input
+								type="text"
+								value={formData.autre}
+								onChange={e => setFormData({ ...formData, autre: e.target.value })}
+								placeholder={t('recon.autrePlaceholder')}
+							/>
+						</div>
+					</div>
+
+					{/* Mission Execution */}
+						<div style={{ marginTop: '16px' }}>
+							<label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+								<input
+									type="checkbox"
+									checked={formData.parBpc}
+									onChange={e => setFormData({ ...formData, parBpc: e.target.checked })}
+								/>
+								{t('recon.byBpcPossible')}
+							</label>
+						</div>
+
+						{/* More Text Areas */}
+						<div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, 1fr)', gap: '16px', marginTop: '16px' }}>
+							<div className="form-group">
+								<label>{t('recon.liaisons')}</label>
+								<textarea
+									rows={3}
+									value={formData.liaisons}
+									onChange={e => setFormData({ ...formData, liaisons: e.target.value })}
+									placeholder={t('recon.liaisonsPlaceholder')}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.capacityDuration')}</label>
+								<textarea
+									rows={3}
+									value={formData.capacityDuration}
+									onChange={e => setFormData({ ...formData, capacityDuration: e.target.value })}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.approachEscape')}</label>
+								<textarea
+									rows={3}
+									value={formData.approcheFuite}
+									onChange={e => setFormData({ ...formData, approcheFuite: e.target.value })}
+									placeholder={t('recon.approachPlaceholder')}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.camouflageSafety')}</label>
+								<textarea
+									rows={3}
+									value={formData.camouflageSurete}
+									onChange={e => setFormData({ ...formData, camouflageSurete: e.target.value })}
+									placeholder={t('recon.camouflagePlaceholder')}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.logistics')}</label>
+								<textarea
+									rows={3}
+									value={formData.logistique}
+									onChange={e => setFormData({ ...formData, logistique: e.target.value })}
+									placeholder={t('recon.logisticsPlaceholder')}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.strengths')}</label>
+								<textarea
+									rows={3}
+									value={formData.forces}
+									onChange={e => setFormData({ ...formData, forces: e.target.value })}
+									placeholder={t('recon.strengthsPlaceholder')}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.weaknesses')}</label>
+								<textarea
+									rows={3}
+									value={formData.faiblesses}
+									onChange={e => setFormData({ ...formData, faiblesses: e.target.value })}
+									placeholder={t('recon.weaknessesPlaceholder')}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.miscellaneous')}</label>
+								<textarea
+									rows={3}
+									value={formData.divers}
+									onChange={e => setFormData({ ...formData, divers: e.target.value })}
+								/>
+							</div>
+
+							<div className="form-group">
+								<label>{t('recon.ownerContact')}</label>
+								<input
+									type="text"
+									value={formData.ownerContact}
+									onChange={e => setFormData({ ...formData, ownerContact: e.target.value })}
+									placeholder={t('recon.ownerContactPlaceholder')}
+								/>
+							</div>
+						</div>
+
+						{/* Image Uploads */}
+						{!isMobile && (
+							<div style={{ marginTop: '24px' }}>
+								<h3 style={{ marginBottom: '12px' }}>{t('recon.images')}</h3>
+								<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px' }}>
+									{/* Overview Image */}
+									<div>
+										<label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
+											{t('recon.overviewImage')}
+										</label>
+										{formData.overviewImage ? (
+											<div style={{ position: 'relative' }}>
+												<img 
+													src={formData.overviewImage} 
+													alt="Overview" 
+													style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }}
+												/>
+												<button
+													type="button"
+													className="btn btn-danger btn-small"
+													onClick={() => removeImage('overviewImage')}
+													style={{ position: 'absolute', top: '8px', right: '8px' }}
+												>
+													<X size={14} />
+												</button>
+											</div>
+										) : (
+											<button
+												type="button"
+												className="btn btn-secondary"
+												onClick={() => handleImageUpload('overviewImage')}
+												style={{ width: '100%', height: '200px' }}
+											>
+												<Upload size={20} />
+												<div style={{ marginTop: '8px' }}>{t('recon.uploadImage')}</div>
+											</button>
+										)}
+									</div>
+
+									{/* Detail Image */}
+									<div>
+										<label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
+											{t('recon.detailImage')}
+										</label>
+										{formData.detailImage ? (
+											<div style={{ position: 'relative' }}>
+												<img 
+													src={formData.detailImage} 
+													alt="Detail" 
+													style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }}
+												/>
+												<button
+													type="button"
+													className="btn btn-danger btn-small"
+													onClick={() => removeImage('detailImage')}
+													style={{ position: 'absolute', top: '8px', right: '8px' }}
+												>
+													<X size={14} />
+												</button>
+											</div>
+										) : (
+											<button
+												type="button"
+												className="btn btn-secondary"
+												onClick={() => handleImageUpload('detailImage')}
+												style={{ width: '100%', height: '200px' }}
+											>
+												<Upload size={20} />
+												<div style={{ marginTop: '8px' }}>{t('recon.uploadImage')}</div>
+											</button>
+										)}
+									</div>
+
+									{/* Map Image */}
+									<div>
+										<label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>
+											{t('recon.mapImage')}
+										</label>
+										{formData.mapImage ? (
+											<div style={{ position: 'relative' }}>
+												<img 
+													src={formData.mapImage} 
+													alt="Map" 
+													style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }}
+												/>
+												<button
+													type="button"
+													className="btn btn-danger btn-small"
+													onClick={() => removeImage('mapImage')}
+													style={{ position: 'absolute', top: '8px', right: '8px' }}
+												>
+													<X size={14} />
+												</button>
+											</div>
+										) : (
+											<button
+												type="button"
+												className="btn btn-secondary"
+												onClick={() => handleImageUpload('mapImage')}
+												style={{ width: '100%', height: '200px' }}
+											>
+												<Upload size={20} />
+												<div style={{ marginTop: '8px' }}>{t('recon.uploadImage')}</div>
+											</button>
+										)}
+									</div>
+								</div>
+							</div>
+						)}
+
+						{isMobile && (
+							<div style={{ marginTop: '16px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-muted)' }}>
+								<ImageIcon size={16} style={{ display: 'inline', marginRight: '6px' }} />
+								{t('recon.imageUploadDisabled')}
+							</div>
+						)}
+
+						{/* Submit Buttons */}
+						<div style={{ display: 'flex', gap: '12px', marginTop: '24px', justifyContent: 'flex-end' }}>
+							<button type="button" className="btn btn-secondary" onClick={resetForm}>
+								{t('common.cancel')}
+							</button>
+							<button type="submit" className="btn btn-primary">
+								{t('recon.createReport')}
+							</button>
+						</div>
+					</form>
+				</div>
+			)}
+
+			{/* Reports List */}
+			<div className="card">
+				<div className="card-header">
+					<h2 className="card-title">{t('recon.title')}</h2>
+				</div>
+
+				{reports.length === 0 ? (
+					<div style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
+						{t('recon.noReports')}
+					</div>
+				) : (
+					<div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px', padding: '16px' }}>
+						{reports.map(report => (
+							<div
+								key={report.id}
+								style={{
+									padding: '16px',
+									background: 'var(--bg-secondary)',
+									borderRadius: '8px',
+									border: '1px solid var(--border-color)',
+								}}
+							>
+								<div style={{ fontWeight: 'bold', fontSize: '16px', marginBottom: '8px' }}>
+									{report.variantName}
+								</div>
+								<div style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '8px' }}>
+									{format(new Date(report.createdAt), 'dd.MM.yyyy HH:mm')}
+								</div>
+								<div style={{ fontSize: '13px', marginBottom: '12px' }}>
+									{report.bprDescription?.substring(0, 100)}
+									{report.bprDescription?.length > 100 ? '...' : ''}
+								</div>
+								<div style={{ display: 'flex', gap: '8px' }}>
+									<button
+										className="btn btn-small btn-secondary"
+										onClick={() => printReport(report)}
+										title={t('recon.printReport')}
+									>
+										<Printer size={14} />
+									</button>
+									<button
+										className="btn btn-small btn-secondary"
+										onClick={() => handleEdit(report)}
+										title={t('common.edit')}
+									>
+										<Edit2 size={14} />
+									</button>
+									<button
+										className="btn btn-small btn-danger"
+										onClick={() => handleDelete(report.id)}
+										title={t('common.delete')}
+									>
+										<Trash2 size={14} />
+									</button>
+								</div>
+							</div>
+						))}
+					</div>
+				)}
+			</div>
+		</div>
+	);
+}

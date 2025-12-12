@@ -10,7 +10,8 @@ type LogModule =
 	| 'ORDERS'
 	| 'SUPPLIES'
 	| 'JOURNAL'
-	| 'CALENDAR';
+	| 'CALENDAR'
+	| 'RECON';
 type LogAction =
 	| 'CREATE'
 	| 'UPDATE'
