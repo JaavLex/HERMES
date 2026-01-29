@@ -1606,6 +1606,11 @@ export default function RouteViewerModal({
                             }, 2500);
                           }
                           
+                          // Close window after printing
+                          window.addEventListener('afterprint', function() {
+                            window.close();
+                          });
+                          
                           // Start initialization
                           document.addEventListener('DOMContentLoaded', initMap);
                         <\/script>

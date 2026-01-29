@@ -81,10 +81,15 @@ interface Vehicle {
 	isFunctional: boolean;
 	fuelCapacity: number;
 	currentFuel: number;
+	// Capacity fields
+	weightCapacity?: number; // Charge utile in kg
+	maxPalettes?: number; // Maximum number of palettes
+	passengerCapacity?: number; // Number of passengers + driver
 	// Fuel tanker fields (when vehicle is a fuel tanker)
 	isFuelTanker?: boolean;
 	fuelSupplyCapacity?: number;
 	currentFuelSupply?: number;
+	litersPerMinute?: number; // Fuel flow rate
 	linkedSupplyId?: string;
 	notes?: string;
 	// Ownership/platoon fields
@@ -108,6 +113,9 @@ interface Trailer {
 	isFunctional: boolean;
 	fuelCapacity?: number; // Only for FUEL_TANKER
 	currentFuel?: number; // Only for FUEL_TANKER
+	// Capacity fields
+	maxPalettes?: number; // Maximum number of palettes
+	maxJerrycans?: number; // Maximum number of jerrycans
 	notes?: string;
 	// Ownership/platoon fields
 	isLogisticPlatoon?: boolean;
@@ -285,12 +293,16 @@ export default function TransportCentral() {
 		isFunctional: true,
 		fuelCapacity: 200,
 		currentFuel: 0,
+		weightCapacity: undefined,
+		maxPalettes: undefined,
+		passengerCapacity: undefined,
 		notes: '',
 		ownerUnit: '',
 		isLogisticPlatoon: false,
 		isFuelTanker: false,
 		fuelSupplyCapacity: undefined,
 		currentFuelSupply: undefined,
+		litersPerMinute: undefined,
 		linkedSupplyId: undefined,
 	});
 
@@ -304,6 +316,8 @@ export default function TransportCentral() {
 		isLogisticPlatoon: false,
 		fuelCapacity: undefined,
 		currentFuel: undefined,
+		maxPalettes: undefined,
+		maxJerrycans: undefined,
 		notes: '',
 	});
 
@@ -1821,8 +1835,11 @@ export default function TransportCentral() {
 									<th>${t('common.name')}</th>
 									<th>${t('transport.licensePlate')}</th>
 									<th>${t('supplies.category')}</th>
-									<th>${t('transport.logPlt')}</th>
-									<th>${t('transport.fuelLevel')}</th>
+									<th>${t('transport.weightCapacity')}</th>
+									<th>${t('transport.maxPalettes')}</th>
+									<th>${t('transport.passengerCapacity')}</th>
+									<th>${t('transport.litersPerMinute')}</th>
+									<th>${t('transport.maxJerrycans')}</th>
 									<th>${t('transport.fuelSupply')}</th>
 									<th>${t('common.notes')}</th>
 								</tr>
@@ -1836,19 +1853,11 @@ export default function TransportCentral() {
 										<td><strong>${v.name}</strong></td>
 										<td style="font-family: monospace;">${v.licensePlate}</td>
 										<td>${v.vehicleType}</td>
-										<td>${
-											v.isLogisticPlatoon
-												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
-														'transport.logPlt'
-												  )}</span>`
-												: ''
-										}</td>
-										<td>
-											<div class="fuel-bar"><div class="fuel-fill" style="width: ${Math.round(
-												(v.currentFuel / v.fuelCapacity) * 100
-											)}%"></div></div>
-											${Math.round((v.currentFuel / v.fuelCapacity) * 100)}%
-										</td>
+										<td>${v.weightCapacity ? `${v.weightCapacity} kg` : '-'}</td>
+										<td>${v.maxPalettes || '-'}</td>
+										<td>${v.passengerCapacity || '-'}</td>
+										<td>${v.isFuelTanker && v.litersPerMinute ? `${v.litersPerMinute}` : '-'}</td>
+										<td>-</td>
 										<td>${
 											v.isFuelTanker && v.fuelSupplyCapacity
 												? `${v.currentFuelSupply || 0}L / ${
@@ -1875,21 +1884,18 @@ export default function TransportCentral() {
 												? tr.customTrailerType
 												: t(`transport.trailerTypes.${tr.trailerType}`)
 										}</td>
-										<td>${
-											tr.isLogisticPlatoon
-												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
-														'transport.logPlt'
-												  )}</span>`
-												: ''
-										}</td>
+										<td>-</td>
+										<td>${tr.maxPalettes || '-'}</td>
+										<td>-</td>
+										<td>-</td>
+										<td>${tr.maxJerrycans || '-'}</td>
 										<td>${
 											tr.trailerType === 'FUEL_TANKER' && tr.fuelCapacity
-												? `${Math.round(
+												? `${tr.currentFuel || 0}L / ${tr.fuelCapacity}L (${Math.round(
 														((tr.currentFuel || 0) / tr.fuelCapacity) * 100
-												  )}%`
+												  )}%)`
 												: '-'
 										}</td>
-										<td>-</td>
 										<td style="font-size: 9px;">${tr.notes || '-'}</td>
 									</tr>
 								`
@@ -1920,7 +1926,11 @@ export default function TransportCentral() {
 									<th>${t('common.name')}</th>
 									<th>${t('transport.licensePlate')}</th>
 									<th>${t('supplies.category')}</th>
-									<th>${t('transport.logPlt')}</th>
+									<th>${t('transport.weightCapacity')}</th>
+									<th>${t('transport.maxPalettes')}</th>
+									<th>${t('transport.passengerCapacity')}</th>
+									<th>${t('transport.litersPerMinute')}</th>
+									<th>${t('transport.maxJerrycans')}</th>
 									<th>${t('transport.fuelSupply')}</th>
 									<th>${t('transport.assignedTo')}</th>
 									<th>${t('common.notes')}</th>
@@ -1935,13 +1945,11 @@ export default function TransportCentral() {
 										<td><strong>${v.name}</strong></td>
 										<td style="font-family: monospace;">${v.licensePlate}</td>
 										<td>${v.vehicleType}</td>
-										<td>${
-											v.isLogisticPlatoon
-												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
-														'transport.logPlt'
-												  )}</span>`
-												: ''
-										}</td>
+										<td>${v.weightCapacity ? `${v.weightCapacity} kg` : '-'}</td>
+										<td>${v.maxPalettes || '-'}</td>
+										<td>${v.passengerCapacity || '-'}</td>
+										<td>${v.isFuelTanker && v.litersPerMinute ? `${v.litersPerMinute}` : '-'}</td>
+										<td>-</td>
 										<td>${
 											v.isFuelTanker && v.fuelSupplyCapacity
 												? `${v.currentFuelSupply || 0}L / ${v.fuelSupplyCapacity}L`
@@ -1965,13 +1973,11 @@ export default function TransportCentral() {
 												? tr.customTrailerType
 												: t(`transport.trailerTypes.${tr.trailerType}`)
 										}</td>
-										<td>${
-											tr.isLogisticPlatoon
-												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
-														'transport.logPlt'
-												  )}</span>`
-												: ''
-										}</td>
+										<td>-</td>
+										<td>${tr.maxPalettes || '-'}</td>
+										<td>-</td>
+										<td>-</td>
+										<td>${tr.maxJerrycans || '-'}</td>
 										<td>-</td>
 										<td><strong>${getAssignedName(tr)}</strong></td>
 										<td style="font-size: 9px;">${tr.notes || '-'}</td>
@@ -2004,7 +2010,11 @@ export default function TransportCentral() {
 									<th>${t('common.name')}</th>
 									<th>${t('transport.licensePlate')}</th>
 									<th>${t('supplies.category')}</th>
-									<th>${t('transport.logPlt')}</th>
+									<th>${t('transport.weightCapacity')}</th>
+									<th>${t('transport.maxPalettes')}</th>
+									<th>${t('transport.passengerCapacity')}</th>
+									<th>${t('transport.litersPerMinute')}</th>
+									<th>${t('transport.maxJerrycans')}</th>
 									<th>${t('transport.fuelSupply')}</th>
 									<th>${t('common.notes')}</th>
 								</tr>
@@ -2018,13 +2028,11 @@ export default function TransportCentral() {
 										<td><strong>${v.name}</strong></td>
 										<td style="font-family: monospace;">${v.licensePlate}</td>
 										<td>${v.vehicleType}</td>
-										<td>${
-											v.isLogisticPlatoon
-												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
-														'transport.logPlt'
-												  )}</span>`
-												: ''
-										}</td>
+										<td>${v.weightCapacity ? `${v.weightCapacity} kg` : '-'}</td>
+										<td>${v.maxPalettes || '-'}</td>
+										<td>${v.passengerCapacity || '-'}</td>
+										<td>${v.isFuelTanker && v.litersPerMinute ? `${v.litersPerMinute}` : '-'}</td>
+										<td>-</td>
 										<td>${
 											v.isFuelTanker && v.fuelSupplyCapacity
 												? `${v.currentFuelSupply || 0}L / ${v.fuelSupplyCapacity}L`
@@ -2047,13 +2055,11 @@ export default function TransportCentral() {
 												? tr.customTrailerType
 												: t(`transport.trailerTypes.${tr.trailerType}`)
 										}</td>
-										<td>${
-											tr.isLogisticPlatoon
-												? `<span class="badge" style="background: #4a5d23; color: white; font-weight: bold;">${t(
-														'transport.logPlt'
-												  )}</span>`
-												: ''
-										}</td>
+										<td>-</td>
+										<td>${tr.maxPalettes || '-'}</td>
+										<td>-</td>
+										<td>-</td>
+										<td>${tr.maxJerrycans || '-'}</td>
 										<td>-</td>
 										<td>${tr.notes || '-'}</td>
 									</tr>
@@ -2066,6 +2072,209 @@ export default function TransportCentral() {
 				`
 						: ''
 				}
+			</body>
+			</html>
+		`;
+
+		printWindow.document.write(printContent);
+		printWindow.document.close();
+		setTimeout(() => {
+			printWindow.print();
+		}, 250);
+	};
+
+	// Print Fleet Inventory function (simple list of all vehicles and trailers)
+	const handlePrintFleetInventory = () => {
+		const printWindow = window.open('', '_blank', 'width=1200,height=800');
+		if (!printWindow) return;
+
+		const printContent = `
+			<!DOCTYPE html>
+			<html>
+			<head>
+				<title>${t('transport.fleetInventory')}</title>
+				<meta charset="utf-8">
+				<style>
+					@page {
+						size: A4 landscape;
+						margin: 10mm;
+					}
+					
+					* { box-sizing: border-box; }
+					
+					body { 
+						font-family: Arial, sans-serif; 
+						margin: 0; 
+						padding: 0;
+						line-height: 1.3;
+						color: #000;
+						font-size: 10px;
+					}
+					
+					.header { 
+						display: flex;
+						justify-content: space-between;
+						align-items: center;
+						border-bottom: 2px solid #4a5d23; 
+						padding-bottom: 8px; 
+						margin-bottom: 12px;
+					}
+					
+					.header h1 { 
+						margin: 0; 
+						font-size: 18px;
+						font-weight: bold;
+						color: #4a5d23;
+					}
+					
+					.header .meta {
+						text-align: right;
+						font-size: 9px;
+						color: #666;
+					}
+					
+					.section {
+						margin-bottom: 20px;
+					}
+					
+					.section-title {
+						font-size: 14px;
+						font-weight: bold;
+						color: #4a5d23;
+						margin-bottom: 8px;
+						padding-bottom: 4px;
+						border-bottom: 1px solid #4a5d23;
+					}
+					
+					table {
+						width: 100%;
+						border-collapse: collapse;
+						font-size: 9px;
+					}
+					
+					th, td {
+						border: 1px solid #ccc;
+						padding: 4px 6px;
+						text-align: left;
+					}
+					
+					th {
+						background: #4a5d23;
+						color: white;
+						font-weight: bold;
+						white-space: nowrap;
+					}
+					
+					tr:nth-child(even) {
+						background: #f9f9f9;
+					}
+					
+					.fuel-tanker { background: #e0f2fe; }
+					
+					@media print {
+						body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+					}
+				</style>
+			</head>
+			<body>
+				<div class="header">
+					<h1>${t('transport.fleetInventory')}</h1>
+					<div class="meta">
+						<div>${t('common.printed')}: ${new Date().toLocaleDateString(
+			getCurrentLocale()
+		)} ${new Date().toLocaleTimeString(getCurrentLocale(), {
+			hour: '2-digit',
+			minute: '2-digit',
+		})}</div>
+						<div>${t('transport.totalVehicles')}: ${vehicles.length} | ${t('transport.totalTrailers')}: ${trailers.length}</div>
+					</div>
+				</div>
+				
+				<!-- Vehicles Section -->
+				<div class="section">
+					<div class="section-title">${t('nav.vehicles')} (${vehicles.length})</div>
+					<table>
+						<thead>
+							<tr>
+								<th>${t('transport.licensePlate')}</th>
+								<th>${t('common.name')}</th>
+								<th>${t('transport.type')}</th>
+								<th>${t('transport.weightCapacity')}</th>
+								<th>${t('transport.maxPalettes')}</th>
+								<th>${t('transport.passengerCapacity')}</th>
+								<th>${t('transport.litersPerMinute')}</th>
+								<th>${t('transport.fuelSupply')}</th>
+								<th>${t('common.notes')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							${vehicles
+								.map(
+									v => `
+								<tr class="${v.isFuelTanker ? 'fuel-tanker' : ''}">
+									<td style="font-family: monospace; font-weight: bold;">${v.licensePlate}</td>
+									<td>${v.name}</td>
+									<td>${v.vehicleType}${v.isFuelTanker ? ' 🛢️' : ''}</td>
+									<td>${v.weightCapacity ? `${v.weightCapacity} kg` : '-'}</td>
+									<td>${v.maxPalettes || '-'}</td>
+									<td>${v.passengerCapacity || '-'}</td>
+									<td>${v.isFuelTanker && v.litersPerMinute ? v.litersPerMinute : '-'}</td>
+									<td>${
+										v.isFuelTanker && v.fuelSupplyCapacity
+											? `${v.fuelSupplyCapacity}L`
+											: '-'
+									}</td>
+									<td style="font-size: 8px;">${v.notes || '-'}</td>
+								</tr>
+							`
+								)
+								.join('')}
+						</tbody>
+					</table>
+				</div>
+				
+				<!-- Trailers Section -->
+				<div class="section">
+					<div class="section-title">${t('nav.trailers')} (${trailers.length})</div>
+					<table>
+						<thead>
+							<tr>
+								<th>${t('transport.licensePlate')}</th>
+								<th>${t('common.name')}</th>
+								<th>${t('transport.type')}</th>
+								<th>${t('transport.maxPalettes')}</th>
+								<th>${t('transport.maxJerrycans')}</th>
+								<th>${t('transport.fuelSupply')}</th>
+								<th>${t('common.notes')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							${trailers
+								.map(
+									tr => `
+								<tr class="${tr.trailerType === 'FUEL_TANKER' ? 'fuel-tanker' : ''}">
+									<td style="font-family: monospace; font-weight: bold;">${tr.licensePlate}</td>
+									<td>${tr.name}</td>
+									<td>${
+										tr.trailerType === 'OTHER' && tr.customTrailerType
+											? tr.customTrailerType
+											: t(`transport.trailerTypes.${tr.trailerType}`)
+									}${tr.trailerType === 'FUEL_TANKER' ? ' 🛢️' : ''}</td>
+									<td>${tr.maxPalettes || '-'}</td>
+									<td>${tr.maxJerrycans || '-'}</td>
+									<td>${
+										tr.trailerType === 'FUEL_TANKER' && tr.fuelCapacity
+											? `${tr.fuelCapacity}L`
+											: '-'
+									}</td>
+									<td style="font-size: 8px;">${tr.notes || '-'}</td>
+								</tr>
+							`
+								)
+								.join('')}
+						</tbody>
+					</table>
+				</div>
 			</body>
 			</html>
 		`;
@@ -2353,19 +2562,12 @@ export default function TransportCentral() {
 						<strong>{usedVehicles + usedTrailers}</strong>{' '}
 						{t('transport.mobile.inUse')}
 					</span>
-					<span style={{ color: 'var(--text-muted)' }}>|</span>
-					<span>
-						<strong>
-							{Math.round((totalCurrentFuel / totalFuelCapacity) * 100) || 0}%
-						</strong>{' '}
-						{t('transport.mobile.fleetFuel')}
-					</span>
 				</div>
 			) : (
 				<div
 					style={{
 						display: 'grid',
-						gridTemplateColumns: 'repeat(7, 1fr)',
+						gridTemplateColumns: 'repeat(6, 1fr)',
 						gap: '12px',
 						marginBottom: '20px',
 					}}
@@ -2456,17 +2658,6 @@ export default function TransportCentral() {
 						<User size={20} color="var(--olive-dark)" />
 						<div className="stat-value">{usedVehicles + usedTrailers}</div>
 						<div className="stat-label">{t('transport.inUse')}</div>
-					</div>
-					{/* 6. Fleet Fuel */}
-					<div className="stat-card compact">
-						<Fuel size={20} color="var(--olive-dark)" />
-						<div className="stat-value">
-							{totalFuelCapacity > 0
-								? Math.round((totalCurrentFuel / totalFuelCapacity) * 100)
-								: 0}
-							%
-						</div>
-						<div className="stat-label">{t('transport.fleetFuel')}</div>
 					</div>
 				</div>
 			)}
@@ -2751,45 +2942,10 @@ export default function TransportCentral() {
 						<div
 							style={{
 								display: 'grid',
-								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr',
 								gap: '16px',
 							}}
 						>
-							<div className="form-group">
-								<label className="form-label">
-									{t('transport.fuelCapacity')} (L) *
-								</label>
-								<input
-									type="number"
-									className="form-input"
-									value={vehicleForm.fuelCapacity || ''}
-									onChange={e =>
-										setVehicleForm(prev => ({
-											...prev,
-											fuelCapacity: parseFloat(e.target.value) || 0,
-										}))
-									}
-									placeholder="200"
-									required
-								/>
-							</div>
-							<div className="form-group">
-								<label className="form-label">
-									{t('transport.currentFuel')} (L)
-								</label>
-								<input
-									type="number"
-									className="form-input"
-									value={vehicleForm.currentFuel || ''}
-									onChange={e =>
-										setVehicleForm(prev => ({
-											...prev,
-											currentFuel: parseFloat(e.target.value) || 0,
-										}))
-									}
-									placeholder="150"
-								/>
-							</div>
 							<div className="form-group">
 								<label className="form-label">{t('common.status')}</label>
 								<select
@@ -2805,6 +2961,81 @@ export default function TransportCentral() {
 									<option value="true">{t('transport.operational')}</option>
 									<option value="false">{t('transport.inRepair')}</option>
 								</select>
+							</div>
+						</div>
+
+						{/* Capacity Section */}
+						<div
+							style={{
+								display: 'grid',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
+								gap: '16px',
+								marginTop: '16px',
+								padding: '16px',
+								background: 'rgba(100, 149, 237, 0.1)',
+								borderRadius: '8px',
+								border: '1px solid var(--border-color)',
+							}}
+						>
+							<div className="form-group" style={{ marginBottom: 0 }}>
+								<label className="form-label">
+									{t('transport.weightCapacity')}
+								</label>
+								<input
+									type="number"
+									className="form-input"
+									value={vehicleForm.weightCapacity || ''}
+									onChange={e =>
+										setVehicleForm(prev => ({
+											...prev,
+											weightCapacity: e.target.value ? parseFloat(e.target.value) : undefined,
+										}))
+									}
+									placeholder="e.g., 2000"
+									step="1"
+								/>
+								<small style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+									{t('transport.weightCapacityUnit')}
+								</small>
+							</div>
+							<div className="form-group" style={{ marginBottom: 0 }}>
+								<label className="form-label">
+									{t('transport.maxPalettes')}
+								</label>
+								<input
+									type="number"
+									className="form-input"
+									value={vehicleForm.maxPalettes || ''}
+									onChange={e =>
+										setVehicleForm(prev => ({
+											...prev,
+											maxPalettes: e.target.value ? parseInt(e.target.value) : undefined,
+										}))
+									}
+									placeholder="e.g., 4"
+									min="0"
+								/>
+							</div>
+							<div className="form-group" style={{ marginBottom: 0 }}>
+								<label className="form-label">
+									{t('transport.passengerCapacity')}
+								</label>
+								<input
+									type="number"
+									className="form-input"
+									value={vehicleForm.passengerCapacity || ''}
+									onChange={e =>
+										setVehicleForm(prev => ({
+											...prev,
+											passengerCapacity: e.target.value ? parseInt(e.target.value) : undefined,
+										}))
+									}
+									placeholder="e.g., 9"
+									min="1"
+								/>
+								<small style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+									{t('transport.passengerCapacityHint')}
+								</small>
 							</div>
 						</div>
 
@@ -2916,7 +3147,7 @@ export default function TransportCentral() {
 								<div
 									style={{
 										display: 'grid',
-										gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+										gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr',
 										gap: '16px',
 									}}
 								>
@@ -2955,6 +3186,27 @@ export default function TransportCentral() {
 											placeholder="e.g., 3000"
 											step="0.1"
 										/>
+									</div>
+									<div className="form-group" style={{ marginBottom: 0 }}>
+										<label className="form-label">
+											{t('transport.litersPerMinute')}
+										</label>
+										<input
+											type="number"
+											className="form-input"
+											value={vehicleForm.litersPerMinute || ''}
+											onChange={e =>
+												setVehicleForm(prev => ({
+													...prev,
+													litersPerMinute: e.target.value ? parseFloat(e.target.value) : undefined,
+												}))
+											}
+											placeholder="e.g., 120"
+											step="0.1"
+										/>
+										<small style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+											{t('transport.litersPerMinuteHint')}
+										</small>
 									</div>
 								</div>
 							)}
@@ -3279,6 +3531,60 @@ export default function TransportCentral() {
 							</div>
 						</div>
 
+						{/* Trailer Capacity Section */}
+						<div
+							style={{
+								display: 'grid',
+								gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+								gap: '16px',
+								marginTop: '16px',
+								padding: '16px',
+								background: 'rgba(100, 149, 237, 0.1)',
+								borderRadius: '8px',
+								border: '1px solid var(--border-color)',
+							}}
+						>
+							<div className="form-group" style={{ marginBottom: 0 }}>
+								<label className="form-label">
+									{t('transport.maxPalettes')}
+								</label>
+								<input
+									type="number"
+									className="form-input"
+									value={trailerForm.maxPalettes || ''}
+									onChange={e =>
+										setTrailerForm(prev => ({
+											...prev,
+											maxPalettes: e.target.value ? parseInt(e.target.value) : undefined,
+										}))
+									}
+									placeholder="e.g., 2"
+									min="0"
+								/>
+							</div>
+							<div className="form-group" style={{ marginBottom: 0 }}>
+								<label className="form-label">
+									{t('transport.maxJerrycans')}
+								</label>
+								<input
+									type="number"
+									className="form-input"
+									value={trailerForm.maxJerrycans || ''}
+									onChange={e =>
+										setTrailerForm(prev => ({
+											...prev,
+											maxJerrycans: e.target.value ? parseInt(e.target.value) : undefined,
+										}))
+									}
+									placeholder="e.g., 20"
+									min="0"
+								/>
+								<small style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+									{t('transport.maxJerrycansHint')}
+								</small>
+							</div>
+						</div>
+
 						<div className="form-group" style={{ marginTop: '16px' }}>
 							<label className="form-label">{t('common.notes')}</label>
 							<input
@@ -3315,8 +3621,16 @@ export default function TransportCentral() {
 			{/* Overview Tab Content */}
 			{activeTab === 'overview' && (
 				<div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-					{/* Print Button */}
-					<div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+					{/* Print Buttons */}
+					<div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+						<button
+							className="btn btn-secondary"
+							onClick={handlePrintFleetInventory}
+							style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+						>
+							<Printer size={16} />
+							{t('transport.printInventory')}
+						</button>
 						<button
 							className="btn btn-secondary"
 							onClick={handlePrintOverview}
@@ -4023,139 +4337,6 @@ export default function TransportCentral() {
 										)}
 									</div>
 
-									{/* Fuel info */}
-									<div style={{ marginBottom: '8px' }}>
-										<div
-											style={{
-												fontSize: '12px',
-												marginBottom: '4px',
-												display: 'flex',
-												justifyContent: 'space-between',
-												alignItems: 'center',
-											}}
-										>
-											<span>
-												<Fuel size={12} style={{ marginRight: '4px' }} />
-												{t('transport.fuelLevel')}
-											</span>
-											<span>
-												{vehicle.currentFuel}L / {vehicle.fuelCapacity}L (
-												{getFuelPercentage(vehicle)}%)
-											</span>
-										</div>
-										<div
-											style={{
-												width: '100%',
-												height: '8px',
-												background: 'var(--border-color)',
-												borderRadius: '4px',
-												overflow: 'hidden',
-											}}
-										>
-											<div
-												style={{
-													width: `${getFuelPercentage(vehicle)}%`,
-													height: '100%',
-													background:
-														getFuelPercentage(vehicle) > 75
-															? 'var(--success)'
-															: getFuelPercentage(vehicle) > 25
-															? 'var(--warning)'
-															: 'var(--error)',
-													transition: 'width 0.3s ease',
-												}}
-											/>
-										</div>
-									</div>
-
-									{/* Quick fuel input */}
-									<div
-										style={{
-											display: 'flex',
-											alignItems: 'center',
-											gap: '8px',
-											marginBottom: '8px',
-										}}
-									>
-										<span style={{ fontSize: '12px' }}>
-											{t('transport.quickFuel')}:
-										</span>
-										<input
-											type="number"
-											style={{
-												width: '80px',
-												padding: '4px 8px',
-												fontSize: '12px',
-												border: '1px solid var(--border-color)',
-												borderRadius: '4px',
-											}}
-											placeholder="L"
-											max={vehicle.fuelCapacity}
-											onBlur={e => {
-												const value = parseFloat(e.target.value);
-												if (value >= 0 && value <= vehicle.fuelCapacity) {
-													updateFuelLevel(vehicle.id, value);
-													e.target.value = '';
-												}
-											}}
-											onKeyPress={e => {
-												if (e.key === 'Enter') e.currentTarget.blur();
-											}}
-										/>
-									</div>
-
-									{/* Fuel supply for tankers */}
-									{vehicle.isFuelTanker && (
-										<div
-											style={{
-												fontSize: '12px',
-												padding: '8px',
-												background: 'rgba(76, 175, 80, 0.1)',
-												borderRadius: '4px',
-											}}
-										>
-											<div
-												style={{
-													display: 'flex',
-													justifyContent: 'space-between',
-													marginBottom: '4px',
-												}}
-											>
-												<span>
-													<Droplets size={12} style={{ marginRight: '4px' }} />
-													{t('dashboard.fuelSupply')}
-												</span>
-												<span>
-													{vehicle.currentFuelSupply || 0}L /{' '}
-													{vehicle.fuelSupplyCapacity || 0}L (
-													{getFuelSupplyPercentage(vehicle)}%)
-												</span>
-											</div>
-											<div
-												style={{
-													width: '100%',
-													height: '6px',
-													background: 'var(--border-color)',
-													borderRadius: '3px',
-													overflow: 'hidden',
-												}}
-											>
-												<div
-													style={{
-														width: `${getFuelSupplyPercentage(vehicle)}%`,
-														height: '100%',
-														background:
-															getFuelSupplyPercentage(vehicle) > 75
-																? 'var(--success)'
-																: getFuelSupplyPercentage(vehicle) > 25
-																? 'var(--warning)'
-																: 'var(--error)',
-													}}
-												/>
-											</div>
-										</div>
-									)}
-
 									{/* Notes */}
 									{vehicle.notes && (
 										<div
@@ -4185,11 +4366,11 @@ export default function TransportCentral() {
 									<th>{t('transport.licensePlate')}</th>
 									<th>{t('common.name')}</th>
 									<th>{t('transport.type')}</th>
-									<th>{t('transport.logPlt')}</th>
+									<th>{t('transport.weightCapacity')}</th>
+									<th>{t('transport.maxPalettes')}</th>
+									<th>{t('transport.passengerCapacity')}</th>
+									<th>{t('transport.litersPerMinute')}</th>
 									<th>{t('common.status')}</th>
-									<th>{t('transport.fuelLevel')}</th>
-									<th>{t('transport.quickFuel')}</th>
-									<th>{t('dashboard.fuelSupply')}</th>
 									<th>{t('common.notes')}</th>
 									<th>{t('common.actions')}</th>
 								</tr>
@@ -4207,22 +4388,17 @@ export default function TransportCentral() {
 										</td>
 										<td>{vehicle.name}</td>
 										<td>{vehicle.vehicleType}</td>
-										<td>
-											{vehicle.isLogisticPlatoon && (
-												<span
-													style={{
-														fontSize: '11px',
-														padding: '3px 8px',
-														background: 'var(--olive-dark)',
-														color: 'white',
-														borderRadius: '4px',
-														fontWeight: 'bold',
-														display: 'inline-block',
-													}}
-												>
-													LOG PLT
-												</span>
-											)}
+										<td style={{ textAlign: 'center' }}>
+											{vehicle.weightCapacity ? `${vehicle.weightCapacity} kg` : '-'}
+										</td>
+										<td style={{ textAlign: 'center' }}>
+											{vehicle.maxPalettes || '-'}
+										</td>
+										<td style={{ textAlign: 'center' }}>
+											{vehicle.passengerCapacity || '-'}
+										</td>
+										<td style={{ textAlign: 'center' }}>
+											{vehicle.isFuelTanker && vehicle.litersPerMinute ? `${vehicle.litersPerMinute}` : '-'}
 										</td>
 										<td>
 											<button
@@ -4251,104 +4427,6 @@ export default function TransportCentral() {
 													? t('transport.operational')
 													: t('transport.inRepair')}
 											</button>
-										</td>
-										<td>
-											<div>
-												<div style={{ fontSize: '12px', marginBottom: '4px' }}>
-													{vehicle.currentFuel}L / {vehicle.fuelCapacity}L (
-													{getFuelPercentage(vehicle)}%)
-												</div>
-												<div
-													style={{
-														width: '100px',
-														height: '8px',
-														background: 'var(--border-color)',
-														borderRadius: '4px',
-														overflow: 'hidden',
-													}}
-												>
-													<div
-														style={{
-															width: `${getFuelPercentage(vehicle)}%`,
-															height: '100%',
-															background:
-																getFuelPercentage(vehicle) > 75
-																	? 'var(--success)'
-																	: getFuelPercentage(vehicle) > 25
-																	? 'var(--warning)'
-																	: 'var(--error)',
-															transition: 'width 0.3s ease',
-														}}
-													/>
-												</div>
-											</div>
-										</td>
-										<td>
-											<div
-												style={{ display: 'flex', gap: '4px', alignItems: 'center' }}
-											>
-												<Fuel size={12} />
-												<input
-													type="number"
-													style={{
-														width: '60px',
-														padding: '2px 4px',
-														fontSize: '12px',
-														border: '1px solid var(--border-color)',
-														borderRadius: '4px',
-													}}
-													placeholder={t('transport.level')}
-													max={vehicle.fuelCapacity}
-													onBlur={e => {
-														const value = parseFloat(e.target.value);
-														if (value >= 0 && value <= vehicle.fuelCapacity) {
-															updateFuelLevel(vehicle.id, value);
-															e.target.value = '';
-														}
-													}}
-													onKeyPress={e => {
-														if (e.key === 'Enter') {
-															e.currentTarget.blur();
-														}
-													}}
-												/>
-											</div>
-										</td>
-										<td>
-											{vehicle.isFuelTanker ? (
-												<div>
-													<div style={{ fontSize: '12px', marginBottom: '4px' }}>
-														{vehicle.currentFuelSupply || 0}L /{' '}
-														{vehicle.fuelSupplyCapacity || 0}L (
-														{getFuelSupplyPercentage(vehicle)}%)
-													</div>
-													<div
-														style={{
-															width: '100px',
-															height: '8px',
-															background: 'var(--border-color)',
-															borderRadius: '4px',
-															overflow: 'hidden',
-														}}
-													>
-														<div
-															style={{
-																width: `${getFuelSupplyPercentage(vehicle)}%`,
-																height: '100%',
-																background:
-																	getFuelSupplyPercentage(vehicle) > 75
-																		? 'var(--success)'
-																		: getFuelSupplyPercentage(vehicle) > 25
-																		? 'var(--warning)'
-																		: 'var(--error)',
-																transition: 'width 0.3s ease',
-															}}
-														/>
-													</div>
-												</div>
-											) : (
-												<span style={{ opacity: 0.5 }}>-</span>
-											)}
 										</td>
 										<td>
 											{vehicle.notes ? (
@@ -4632,7 +4710,8 @@ export default function TransportCentral() {
 									<th>{t('transport.licensePlate')}</th>
 									<th>{t('common.name')}</th>
 									<th>{t('transport.type')}</th>
-									<th>{t('transport.logPlt')}</th>
+									<th>{t('transport.maxPalettes')}</th>
+									<th>{t('transport.maxJerrycans')}</th>
 									<th>{t('common.status')}</th>
 									<th>{t('transport.fuelLevel')}</th>
 									<th>{t('transport.quickUpdate')}</th>
@@ -4662,22 +4741,11 @@ export default function TransportCentral() {
 											</div>
 										</td>
 										<td>{getTrailerTypeDisplay(trailer)}</td>
-										<td>
-											{trailer.isLogisticPlatoon && (
-												<span
-													style={{
-														fontSize: '11px',
-														padding: '3px 8px',
-														background: 'var(--olive-dark)',
-														color: 'white',
-														borderRadius: '4px',
-														fontWeight: 'bold',
-														display: 'inline-block',
-													}}
-												>
-													LOG PLT
-												</span>
-											)}
+										<td style={{ fontSize: '12px' }}>
+											{trailer.maxPalettes || '-'}
+										</td>
+										<td style={{ fontSize: '12px' }}>
+											{trailer.maxJerrycans || '-'}
 										</td>
 										<td>
 											<button
@@ -6466,7 +6534,7 @@ export default function TransportCentral() {
 
 			{/* Vehicles needing attention */}
 			{activeTab !== 'activity' &&
-				vehicles.filter(v => !v.isFunctional || getFuelPercentage(v) < 25).length >
+				vehicles.filter(v => !v.isFunctional).length >
 					0 && (
 					<div
 						className="card"
@@ -6489,7 +6557,7 @@ export default function TransportCentral() {
 							}}
 						>
 							{vehicles
-								.filter(v => !v.isFunctional || getFuelPercentage(v) < 25)
+								.filter(v => !v.isFunctional)
 								.map(vehicle => (
 									<div
 										key={vehicle.id}
@@ -6506,35 +6574,18 @@ export default function TransportCentral() {
 										<div style={{ fontSize: '12px', fontFamily: 'monospace' }}>
 											{vehicle.licensePlate}
 										</div>
-										{!vehicle.isFunctional && (
-											<div
-												style={{
-													color: 'var(--error)',
-													fontSize: '12px',
-													marginTop: '8px',
-													display: 'flex',
-													alignItems: 'center',
-													gap: '4px',
-												}}
-											>
-												<Wrench size={12} /> {t('transport.inRepairSection')}
-											</div>
-										)}
-										{vehicle.isFunctional && getFuelPercentage(vehicle) < 25 && (
-											<div
-												style={{
-													color: 'var(--warning)',
-													fontSize: '12px',
-													marginTop: '8px',
-													display: 'flex',
-													alignItems: 'center',
-													gap: '4px',
-												}}
-											>
-												<Fuel size={12} /> {t('transport.lowFuel')} (
-												{getFuelPercentage(vehicle)}%)
-											</div>
-										)}
+										<div
+											style={{
+												color: 'var(--error)',
+												fontSize: '12px',
+												marginTop: '8px',
+												display: 'flex',
+												alignItems: 'center',
+												gap: '4px',
+											}}
+										>
+											<Wrench size={12} /> {t('transport.inRepairSection')}
+										</div>
 									</div>
 								))}
 						</div>

@@ -83,6 +83,8 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			isFunctional,
 			fuelCapacity,
 			currentFuel,
+			maxPalettes,
+			maxJerrycans,
 			isLogisticPlatoon,
 			notes,
 		} = req.body;
@@ -99,6 +101,8 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 					trailerType === 'FUEL_TANKER' ? parseFloat(fuelCapacity) || null : null,
 				currentFuel:
 					trailerType === 'FUEL_TANKER' ? parseFloat(currentFuel) || 0 : null,
+				maxPalettes: maxPalettes ? parseInt(maxPalettes) : null,
+				maxJerrycans: maxJerrycans ? parseInt(maxJerrycans) : null,
 				isLogisticPlatoon: isLogisticPlatoon ?? false,
 				notes,
 			},
@@ -147,6 +151,8 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			isFunctional,
 			fuelCapacity,
 			currentFuel,
+			maxPalettes,
+			maxJerrycans,
 			isLogisticPlatoon,
 			notes,
 		} = req.body;
@@ -163,6 +169,18 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 					trailerType === 'FUEL_TANKER' ? parseFloat(fuelCapacity) || null : null,
 				currentFuel:
 					trailerType === 'FUEL_TANKER' ? parseFloat(currentFuel) || 0 : null,
+				maxPalettes:
+					maxPalettes !== undefined
+						? maxPalettes
+							? parseInt(maxPalettes)
+							: null
+						: undefined,
+				maxJerrycans:
+					maxJerrycans !== undefined
+						? maxJerrycans
+							? parseInt(maxJerrycans)
+							: null
+						: undefined,
 				isLogisticPlatoon:
 					isLogisticPlatoon !== undefined ? isLogisticPlatoon : undefined,
 				notes,

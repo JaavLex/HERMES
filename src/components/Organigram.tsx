@@ -25,7 +25,7 @@ interface Personnel {
 	lastName: string;
 	rank: 'SOLDIER' | 'CORPORAL' | 'SERGEANT' | 'STAFF_SERGEANT' | 'LIEUTENANT';
 	function: 'LOGISTICS_HANDLER' | 'HEAVY_VEHICLE_DRIVER';
-	licenses: ('CAR' | 'DURO' | 'TRUCK')[];
+	licenses: string[];
 	weaponRestriction: boolean;
 	medicalExemption: boolean;
 	presence: boolean;
@@ -87,7 +87,12 @@ const getFunctionAbbr = (func: string, t: (key: string) => string): string => {
 };
 
 const getLicenseAbbr = (license: string, t: (key: string) => string): string => {
-	return t(`personnel.licenseTypes.${license}`) || LICENSES[license] || license;
+	const translated = t(`personnel.licenseTypes.${license}`);
+	// If translation key exists and is different from the key path, use it
+	if (translated && !translated.includes('personnel.licenseTypes.')) {
+		return translated;
+	}
+	return LICENSES[license] || license;
 };
 
 const getRestrictionBadge = (

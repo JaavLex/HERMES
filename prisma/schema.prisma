@@ -5,7 +5,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -143,10 +143,15 @@ model Vehicle {
   isFunctional        Boolean  @default(true)
   fuelCapacity        Float // Liters (for vehicle operation)
   currentFuel         Float    @default(0) // Current vehicle fuel
+  // New capacity fields
+  weightCapacity      Float? // Charge utile in kg
+  maxPalettes         Int? // Maximum number of palettes
+  passengerCapacity   Int? // Number of passengers + driver
   // Fuel tanker fields (when vehicle is a fuel tanker)
   isFuelTanker        Boolean  @default(false) // Is this vehicle a fuel tanker?
   fuelSupplyCapacity  Float? // Liters of fuel to supply (tanker capacity)
   currentFuelSupply   Float? // Current fuel supply level in tanker
+  litersPerMinute     Float? // Fuel flow rate (liters per minute per fuel gun)
   linkedSupplyId      String? // Link to fuel supply inventory
   notes               String?
   // Ownership/platoon fields
@@ -213,6 +218,9 @@ model Trailer {
   isFunctional        Boolean     @default(true)
   fuelCapacity        Float? // Liters (only for FUEL_TANKER)
   currentFuel         Float? // Current fuel level (only for FUEL_TANKER)
+  // New capacity fields
+  maxPalettes         Int? // Maximum number of palettes
+  maxJerrycans        Int? // Maximum number of jerrycans that fit
   notes               String?
   // Ownership/platoon fields
   isLogisticPlatoon   Boolean     @default(false) // Marked as log platoon trailer
@@ -605,13 +613,13 @@ model ReconReport {
   coordinates     String // e.g., "2564'359.67, 1253'141.72"
 
   // BPR Description
-  bprDescription String @db.Text
+  bprDescription String
 
   // Remarks section
-  remarks String @db.Text // Camouflage, speed of action, etc.
+  remarks String // Camouflage, speed of action, etc.
 
   // Mission
-  missionReceived String @db.Text
+  missionReceived String
 
   // Utilisation prévue
   baseExplo Boolean @default(false)
@@ -626,34 +634,34 @@ model ReconReport {
   parBpc Boolean @default(false) // By BPC possible
 
   // Liaisons (connections/links)
-  liaisons String @db.Text
+  liaisons String
 
   // Capacité à durer
-  capacityDuration String @db.Text
+  capacityDuration String
 
   // Approche/fuite (approach/escape)
-  approcheFuite String @db.Text
+  approcheFuite String
 
   // Camouflage/sûreté
-  camouflageSurete String @db.Text
+  camouflageSurete String
 
   // Logistique
-  logistique String @db.Text
+  logistique String
 
   // Forces et Faiblesses
-  forces     String @db.Text // Strengths
-  faiblesses String @db.Text // Weaknesses
+  forces     String // Strengths
+  faiblesses String // Weaknesses
 
   // Divers/particularités
-  divers String? @db.Text
+  divers String?
 
   // Contact du propriétaire
   ownerContact String?
 
   // Images (stored as base64 or URLs)
-  overviewImage String? @db.Text // Vue d'ensemble
-  detailImage   String? @db.Text // Extrait de carte / croquis plan
-  mapImage      String? @db.Text // Photo(s) de la zone observée
+  overviewImage String? // Vue d'ensemble
+  detailImage   String? // Extrait de carte / croquis plan
+  mapImage      String? // Photo(s) de la zone observée
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

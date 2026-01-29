@@ -15,11 +15,21 @@ const getDatabaseUrl = () => {
   const baseUrl = process.env.DATABASE_URL;
   if (!baseUrl) return undefined;
   
-  // Add connection pool parameters to URL
-  const url = new URL(baseUrl);
-  url.searchParams.set('connection_limit', connectionLimit.toString());
-  url.searchParams.set('pool_timeout', '20');
-  return url.toString();
+  // SQLite URLs (file:./dev.db) don't support connection pooling params
+  if (baseUrl.startsWith('file:')) {
+    return baseUrl;
+  }
+  
+  // Add connection pool parameters to PostgreSQL URL
+  try {
+    const url = new URL(baseUrl);
+    url.searchParams.set('connection_limit', connectionLimit.toString());
+    url.searchParams.set('pool_timeout', '20');
+    return url.toString();
+  } catch {
+    // If URL parsing fails, return as-is
+    return baseUrl;
+  }
 };
 
 export const prisma =

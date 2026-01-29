@@ -35,7 +35,7 @@ interface Personnel {
 	lastName: string;
 	rank: 'SOLDIER' | 'CORPORAL' | 'SERGEANT' | 'STAFF_SERGEANT' | 'LIEUTENANT';
 	function: 'LOGISTICS_HANDLER' | 'HEAVY_VEHICLE_DRIVER';
-	licenses: ('CAR' | 'DURO' | 'TRUCK')[];
+	licenses: string[];
 	weaponRestriction: boolean;
 	presence: boolean;
 	medicalExemption: boolean;
@@ -91,11 +91,8 @@ export default function PersonnelManager() {
 		HEAVY_VEHICLE_DRIVER: t('personnel.functions.heavyVehicleDriver'),
 	};
 
-	const LICENSES: Record<string, string> = {
-		CAR: t('personnel.licenseTypes.car'),
-		DURO: t('personnel.licenseTypes.duro'),
-		TRUCK: t('personnel.licenseTypes.truck'),
-	};
+	// License input state
+	const [newLicense, setNewLicense] = useState('');
 
 	const [personnel, setPersonnel] = useState<Personnel[]>([]);
 	const [squadAssignments, setSquadAssignments] = useState<
@@ -637,7 +634,7 @@ export default function PersonnelManager() {
 										person.licenses
 											.map(
 												l =>
-													`<span class="badge badge-license">${LICENSES[l]}</span>`
+													`<span class="badge badge-license">${l}</span>`
 											)
 											.join('') || '-'
 									}</td>
@@ -693,12 +690,21 @@ export default function PersonnelManager() {
 		printWindow.document.close();
 	};
 
-	const handleLicenseChange = (license: keyof typeof LICENSES, checked: boolean) => {
+	const handleAddLicense = () => {
+		const trimmed = newLicense.trim().toUpperCase();
+		if (trimmed && !(formData.licenses || []).includes(trimmed)) {
+			setFormData(prev => ({
+				...prev,
+				licenses: [...(prev.licenses || []), trimmed],
+			}));
+			setNewLicense('');
+		}
+	};
+
+	const handleRemoveLicense = (license: string) => {
 		setFormData(prev => ({
 			...prev,
-			licenses: checked
-				? [...(prev.licenses || []), license]
-				: (prev.licenses || []).filter(l => l !== license),
+			licenses: (prev.licenses || []).filter(l => l !== license),
 		}));
 	};
 
@@ -995,29 +1001,66 @@ export default function PersonnelManager() {
 
 						<div className="form-group">
 							<label className="form-label">{t('personnel.licenses')}</label>
-							<div style={{ display: 'flex', gap: '16px' }}>
-								{Object.entries(LICENSES).map(([key, label]) => (
-									<label
-										key={key}
-										style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-									>
-										<input
-											type="checkbox"
-											className="form-checkbox"
-											checked={(formData.licenses || []).includes(
-												key as keyof typeof LICENSES
-											)}
-											onChange={e =>
-												handleLicenseChange(
-													key as keyof typeof LICENSES,
-													e.target.checked
-												)
-											}
-										/>
-										{label}
-									</label>
-								))}
+							<div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+								<input
+									type="text"
+									className="form-input"
+									value={newLicense}
+									onChange={e => setNewLicense(e.target.value)}
+									onKeyDown={e => {
+										if (e.key === 'Enter') {
+											e.preventDefault();
+											handleAddLicense();
+										}
+									}}
+									placeholder={t('personnel.addLicensePlaceholder')}
+									style={{ flex: 1 }}
+								/>
+								<button
+									type="button"
+									className="btn btn-secondary"
+									onClick={handleAddLicense}
+									style={{ padding: '8px 12px' }}
+								>
+									<Plus size={16} />
+								</button>
 							</div>
+							{(formData.licenses || []).length > 0 && (
+								<div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+									{(formData.licenses || []).map(license => (
+										<span
+											key={license}
+											style={{
+												background: '#556b2f',
+												color: 'white',
+												padding: '4px 8px',
+												borderRadius: '4px',
+												fontSize: '12px',
+												display: 'flex',
+												alignItems: 'center',
+												gap: '6px',
+											}}
+										>
+											{license}
+											<button
+												type="button"
+												onClick={() => handleRemoveLicense(license)}
+												style={{
+													background: 'none',
+													border: 'none',
+													color: 'white',
+													cursor: 'pointer',
+													padding: 0,
+													fontSize: '14px',
+													lineHeight: 1,
+												}}
+											>
+												×
+											</button>
+										</span>
+									))}
+								</div>
+							)}
 						</div>
 
 						<div
@@ -1259,7 +1302,7 @@ export default function PersonnelManager() {
 															fontSize: '10px',
 														}}
 													>
-														{LICENSES[license]}
+														{license}
 													</span>
 												))}
 											</div>
@@ -1403,7 +1446,7 @@ export default function PersonnelManager() {
 														marginBottom: '2px',
 													}}
 												>
-													{LICENSES[license]}
+													{license}
 												</span>
 											))}
 										</td>

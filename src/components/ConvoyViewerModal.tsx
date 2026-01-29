@@ -679,6 +679,11 @@ export default function ConvoyViewerModal({ isOpen, onClose, convoy }: Props) {
               window.print();
             }, 1500);
           });
+          
+          // Close window after printing
+          window.addEventListener('afterprint', function() {
+            window.close();
+          });
         <\/script>
       </body>
       </html>

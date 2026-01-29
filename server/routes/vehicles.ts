@@ -86,9 +86,13 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			isFunctional,
 			fuelCapacity,
 			currentFuel,
+			weightCapacity,
+			maxPalettes,
+			passengerCapacity,
 			isFuelTanker,
 			fuelSupplyCapacity,
 			currentFuelSupply,
+			litersPerMinute,
 			linkedSupplyId,
 			notes,
 			ownerUnit,
@@ -104,11 +108,15 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				isFunctional: isFunctional ?? true,
 				fuelCapacity: parseFloat(fuelCapacity) || 0,
 				currentFuel: parseFloat(currentFuel) || 0,
+				weightCapacity: weightCapacity ? parseFloat(weightCapacity) : null,
+				maxPalettes: maxPalettes ? parseInt(maxPalettes) : null,
+				passengerCapacity: passengerCapacity ? parseInt(passengerCapacity) : null,
 				isFuelTanker: isFuelTanker ?? false,
 				fuelSupplyCapacity: fuelSupplyCapacity
 					? parseFloat(fuelSupplyCapacity)
 					: null,
 				currentFuelSupply: currentFuelSupply ? parseFloat(currentFuelSupply) : null,
+				litersPerMinute: litersPerMinute ? parseFloat(litersPerMinute) : null,
 				linkedSupplyId: linkedSupplyId || null,
 				notes,
 				ownerUnit: ownerUnit || null,
@@ -165,9 +173,13 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			isFunctional,
 			fuelCapacity,
 			currentFuel,
+			weightCapacity,
+			maxPalettes,
+			passengerCapacity,
 			isFuelTanker,
 			fuelSupplyCapacity,
 			currentFuelSupply,
+			litersPerMinute,
 			linkedSupplyId,
 			notes,
 			ownerUnit,
@@ -184,6 +196,24 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 				fuelCapacity:
 					fuelCapacity !== undefined ? parseFloat(fuelCapacity) : undefined,
 				currentFuel: currentFuel !== undefined ? parseFloat(currentFuel) : undefined,
+				weightCapacity:
+					weightCapacity !== undefined
+						? weightCapacity
+							? parseFloat(weightCapacity)
+							: null
+						: undefined,
+				maxPalettes:
+					maxPalettes !== undefined
+						? maxPalettes
+							? parseInt(maxPalettes)
+							: null
+						: undefined,
+				passengerCapacity:
+					passengerCapacity !== undefined
+						? passengerCapacity
+							? parseInt(passengerCapacity)
+							: null
+						: undefined,
 				isFuelTanker: isFuelTanker !== undefined ? isFuelTanker : undefined,
 				fuelSupplyCapacity:
 					fuelSupplyCapacity !== undefined
@@ -195,6 +225,12 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 					currentFuelSupply !== undefined
 						? currentFuelSupply
 							? parseFloat(currentFuelSupply)
+							: null
+						: undefined,
+				litersPerMinute:
+					litersPerMinute !== undefined
+						? litersPerMinute
+							? parseFloat(litersPerMinute)
 							: null
 						: undefined,
 				linkedSupplyId:

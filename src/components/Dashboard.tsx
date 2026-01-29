@@ -571,33 +571,6 @@ export default function Dashboard() {
 						</div>
 					</div>
 
-					{/* Fleet Fuel */}
-					<div className="dash-metric">
-						<div
-							className="dash-metric-icon"
-							style={{ background: getFuelColor(fleetFuelPct) }}
-						>
-							<Fuel size={20} />
-						</div>
-						<div className="dash-metric-content">
-							<div
-								className="dash-metric-value"
-								style={{ color: getFuelColor(fleetFuelPct) }}
-							>
-								{fleetFuelPct}%
-							</div>
-							<div className="dash-metric-label">{t('dashboard.fleetFuel')}</div>
-							<div className="dash-fuel-bar">
-								<div
-									style={{
-										width: `${fleetFuelPct}%`,
-										background: getFuelColor(fleetFuelPct),
-									}}
-								/>
-							</div>
-						</div>
-					</div>
-
 					{/* Tanker Supply */}
 					<div className="dash-metric">
 						<div
