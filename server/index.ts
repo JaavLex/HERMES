@@ -34,6 +34,7 @@ import chatRoutes from './routes/chat.js';
 import platoonRoutes from './routes/platoon.js';
 import proxyRoutes from './routes/proxy.js';
 import reconReportsRoutes from './routes/reconReports.js';
+import adminRouter from './routes/admin/index.js';
 import { prisma } from './utils/prisma.js';
 
 // Load environment variables
@@ -169,6 +170,7 @@ app.use('/api/chat', chatRoutes);
 app.use('/api/platoon', platoonRoutes);
 app.use('/api/proxy', proxyRoutes);
 app.use('/api/recon-reports', reconReportsRoutes);
+app.use('/api/admin', adminRouter);
 
 // Serve static files from the dist directory
 const distPath = path.join(__dirname, '..', 'dist');
