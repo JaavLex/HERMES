@@ -15,6 +15,7 @@ model User {
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
+  role         Role     @default(USER)
   firstName    String
   lastName     String
   createdAt    DateTime @default(now())
@@ -519,6 +520,11 @@ enum NATOSupplyClass {
   CLASS_VIII // Medical supplies
   CLASS_IX // Repair parts and components
   CLASS_X // Miscellaneous/nonmilitary programs
+}
+
+enum Role {
+  USER
+  ADMIN
 }
 
 // Activity Log for tracking all system changes
