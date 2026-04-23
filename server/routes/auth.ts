@@ -2,7 +2,6 @@ import express from 'express';
 import { prisma } from '../utils/prisma.js';
 import {
 	generateInviteCode,
-	hashPassword,
 	verifyPassword,
 	generateToken,
 	authenticateToken,
@@ -18,176 +17,11 @@ const COOKIE_OPTIONS = {
 	maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
-// Register: Create account (can create or join platoon)
-router.post('/register', async (req, res) => {
-	try {
-		const { email, password, firstName, lastName, mode, platoonName, inviteCode } =
-			req.body;
-
-		// Validation
-		if (!email || !password || !firstName || !lastName || !mode) {
-			return res.status(400).json({ error: 'All fields are required' });
-		}
-
-		if (mode !== 'create' && mode !== 'join') {
-			return res.status(400).json({ error: 'Invalid mode' });
-		}
-
-		// Check if user already exists
-		const existingUser = await prisma.user.findUnique({ where: { email } });
-		if (existingUser) {
-			return res.status(400).json({ error: 'Email already registered' });
-		}
-
-		const passwordHash = await hashPassword(password);
-
-		if (mode === 'create') {
-			// Create new platoon
-			if (!platoonName) {
-				return res.status(400).json({ error: 'Platoon name is required' });
-			}
-
-			const newInviteCode = generateInviteCode();
-
-			// Create platoon, user, and membership in transaction
-			const result = await prisma.$transaction(async tx => {
-				const platoon = await tx.platoon.create({
-					data: {
-						name: platoonName,
-						inviteCode: newInviteCode,
-					},
-				});
-
-				const user = await tx.user.create({
-					data: {
-						email,
-						passwordHash,
-						firstName,
-						lastName,
-					},
-				});
-
-				const membership = await tx.platoonMembership.create({
-					data: {
-						userId: user.id,
-						platoonId: platoon.id,
-						isOwner: true,
-					},
-				});
-
-				return { user, platoon, membership };
-			});
-
-			// Generate token with first platoon
-			const token = generateToken({
-				userId: result.user.id,
-				platoonId: result.platoon.id,
-				email: result.user.email,
-				role: result.user.role,
-			});
-
-			res.cookie('token', token, COOKIE_OPTIONS);
-
-			return res.json({
-				success: true,
-				user: {
-					id: result.user.id,
-					email: result.user.email,
-					firstName: result.user.firstName,
-					lastName: result.user.lastName,
-					role: result.user.role,
-				},
-				currentPlatoon: {
-					id: result.platoon.id,
-					name: result.platoon.name,
-					inviteCode: result.platoon.inviteCode,
-					isOwner: true,
-				},
-				platoons: [
-					{
-						id: result.platoon.id,
-						name: result.platoon.name,
-						inviteCode: result.platoon.inviteCode,
-						isOwner: true,
-					},
-				],
-				token,
-			});
-		} else {
-			// Join existing platoon
-			if (!inviteCode) {
-				return res.status(400).json({ error: 'Invite code is required' });
-			}
-
-			const platoon = await prisma.platoon.findUnique({
-				where: { inviteCode: inviteCode.toUpperCase() },
-			});
-
-			if (!platoon) {
-				return res.status(404).json({ error: 'Invalid invite code' });
-			}
-
-			const result = await prisma.$transaction(async tx => {
-				const user = await tx.user.create({
-					data: {
-						email,
-						passwordHash,
-						firstName,
-						lastName,
-					},
-				});
-
-				const membership = await tx.platoonMembership.create({
-					data: {
-						userId: user.id,
-						platoonId: platoon.id,
-						isOwner: false,
-					},
-				});
-
-				return { user, membership };
-			});
-
-			// Generate token
-			const token = generateToken({
-				userId: result.user.id,
-				platoonId: platoon.id,
-				email: result.user.email,
-				role: result.user.role,
-			});
-
-			res.cookie('token', token, COOKIE_OPTIONS);
-
-			return res.json({
-				success: true,
-				user: {
-					id: result.user.id,
-					email: result.user.email,
-					firstName: result.user.firstName,
-					lastName: result.user.lastName,
-					role: result.user.role,
-				},
-				currentPlatoon: {
-					id: platoon.id,
-					name: platoon.name,
-					inviteCode: platoon.inviteCode,
-					isOwner: false,
-				},
-				platoons: [
-					{
-						id: platoon.id,
-						name: platoon.name,
-						inviteCode: platoon.inviteCode,
-						isOwner: false,
-					},
-				],
-				token,
-			});
-		}
-	} catch (error) {
-		console.error('Registration error:', error);
-		return res.status(500).json({ error: 'Registration failed' });
-	}
+// Register: disabled — accounts are created by an administrator
+router.post('/register', (_req, res) => {
+	res.status(410).json({
+		error: 'Public registration is disabled. Contact your administrator for an account.',
+	});
 });
 
 // Login: Returns user and all their platoons
