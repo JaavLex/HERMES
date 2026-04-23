@@ -76,11 +76,9 @@ app.use(compression());
 
 // Logging middleware
 if (isProduction) {
-	// Production: Log to console on Heroku, file on traditional servers
 	const logFilePath = process.env.LOG_FILE_PATH;
 
 	if (logFilePath) {
-		// Traditional server with file logging
 		const logDir = path.dirname(logFilePath);
 		try {
 			if (!fs.existsSync(logDir)) {
@@ -93,11 +91,9 @@ if (isProduction) {
 			app.use(morgan('combined'));
 		}
 	} else {
-		// Heroku or cloud platform: log to console
 		app.use(morgan('combined'));
 	}
 } else {
-	// Development: Log to console
 	app.use(morgan('dev'));
 }
 

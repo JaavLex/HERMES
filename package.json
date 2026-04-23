@@ -27,9 +27,7 @@
     "docker:down": "docker-compose -f docker-compose.prod.yml down",
     "docker:logs": "docker-compose -f docker-compose.prod.yml logs -f",
     "backup": "bash scripts/backup.sh",
-    "restore": "bash scripts/restore.sh",
-    "heroku-postbuild": "npm run build && npx prisma generate",
-    "heroku:backup": "bash scripts/heroku-backup.sh"
+    "restore": "bash scripts/restore.sh"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",

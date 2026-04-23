@@ -955,18 +955,6 @@ npm run db:studio
 
 ## 🚢 Deployment
 
-### 🎯 Quick Deploy to Heroku (Recommended)
-
-[![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy)
-
-**One-command setup:**
-
-```bash
-bash scripts/heroku-setup.sh
-```
-
----
-
 ### Production Build
 
 ```bash
@@ -1009,33 +997,7 @@ LOG_FILE=/var/log/hermes/app.log
 
 ### Deployment Options
 
-#### ⭐ Option 1: Heroku (Cloud Platform) - **RECOMMENDED**
-
-**Fastest deployment with full production features:**
-
-```bash
-# Quick setup script
-bash scripts/heroku-setup.sh
-
-# Or manual setup:
-heroku create your-app-name
-heroku addons:create heroku-postgresql:essential-0
-heroku config:set JWT_SECRET="$(openssl rand -base64 64)"
-git push heroku main
-```
-
-**Features:**
-
-- ✅ Automatic SSL/TLS
-- ✅ PostgreSQL database included
-- ✅ Automated backups via Scheduler
-- ✅ Zero-downtime deployments
-- ✅ Built-in monitoring
-- ✅ GitHub integration
-
----
-
-#### Option 2: Docker (Full Production Stack)
+#### Option 1: Docker (Recommended)
 
 Complete production setup with PostgreSQL, Nginx, Prometheus, Grafana:
 
@@ -1062,7 +1024,7 @@ npm run docker:logs
 
 ---
 
-#### Option 3: PM2 (Traditional VPS/Server)
+#### Option 2: PM2 (Traditional VPS/Server)
 
 ```bash
 # Install dependencies
@@ -1110,7 +1072,6 @@ datasource db {
 - Advanced indexing and queries
 - ACID compliance
 - Built-in backup tools
-- Heroku Postgres integration
 
 ---
 
@@ -1142,9 +1103,6 @@ npm run backup
 
 # Restore from backup
 npm run restore
-
-# Heroku backup
-heroku pg:backups:capture
 ```
 
 **Backup Configuration:**
@@ -1152,13 +1110,11 @@ heroku pg:backups:capture
 - Daily automated backups (2:00 AM)
 - 30-day retention policy
 - Compressed SQL dumps
-- Heroku Scheduler integration
 - S3 upload support (optional)
 
 **Scripts:**
 
-- `scripts/backup.sh` - Traditional server backups
-- `scripts/heroku-backup.sh` - Heroku-specific backups
+- `scripts/backup.sh` - Database backup
 - `scripts/restore.sh` - Database restoration
 
 ---
@@ -1170,7 +1126,6 @@ heroku pg:backups:capture
 - **Prometheus**: Metrics collection (`monitoring/prometheus.yml`)
 - **Grafana**: Dashboards and visualization
 - **PM2**: Process monitoring and auto-restart
-- **Papertrail**: Centralized logging (Heroku)
 - **Alert Rules**: CPU, memory, disk, response time
 
 **Health Check Endpoint:**
@@ -1206,12 +1161,6 @@ Before deploying to production:
 ### 🆘 Quick Commands
 
 ```bash
-# Heroku deployment
-bash scripts/heroku-setup.sh          # Interactive setup
-git push heroku main                  # Deploy
-heroku logs --tail                    # Monitor logs
-heroku open                           # Open application
-
 # Docker deployment
 npm run docker:up                     # Start all services
 npm run docker:logs                   # View logs

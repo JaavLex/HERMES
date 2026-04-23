@@ -57,7 +57,8 @@ router.get('/stream', (req, res) => {
   // Add client to set
   clients.add(res);
   
-  // Keep-alive: Send a comment every 10 seconds to prevent Heroku H12 timeout (30s limit)
+  // Keep-alive comment every 10s to hold the SSE connection open through
+  // proxies and load balancers that would otherwise idle-close it.
   const keepAliveInterval = setInterval(() => {
     if (!res.writableEnded) {
       try {
