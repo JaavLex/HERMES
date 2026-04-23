@@ -965,8 +965,6 @@ npm run db:studio
 bash scripts/heroku-setup.sh
 ```
 
-See **[HEROKU_DEPLOYMENT.md](HEROKU_DEPLOYMENT.md)** for complete Heroku deployment guide.
-
 ---
 
 ### Production Build
@@ -1035,11 +1033,6 @@ git push heroku main
 - ✅ Built-in monitoring
 - ✅ GitHub integration
 
-**Documentation:**
-
-- 📖 [HEROKU_DEPLOYMENT.md](HEROKU_DEPLOYMENT.md) - Complete guide
-- 📋 [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) - Pre-deployment checklist
-
 ---
 
 #### Option 2: Docker (Full Production Stack)
@@ -1066,8 +1059,6 @@ npm run docker:logs
 - Prometheus metrics
 - Grafana dashboards
 - Automatic backups
-
-See **[DEPLOYMENT.md](DEPLOYMENT.md)** for complete Docker guide.
 
 ---
 
@@ -1097,8 +1088,6 @@ pm2 startup
 - Automated backups via cron
 - Log rotation
 - Monitoring with PM2
-
-See **[DEPLOYMENT.md](DEPLOYMENT.md)** for PM2 configuration.
 
 ---
 
@@ -1139,10 +1128,7 @@ datasource db {
 - **Error Handling**: Hidden details in production
 - **Graceful Shutdown**: SIGTERM/SIGINT handling
 
-**Security Documentation:**
-
-- 🔐 [SECURITY.md](SECURITY.md) - Complete security guide
-- ✅ [scripts/security-check.sh](scripts/security-check.sh) - Pre-deployment audit
+**Pre-deployment audit:** `bash scripts/security-check.sh`
 
 ---
 
@@ -1214,21 +1200,6 @@ Before deploying to production:
 - [ ] ✅ Monitoring and alerts setup
 - [ ] ✅ Error tracking configured
 - [ ] ✅ Logs being collected
-
-See **[DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md)** for complete checklist.
-
----
-
-### 📚 Deployment Documentation
-
-| Document                                                 | Purpose                                        |
-| -------------------------------------------------------- | ---------------------------------------------- |
-| [HEROKU_DEPLOYMENT.md](HEROKU_DEPLOYMENT.md)             | Complete Heroku deployment guide (recommended) |
-| [DEPLOYMENT.md](DEPLOYMENT.md)                           | Docker & PM2 deployment guide                  |
-| [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md)       | Pre-deployment verification                    |
-| [SECURITY.md](SECURITY.md)                               | Security hardening guide                       |
-| [QUICKSTART.md](QUICKSTART.md)                           | 5-minute quick start                           |
-| [IMPLEMENTATION_SECURITY.md](IMPLEMENTATION_SECURITY.md) | Implementation summary                         |
 
 ---
 
@@ -1311,69 +1282,3 @@ For questions, bug reports, or feature requests, please open an issue on the Git
 🛡️ Streamlining military logistics operations through digital innovation 🛡️
 
 </div>
-- **Routing**: React Router DOM
-
-## Quick Start
-
-### Prerequisites
-
-- Node.js 18+ and npm
-- Git
-
-### Installation
-
-1. **Clone and setup**:
-
-   ```bash
-   git clone <repository-url>
-   cd MILLOGManager
-   npm install
-   ```
-
-2. **Initialize database**:
-
-   ```bash
-   npm run db:generate
-   npm run db:push
-   ```
-
-3. **Start development servers**:
-   ```bash
-   npm start
-   ```
-   This runs both frontend (http://localhost:5173) and backend (http://localhost:3001) simultaneously.
-
-### Available Scripts
-
-- `npm start` - Run both frontend and backend concurrently
-- `npm run dev` - Frontend development server only
-- `npm run server` - Backend development server only
-- `npm run build` - Build for production
-- `npm run db:generate` - Generate Prisma client
-- `npm run db:push` - Push schema changes to database
-- `npm run db:studio` - Open Prisma Studio for database management
-
-## Project Structure
-
-```
-MILLOGManager/
-├── src/                    # React frontend
-│   ├── components/         # Core application components
-│   │   ├── Dashboard.tsx   # Overview and statistics
-│   │   ├── MapView.tsx     # Switzerland map and route management
-│   │   ├── PersonnelManager.tsx  # Soldier roster management
-│   │   ├── AssetsManager.tsx     # Equipment and vehicle tracking
-│   │   ├── JournalManager.tsx    # PILC daily reporting
-│   │   └── Layout.tsx      # Navigation and app structure
-│   ├── App.tsx            # Main application component
-│   └── App.css           # Military-styled CSS framework
-├── server/                # Express backend
-│   ├── routes/           # API endpoints
-│   └── index.ts         # Server configuration
-├── prisma/              # Database schema and migrations
-└── public/             # Static assets
-```
-
-## API Endpoints
-
-### Map Points

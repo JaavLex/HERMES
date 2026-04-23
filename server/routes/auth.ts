@@ -11,6 +11,13 @@ import {
 
 const router = express.Router();
 
+const COOKIE_OPTIONS = {
+	httpOnly: true,
+	secure: process.env.NODE_ENV === 'production',
+	sameSite: 'strict' as const,
+	maxAge: 7 * 24 * 60 * 60 * 1000,
+};
+
 // Register: Create account (can create or join platoon)
 router.post('/register', async (req, res) => {
 	try {
@@ -78,12 +85,7 @@ router.post('/register', async (req, res) => {
 				email: result.user.email,
 			});
 
-			// Set cookie
-			res.cookie('token', token, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-			});
+			res.cookie('token', token, COOKIE_OPTIONS);
 
 			return res.json({
 				success: true,
@@ -151,12 +153,7 @@ router.post('/register', async (req, res) => {
 				email: result.user.email,
 			});
 
-			// Set cookie
-			res.cookie('token', token, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-			});
+			res.cookie('token', token, COOKIE_OPTIONS);
 
 			return res.json({
 				success: true,
@@ -229,12 +226,7 @@ router.post('/login', async (req, res) => {
 				email: user.email,
 			});
 
-			// Set cookie
-			res.cookie('token', token, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-			});
+			res.cookie('token', token, COOKIE_OPTIONS);
 
 			return res.json({
 				success: true,
@@ -249,22 +241,15 @@ router.post('/login', async (req, res) => {
 			});
 		}
 
-		// Use first platoon as default
 		const firstMembership = user.memberships[0];
 
-		// Generate token with first platoon
 		const token = generateToken({
 			userId: user.id,
 			platoonId: firstMembership.platoonId,
 			email: user.email,
 		});
 
-		// Set cookie
-		res.cookie('token', token, {
-			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production',
-			maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-		});
+		res.cookie('token', token, COOKIE_OPTIONS);
 
 		return res.json({
 			success: true,
@@ -331,12 +316,7 @@ router.post('/switch-platoon', authenticateToken, async (req: AuthRequest, res) 
 			email: req.user.email,
 		});
 
-		// Set new cookie
-		res.cookie('token', token, {
-			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production',
-			maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-		});
+		res.cookie('token', token, COOKIE_OPTIONS);
 
 		return res.json({
 			success: true,
@@ -499,7 +479,11 @@ router.get('/platoons', authenticateToken, async (req: AuthRequest, res) => {
 
 // Logout
 router.post('/logout', (_req, res) => {
-	res.clearCookie('token');
+	res.clearCookie('token', {
+		httpOnly: COOKIE_OPTIONS.httpOnly,
+		secure: COOKIE_OPTIONS.secure,
+		sameSite: COOKIE_OPTIONS.sameSite,
+	});
 	return res.json({ success: true });
 });
 
@@ -557,11 +541,7 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 				email: user.email,
 			});
 
-			res.cookie('token', token, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 7 * 24 * 60 * 60 * 1000,
-			});
+			res.cookie('token', token, COOKIE_OPTIONS);
 
 			return res.json({
 				success: true,

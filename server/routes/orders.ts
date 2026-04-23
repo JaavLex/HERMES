@@ -74,17 +74,32 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			orderItems,
 		} = req.body;
 
-		let items: OrderItem[] =
-			typeof orderItems === 'string' ? JSON.parse(orderItems) : orderItems;
+		if (!orderDate || !platoon || !company || !personInChargeName) {
+			return res.status(400).json({
+				error:
+					'orderDate, platoon, company, and personInChargeName are required',
+			});
+		}
+		const orderDateParsed = new Date(orderDate);
+		if (isNaN(orderDateParsed.getTime())) {
+			return res.status(400).json({ error: 'Invalid orderDate' });
+		}
 
-		// Ensure all items have returned: 0
+		let items: OrderItem[];
+		try {
+			items = typeof orderItems === 'string' ? JSON.parse(orderItems) : orderItems;
+		} catch {
+			return res.status(400).json({ error: 'orderItems must be valid JSON' });
+		}
+		if (!Array.isArray(items)) {
+			return res.status(400).json({ error: 'orderItems must be an array' });
+		}
 		items = items.map(item => ({ ...item, returned: 0 }));
 
-		// Create order first
 		const order = await prisma.logisticalOrder.create({
 			data: {
 				platoonId,
-				orderDate: new Date(orderDate),
+				orderDate: orderDateParsed,
 				platoonName: platoon,
 				company,
 				personInChargeRank,

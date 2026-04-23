@@ -2,9 +2,13 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
 
-const JWT_SECRET =
-	process.env.JWT_SECRET || 'fallback_secret_do_not_use_in_production';
-const JWT_EXPIRES_IN = '7d'; // Token valid for 7 days
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+	throw new Error(
+		'JWT_SECRET environment variable is required. Generate one with: openssl rand -base64 64'
+	);
+}
+const JWT_EXPIRES_IN = '7d';
 
 export interface AuthPayload {
 	userId: string;
