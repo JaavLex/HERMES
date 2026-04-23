@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AdminGuard } from './components/admin/AdminGuard';
+import AdminLayout from './layouts/AdminLayout';
 import { SplashScreen } from './components/SplashScreen';
 import Layout from './layouts/Layout';
 import { AuthPage } from './pages/AuthPage';
@@ -17,6 +19,15 @@ import CalendarView from './pages/CalendarView';
 import Organigram from './pages/Organigram';
 import ReconReports from './pages/ReconReports';
 import ActivityLogViewer from './components/ActivityLogViewer';
+import StatsAdmin from './pages/admin/StatsAdmin';
+import UsersAdmin from './pages/admin/UsersAdmin';
+import PlatoonsAdmin from './pages/admin/PlatoonsAdmin';
+import PersonnelAdmin from './pages/admin/PersonnelAdmin';
+import VehiclesAdmin from './pages/admin/VehiclesAdmin';
+import TrailersAdmin from './pages/admin/TrailersAdmin';
+import SuppliesAdmin from './pages/admin/SuppliesAdmin';
+import OrdersAdmin from './pages/admin/OrdersAdmin';
+import ActivityAdmin from './pages/admin/ActivityAdmin';
 import './App.css';
 
 function App() {
@@ -30,22 +41,48 @@ function App() {
 		<AuthProvider>
 			<AuthGuard>
 				<Router>
-					<Layout>
-						<Routes>
-							<Route path="/" element={<Dashboard />} />
-							<Route path="/map" element={<MapView />} />
-							<Route path="/test-map" element={<TestMap />} />
-							<Route path="/personnel" element={<PersonnelManager />} />
-							<Route path="/organigram" element={<Organigram />} />
-							<Route path="/recon" element={<ReconReports />} />
-							<Route path="/transport" element={<TransportCentral />} />
-							<Route path="/orders" element={<LogisticalOrders />} />
-							<Route path="/supplies" element={<SuppliesManager />} />
-							<Route path="/journal" element={<JournalManager />} />
-							<Route path="/calendar" element={<CalendarView />} />
-							<Route path="/activity" element={<ActivityLogPage />} />
-						</Routes>
-					</Layout>
+					<Routes>
+						<Route
+							path="/admindash"
+							element={
+								<AdminGuard>
+									<AdminLayout />
+								</AdminGuard>
+							}
+						>
+							<Route index element={<Navigate to="stats" replace />} />
+							<Route path="stats" element={<StatsAdmin />} />
+							<Route path="users" element={<UsersAdmin />} />
+							<Route path="platoons" element={<PlatoonsAdmin />} />
+							<Route path="personnel" element={<PersonnelAdmin />} />
+							<Route path="vehicles" element={<VehiclesAdmin />} />
+							<Route path="trailers" element={<TrailersAdmin />} />
+							<Route path="supplies" element={<SuppliesAdmin />} />
+							<Route path="orders" element={<OrdersAdmin />} />
+							<Route path="activity" element={<ActivityAdmin />} />
+						</Route>
+						<Route
+							path="/*"
+							element={
+								<Layout>
+									<Routes>
+										<Route path="/" element={<Dashboard />} />
+										<Route path="/map" element={<MapView />} />
+										<Route path="/test-map" element={<TestMap />} />
+										<Route path="/personnel" element={<PersonnelManager />} />
+										<Route path="/organigram" element={<Organigram />} />
+										<Route path="/recon" element={<ReconReports />} />
+										<Route path="/transport" element={<TransportCentral />} />
+										<Route path="/orders" element={<LogisticalOrders />} />
+										<Route path="/supplies" element={<SuppliesManager />} />
+										<Route path="/journal" element={<JournalManager />} />
+										<Route path="/calendar" element={<CalendarView />} />
+										<Route path="/activity" element={<ActivityLogPage />} />
+									</Routes>
+								</Layout>
+							}
+						/>
+					</Routes>
 				</Router>
 			</AuthGuard>
 		</AuthProvider>
