@@ -20,7 +20,7 @@ interface PlatoonMember {
   user: { id: string; email: string; firstName: string; lastName: string; role: 'USER' | 'ADMIN' };
 }
 
-interface PlatoonDetail extends Platoon {
+interface PlatoonDetail extends Omit<Platoon, '_count'> {
   memberships: PlatoonMember[];
   _count: { personnel: number; vehicles: number; trailers: number; supplies: number };
 }
