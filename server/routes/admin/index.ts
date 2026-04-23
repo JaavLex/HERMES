@@ -8,6 +8,8 @@ import vehiclesRouter from './vehicles.js';
 import trailersRouter from './trailers.js';
 import suppliesRouter from './supplies.js';
 import ordersRouter from './orders.js';
+import activityRouter from './activity.js';
+import statsRouter from './stats.js';
 
 const router = express.Router();
 
@@ -21,5 +23,7 @@ router.use('/vehicles', vehiclesRouter);
 router.use('/trailers', trailersRouter);
 router.use('/supplies', suppliesRouter);
 router.use('/orders', ordersRouter);
+router.use('/activity', activityRouter);
+router.use('/stats', statsRouter);
 
 export default router;
