@@ -13,6 +13,7 @@ interface User {
 	email: string;
 	firstName: string;
 	lastName: string;
+	role: 'USER' | 'ADMIN';
 }
 
 interface AuthContextType {
@@ -60,7 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 			if (response.ok) {
 				const data = await response.json();
-				setUser(data.user);
+				setUser({ ...data.user, role: data.user.role ?? 'USER' });
 				setCurrentPlatoon(data.currentPlatoon);
 				setPlatoons(data.platoons);
 			}
@@ -85,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		}
 
 		const data = await response.json();
-		setUser(data.user);
+		setUser({ ...data.user, role: data.user.role ?? 'USER' });
 		setCurrentPlatoon(data.currentPlatoon);
 		setPlatoons(data.platoons);
 	};
@@ -104,7 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		}
 
 		const data = await response.json();
-		setUser(data.user);
+		setUser({ ...data.user, role: data.user.role ?? 'USER' });
 		setCurrentPlatoon(data.currentPlatoon);
 		setPlatoons(data.platoons);
 	};
@@ -211,4 +212,9 @@ export function useAuth() {
 		throw new Error('useAuth must be used within AuthProvider');
 	}
 	return context;
+}
+
+export function useIsAdmin(): boolean {
+	const { user } = useAuth();
+	return user?.role === 'ADMIN';
 }
