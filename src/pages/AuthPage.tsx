@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
-import LanguageSelector from './LanguageSelector';
+import LanguageSelector from '../components/LanguageSelector';
 import logoSrc from '../assets/logo.svg';
 
 export function AuthPage() {

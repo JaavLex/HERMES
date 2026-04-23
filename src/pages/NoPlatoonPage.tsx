@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Users, Plus, LogIn, LogOut } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import LanguageSelector from './LanguageSelector';
+import LanguageSelector from '../components/LanguageSelector';
 import logoSrc from '../assets/logo.svg';
 
 export default function NoPlatoonPage() {

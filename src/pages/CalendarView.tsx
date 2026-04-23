@@ -37,8 +37,8 @@ import {
 	isSameDay,
 	parseISO,
 } from 'date-fns';
-import RouteViewerModal from './RouteViewerModal';
-import ConvoyViewerModal from './ConvoyViewerModal';
+import RouteViewerModal from '../components/RouteViewerModal';
+import ConvoyViewerModal from '../components/ConvoyViewerModal';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import type {
 	AvoidArea,

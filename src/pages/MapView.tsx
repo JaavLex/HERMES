@@ -15,13 +15,13 @@ import {
 	AlertTriangle,
 	Printer,
 } from 'lucide-react';
-import LeafletMap from './LeafletMap';
-import RouteViewerModal from './RouteViewerModal';
-import RoutePlannerModal from './RoutePlannerModal';
-import ConvoyPlannerModal from './ConvoyPlannerModal';
-import ConvoyViewerModal from './ConvoyViewerModal';
-import RouteGenerationModal from './RouteGenerationModal';
-import { NATOSymbol } from './NATOSymbols';
+import LeafletMap from '../components/LeafletMap';
+import RouteViewerModal from '../components/RouteViewerModal';
+import RoutePlannerModal from '../components/RoutePlannerModal';
+import ConvoyPlannerModal from '../components/ConvoyPlannerModal';
+import ConvoyViewerModal from '../components/ConvoyViewerModal';
+import RouteGenerationModal from '../components/RouteGenerationModal';
+import { NATOSymbol } from '../components/NATOSymbols';
 import {
 	wgs84ToSwiss,
 	swissToWgs84,

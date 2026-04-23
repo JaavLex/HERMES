@@ -26,9 +26,9 @@ import {
 	FileText,
 } from 'lucide-react';
 import Logo from '../assets/logo.svg';
-import LanguageSelector from './LanguageSelector';
-import PlatoonSwitcher from './PlatoonSwitcher';
-import PlatoonManagementModal from './PlatoonManagementModal';
+import LanguageSelector from '../components/LanguageSelector';
+import PlatoonSwitcher from '../components/PlatoonSwitcher';
+import PlatoonManagementModal from '../components/PlatoonManagementModal';
 
 interface LayoutProps {
 	children: React.ReactNode;

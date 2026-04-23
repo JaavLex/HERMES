@@ -26,7 +26,7 @@ import {
 	Search,
 	Caravan,
 } from 'lucide-react';
-import ActivityLogViewer from './ActivityLogViewer';
+import ActivityLogViewer from '../components/ActivityLogViewer';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 
 

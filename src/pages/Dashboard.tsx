@@ -29,7 +29,7 @@ import {
 	Thermometer,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import PlatoonChat from './PlatoonChat';
+import PlatoonChat from '../components/PlatoonChat';
 
 interface Personnel {
 	id: string;
