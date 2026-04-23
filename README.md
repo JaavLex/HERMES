@@ -305,12 +305,24 @@ Full internationalization with 4 languages:
    - Frontend: http://localhost:5173
    - Backend API: http://localhost:3001
 
-### First Login
+### First Login (dev)
 
-1. Navigate to http://localhost:5173
-2. Register a new account
-3. Create or join a platoon using an invite code
-4. Start managing your logistics operations!
+The dev seed creates two accounts:
+
+- **Admin** — `admin@hermes.dev` / `admin1234` (access `/admindash`)
+- **User** — `user@hermes.dev` / `user1234`
+
+Both belong to the seeded platoon `Sec LOG BIM7 (Dev)` (invite code `DEV2026`).
+
+### First Login (prod)
+
+Public registration is disabled. Bootstrap the first admin:
+
+```bash
+ADMIN_EMAIL="you@example.com" ADMIN_PASSWORD="$(openssl rand -base64 24)" npm run admin:bootstrap
+```
+
+Then log in and use `/admindash/users` to invite further accounts.
 
 ### Available Scripts
 
