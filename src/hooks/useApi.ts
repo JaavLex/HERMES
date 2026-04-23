@@ -24,6 +24,10 @@ export function useApi<T>(
 		setError(null);
 		try {
 			const res = await fetch(url, optsRef.current);
+			if (res.status === 401) {
+				window.location.href = '/';
+				throw new Error('Session expired');
+			}
 			if (!res.ok) {
 				throw new Error(`${res.status} ${res.statusText}`);
 			}
@@ -48,6 +52,10 @@ export async function apiFetch<T>(url: string, opts?: RequestInit): Promise<T> {
 		headers: { 'Content-Type': 'application/json', ...(opts?.headers || {}) },
 		...opts,
 	});
+	if (res.status === 401) {
+		window.location.href = '/';
+		throw new Error('Session expired');
+	}
 	if (!res.ok) {
 		let message = `${res.status} ${res.statusText}`;
 		try {
