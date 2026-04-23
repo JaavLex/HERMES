@@ -15,6 +15,9 @@
 		"loggedInAs": "Angemeldet als",
 		"logout": "Abmelden"
 	},
+	"admin": {
+		"title": "Admin"
+	},
 	"noPlatoon": {
 		"title": "Willkommen bei HERMES",
 		"subtitle": "Militärisches Logistikverwaltungssystem",

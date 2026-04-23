@@ -15,6 +15,9 @@
 		"loggedInAs": "Connesso come",
 		"logout": "Disconnetti"
 	},
+	"admin": {
+		"title": "Admin"
+	},
 	"noPlatoon": {
 		"title": "Benvenuto su HERMES",
 		"subtitle": "Sistema di Gestione Logistica Militare",

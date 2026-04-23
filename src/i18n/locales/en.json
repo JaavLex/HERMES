@@ -15,6 +15,9 @@
 		"loggedInAs": "Logged in as",
 		"logout": "Log Out"
 	},
+	"admin": {
+		"title": "Admin"
+	},
 	"noPlatoon": {
 		"title": "Welcome to HERMES",
 		"subtitle": "Military Logistics Management System",

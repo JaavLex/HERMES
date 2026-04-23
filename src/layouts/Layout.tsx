@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth, useIsAdmin } from '../contexts/AuthContext';
 import { APP_NAME, APP_VERSION } from '../version';
 import {
 	Map,
@@ -64,6 +64,8 @@ export default function Layout({ children }: LayoutProps) {
 		}
 	};
 
+	const isAdmin = useIsAdmin();
+
 	// Primary nav items for mobile bottom bar (6 items - icons only)
 	const primaryNavItems = [
 		{ to: '/', icon: Home, label: 'nav.dashboard' },
@@ -81,6 +83,7 @@ export default function Layout({ children }: LayoutProps) {
 		{ to: '/supplies', icon: Package, label: 'nav.supplies' },
 		{ to: '/journal', icon: BookOpen, label: 'nav.journal' },
 		{ to: '/activity', icon: History, label: 'nav.history' },
+		...(isAdmin ? [{ to: '/admindash', icon: Shield, label: 'admin.title' }] : []),
 	];
 
 	return (
