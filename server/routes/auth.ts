@@ -83,6 +83,7 @@ router.post('/register', async (req, res) => {
 				userId: result.user.id,
 				platoonId: result.platoon.id,
 				email: result.user.email,
+				role: result.user.role,
 			});
 
 			res.cookie('token', token, COOKIE_OPTIONS);
@@ -94,6 +95,7 @@ router.post('/register', async (req, res) => {
 					email: result.user.email,
 					firstName: result.user.firstName,
 					lastName: result.user.lastName,
+					role: result.user.role,
 				},
 				currentPlatoon: {
 					id: result.platoon.id,
@@ -151,6 +153,7 @@ router.post('/register', async (req, res) => {
 				userId: result.user.id,
 				platoonId: platoon.id,
 				email: result.user.email,
+				role: result.user.role,
 			});
 
 			res.cookie('token', token, COOKIE_OPTIONS);
@@ -162,6 +165,7 @@ router.post('/register', async (req, res) => {
 					email: result.user.email,
 					firstName: result.user.firstName,
 					lastName: result.user.lastName,
+					role: result.user.role,
 				},
 				currentPlatoon: {
 					id: platoon.id,
@@ -224,6 +228,7 @@ router.post('/login', async (req, res) => {
 				userId: user.id,
 				platoonId: '', // Empty platoonId for users with no platoon
 				email: user.email,
+				role: user.role,
 			});
 
 			res.cookie('token', token, COOKIE_OPTIONS);
@@ -235,6 +240,7 @@ router.post('/login', async (req, res) => {
 					email: user.email,
 					firstName: user.firstName,
 					lastName: user.lastName,
+					role: user.role,
 				},
 				currentPlatoon: null,
 				platoons: [],
@@ -247,6 +253,7 @@ router.post('/login', async (req, res) => {
 			userId: user.id,
 			platoonId: firstMembership.platoonId,
 			email: user.email,
+			role: user.role,
 		});
 
 		res.cookie('token', token, COOKIE_OPTIONS);
@@ -258,6 +265,7 @@ router.post('/login', async (req, res) => {
 				email: user.email,
 				firstName: user.firstName,
 				lastName: user.lastName,
+				role: user.role,
 			},
 			currentPlatoon: {
 				id: firstMembership.platoon.id,
@@ -309,11 +317,19 @@ router.post('/switch-platoon', authenticateToken, async (req: AuthRequest, res) 
 			return res.status(403).json({ error: 'Access denied to this platoon' });
 		}
 
+		// Fetch current role from DB (JWT payload only carries what was present at last login)
+		const userRecord = await prisma.user.findUnique({
+			where: { id: req.user.userId },
+			select: { role: true },
+		});
+		if (!userRecord) return res.status(401).json({ error: 'User not found' });
+
 		// Generate new token with selected platoon
 		const token = generateToken({
 			userId: req.user.userId,
 			platoonId,
 			email: req.user.email,
+			role: userRecord.role,
 		});
 
 		res.cookie('token', token, COOKIE_OPTIONS);
@@ -519,6 +535,7 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 					email: user.email,
 					firstName: user.firstName,
 					lastName: user.lastName,
+					role: user.role,
 				},
 				currentPlatoon: null,
 				platoons: [],
@@ -539,6 +556,7 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 				userId: user.id,
 				platoonId: firstMembership.platoonId,
 				email: user.email,
+				role: user.role,
 			});
 
 			res.cookie('token', token, COOKIE_OPTIONS);
@@ -550,6 +568,7 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 					email: user.email,
 					firstName: user.firstName,
 					lastName: user.lastName,
+					role: user.role,
 				},
 				currentPlatoon: {
 					id: firstMembership.platoon.id,
@@ -573,6 +592,7 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 				email: user.email,
 				firstName: user.firstName,
 				lastName: user.lastName,
+				role: user.role,
 			},
 			currentPlatoon: {
 				id: currentMembership.platoon.id,

@@ -14,6 +14,7 @@ export interface AuthPayload {
 	userId: string;
 	platoonId: string;
 	email: string;
+	role: 'USER' | 'ADMIN';
 }
 
 export interface AuthRequest extends Request {
