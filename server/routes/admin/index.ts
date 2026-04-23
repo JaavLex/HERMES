@@ -3,6 +3,7 @@ import { authenticateToken } from '../../utils/auth.js';
 import { requireAdmin } from '../../utils/requireAdmin.js';
 import usersRouter from './users.js';
 import platoonsRouter from './platoons.js';
+import personnelRouter from './personnel.js';
 
 const router = express.Router();
 
@@ -11,5 +12,6 @@ router.use(authenticateToken, requireAdmin);
 // Sub-routers added in subsequent tasks. Keep this comment as a marker.
 router.use('/users', usersRouter);
 router.use('/platoons', platoonsRouter);
+router.use('/personnel', personnelRouter);
 
 export default router;
