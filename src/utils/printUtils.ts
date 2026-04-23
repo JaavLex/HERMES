@@ -3,7 +3,15 @@ import { format } from 'date-fns';
 import { wgs84ToSwiss, formatSwissCoordinates } from './swissCoordinates';
 import { getCurrentLocale } from '../i18n';
 
-// Types
+import type {
+	AvoidArea,
+	MustGoPoint,
+	ConvoyPath,
+	PhaseLine,
+	RallyPoint,
+	ConvoyItinerary,
+} from '../types/domain';
+
 interface MapPoint {
 	id: string;
 	name: string;
@@ -11,21 +19,6 @@ interface MapPoint {
 	lat: number;
 	lng: number;
 	metadata?: string;
-}
-
-interface AvoidArea {
-	id: string;
-	name: string;
-	bounds: [[number, number], [number, number]];
-	reason: string;
-}
-
-interface MustGoPoint {
-	id: string;
-	name: string;
-	lat: number;
-	lng: number;
-	priority: number;
 }
 
 interface Route {
@@ -41,41 +34,6 @@ interface Route {
 	avoidAreas?: AvoidArea[];
 	mustGoPoints?: MustGoPoint[];
 	createdAt?: string;
-}
-
-interface ConvoyPath {
-	name: 'ALPHA' | 'BRAVO' | 'CHARLIE';
-	color: string;
-	coordinates: [number, number][];
-	description: string;
-}
-
-interface PhaseLine {
-	name: string;
-	coordinates: { lat: number; lng: number }[];
-	distanceFromStart: number;
-	checkpoints: { path: string; lat: number; lng: number }[];
-}
-
-interface RallyPoint {
-	name: string;
-	lat: number;
-	lng: number;
-	description: string;
-	distanceFromStart: number;
-}
-
-interface ConvoyItinerary {
-	id: string;
-	name: string;
-	pen: { lat: number; lng: number; name: string };
-	pec: { lat: number; lng: number; name: string };
-	paths: ConvoyPath[];
-	phaseLines: PhaseLine[];
-	rallyPoints: RallyPoint[];
-	avoidAreas: AvoidArea[];
-	totalDistance: number;
-	createdAt: Date | string;
 }
 
 type TFunction = (key: string) => string;

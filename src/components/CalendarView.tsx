@@ -39,6 +39,12 @@ import {
 } from 'date-fns';
 import RouteViewerModal from './RouteViewerModal';
 import ConvoyViewerModal from './ConvoyViewerModal';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import type {
+	AvoidArea,
+	MustGoPoint,
+	ConvoyItinerary,
+} from '../types/domain';
 
 interface JournalEntry {
 	id: string;
@@ -152,18 +158,6 @@ const EVENT_TYPE_KEYS: Record<EventType, string> = {
 	OTHER: 'other',
 };
 
-// Mobile detection hook
-const useMediaQuery = (query: string) => {
-	const [matches, setMatches] = useState(false);
-	useEffect(() => {
-		const media = window.matchMedia(query);
-		if (media.matches !== matches) setMatches(media.matches);
-		const listener = () => setMatches(media.matches);
-		media.addEventListener('change', listener);
-		return () => media.removeEventListener('change', listener);
-	}, [matches, query]);
-	return matches;
-};
 
 interface Personnel {
 	id: string;
@@ -186,21 +180,6 @@ interface MapPoint {
 	lng: number;
 }
 
-interface AvoidArea {
-	id: string;
-	name: string;
-	bounds: [[number, number], [number, number]];
-	reason: string;
-}
-
-interface MustGoPoint {
-	id: string;
-	name: string;
-	lat: number;
-	lng: number;
-	priority: number;
-}
-
 interface DbRoute {
 	id: string;
 	name: string;
@@ -213,41 +192,6 @@ interface DbRoute {
 	toPoint?: MapPoint;
 	avoidAreas?: AvoidArea[];
 	mustGoPoints?: MustGoPoint[];
-}
-
-interface ConvoyPath {
-	name: 'ALPHA' | 'BRAVO' | 'CHARLIE';
-	color: string;
-	coordinates: [number, number][];
-	description: string;
-}
-
-interface PhaseLine {
-	name: string;
-	coordinates: { lat: number; lng: number }[];
-	distanceFromStart: number;
-	checkpoints: { path: string; lat: number; lng: number }[];
-}
-
-interface RallyPoint {
-	name: string;
-	lat: number;
-	lng: number;
-	description: string;
-	distanceFromStart: number;
-}
-
-interface ConvoyItinerary {
-	id: string;
-	name: string;
-	pen: { lat: number; lng: number; name: string };
-	pec: { lat: number; lng: number; name: string };
-	paths: ConvoyPath[];
-	phaseLines?: PhaseLine[];
-	rallyPoints?: RallyPoint[];
-	avoidAreas?: AvoidArea[];
-	totalDistance: number;
-	createdAt?: Date | string;
 }
 
 interface Squad {

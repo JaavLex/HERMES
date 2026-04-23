@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getDateFnsLocale } from '../i18n';
 import { Plus, Edit2, Trash2, Calendar, FileText } from 'lucide-react';
 import { format, startOfDay } from 'date-fns';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface JournalEntry {
 	id: string;
@@ -22,21 +23,6 @@ interface JournalEntry {
 
 export default function JournalManager() {
 	const { t } = useTranslation();
-
-	// Mobile detection
-	const useMediaQuery = (query: string) => {
-		const [matches, setMatches] = useState(false);
-		useEffect(() => {
-			const media = window.matchMedia(query);
-			if (media.matches !== matches) {
-				setMatches(media.matches);
-			}
-			const listener = () => setMatches(media.matches);
-			media.addEventListener('change', listener);
-			return () => media.removeEventListener('change', listener);
-		}, [matches, query]);
-		return matches;
-	};
 
 	const isMobile = useMediaQuery('(max-width: 768px)');
 

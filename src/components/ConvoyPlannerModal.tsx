@@ -19,6 +19,13 @@ import 'leaflet/dist/leaflet.css';
 import { renderToString } from 'react-dom/server';
 import { NATOSymbol } from './NATOSymbols';
 import { API_ENDPOINTS } from '../config/api';
+import type {
+	AvoidArea,
+	ConvoyPath,
+	PhaseLine,
+	RallyPoint,
+	ConvoyItinerary,
+} from '../types/domain';
 
 // Add pulse animation styles
 const pulseStyle = document.createElement('style');
@@ -82,48 +89,6 @@ const RALLY_POINT_NAMES = [
 	'SERGIO',
 	'TOMAS',
 ];
-
-interface AvoidArea {
-	id: string;
-	name: string;
-	bounds: [[number, number], [number, number]];
-	reason: string;
-}
-
-interface ConvoyPath {
-	name: 'ALPHA' | 'BRAVO' | 'CHARLIE';
-	color: string;
-	coordinates: [number, number][];
-	description: string;
-}
-
-interface PhaseLine {
-	name: string;
-	coordinates: { lat: number; lng: number }[];
-	distanceFromStart: number;
-	checkpoints: { path: string; lat: number; lng: number }[];
-}
-
-interface RallyPoint {
-	name: string;
-	lat: number;
-	lng: number;
-	description: string;
-	distanceFromStart: number;
-}
-
-interface ConvoyItinerary {
-	id: string;
-	name: string;
-	pen: { lat: number; lng: number; name: string }; // Point d'Encolonnement
-	pec: { lat: number; lng: number; name: string }; // Point d'Éclatement
-	paths: ConvoyPath[];
-	phaseLines: PhaseLine[];
-	rallyPoints: RallyPoint[];
-	avoidAreas: AvoidArea[];
-	totalDistance: number;
-	createdAt: Date;
-}
 
 interface Props {
 	isOpen: boolean;

@@ -16,6 +16,7 @@ import {
 	Target,
 } from 'lucide-react';
 import logoSrc from '../assets/logo.svg';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 // Types
 interface Supply {
@@ -96,21 +97,6 @@ const UNITS = [
 
 export default function SuppliesManager() {
 	const { t } = useTranslation();
-
-	// Mobile detection
-	const useMediaQuery = (query: string) => {
-		const [matches, setMatches] = useState(false);
-		useEffect(() => {
-			const media = window.matchMedia(query);
-			if (media.matches !== matches) {
-				setMatches(media.matches);
-			}
-			const listener = () => setMatches(media.matches);
-			media.addEventListener('change', listener);
-			return () => media.removeEventListener('change', listener);
-		}, [matches, query]);
-		return matches;
-	};
 
 	const isMobile = useMediaQuery('(max-width: 768px)');
 

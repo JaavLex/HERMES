@@ -16,48 +16,7 @@ import { format } from 'date-fns';
 import { renderToString } from 'react-dom/server';
 import { NATOSymbol } from './NATOSymbols';
 import { wgs84ToSwiss, formatSwissCoordinates } from '../utils/swissCoordinates';
-
-interface ConvoyPath {
-	name: 'ALPHA' | 'BRAVO' | 'CHARLIE';
-	color: string;
-	coordinates: [number, number][];
-	description: string;
-}
-
-interface PhaseLine {
-	name: string;
-	coordinates: { lat: number; lng: number }[];
-	distanceFromStart: number;
-	checkpoints: { path: string; lat: number; lng: number }[];
-}
-
-interface RallyPoint {
-	name: string;
-	lat: number;
-	lng: number;
-	description: string;
-	distanceFromStart: number;
-}
-
-interface AvoidArea {
-	id: string;
-	name: string;
-	bounds: [[number, number], [number, number]];
-	reason: string;
-}
-
-interface ConvoyItinerary {
-	id: string;
-	name: string;
-	pen: { lat: number; lng: number; name: string };
-	pec: { lat: number; lng: number; name: string };
-	paths: ConvoyPath[];
-	phaseLines?: PhaseLine[];
-	rallyPoints?: RallyPoint[];
-	avoidAreas?: AvoidArea[];
-	totalDistance: number;
-	createdAt?: Date | string;
-}
+import type { ConvoyItinerary } from '../types/domain';
 
 interface Props {
 	isOpen: boolean;

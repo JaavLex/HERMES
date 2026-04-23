@@ -17,6 +17,7 @@ import {
 	Printer,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 // Types
 interface Personnel {
@@ -104,21 +105,6 @@ const getRestrictionBadge = (
 
 export default function Organigram() {
 	const { t } = useTranslation();
-
-	// Mobile detection
-	const useMediaQuery = (query: string) => {
-		const [matches, setMatches] = useState(false);
-		useEffect(() => {
-			const media = window.matchMedia(query);
-			if (media.matches !== matches) {
-				setMatches(media.matches);
-			}
-			const listener = () => setMatches(media.matches);
-			media.addEventListener('change', listener);
-			return () => media.removeEventListener('change', listener);
-		}, [matches, query]);
-		return matches;
-	};
 
 	const isMobile = useMediaQuery('(max-width: 768px)');
 

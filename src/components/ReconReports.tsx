@@ -10,6 +10,8 @@ import {
 	Image as ImageIcon,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { apiFetch } from '../hooks/useApi';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface ReconReport {
 	id: string;
@@ -41,21 +43,6 @@ interface ReconReport {
 	mapImage: string | null;
 	createdAt: string;
 	updatedAt: string;
-}
-
-// Hook for responsive design
-function useMediaQuery(query: string): boolean {
-	const [matches, setMatches] = useState(false);
-	useEffect(() => {
-		const media = window.matchMedia(query);
-		if (media.matches !== matches) {
-			setMatches(media.matches);
-		}
-		const listener = () => setMatches(media.matches);
-		media.addEventListener('change', listener);
-		return () => media.removeEventListener('change', listener);
-	}, [matches, query]);
-	return matches;
 }
 
 export default function ReconReports() {
@@ -103,13 +90,10 @@ export default function ReconReports() {
 
 	const fetchReports = async () => {
 		try {
-			const response = await fetch('/api/recon-reports', {
+			const data = await apiFetch<typeof reports>('/api/recon-reports', {
 				credentials: 'include',
 			});
-			if (response.ok) {
-				const data = await response.json();
-				setReports(data);
-			}
+			setReports(data);
 		} catch (error) {
 			console.error('Error fetching reports:', error);
 		} finally {
