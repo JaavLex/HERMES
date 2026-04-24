@@ -1,8 +1,106 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
+// ============ LOOKUP TABLE DEFAULTS ============
+// Keys must match the values stored in existing Personnel/Vehicle/Trailer rows
+// (e.g. 'SOLDIER', 'DURO') so labels resolve. Translations are sourced from
+// the existing src/i18n/locales/{en,fr,de,it}.json files.
+
+interface LookupDef {
+	key: string;
+	label: string;
+	labelFr: string;
+	labelDe: string;
+	labelIt: string;
+	order: number;
+}
+
+const RANK_DEFS: LookupDef[] = [
+	{ key: 'SOLDIER', label: 'Soldier', labelFr: 'Soldat', labelDe: 'Soldat', labelIt: 'Soldato', order: 1 },
+	{ key: 'CORPORAL', label: 'Corporal', labelFr: 'Appointé', labelDe: 'Gefreiter', labelIt: 'Appuntato', order: 2 },
+	{ key: 'SERGEANT', label: 'Sergeant', labelFr: 'Sergent', labelDe: 'Wachtmeister', labelIt: 'Sergente', order: 3 },
+	{ key: 'STAFF_SERGEANT', label: 'Staff Sergeant', labelFr: 'Sergent-Chef', labelDe: 'Oberwachtmeister', labelIt: 'Sergente capo', order: 4 },
+	{ key: 'LIEUTENANT', label: 'Lieutenant', labelFr: 'Lieutenant', labelDe: 'Leutnant', labelIt: 'Tenente', order: 5 },
+];
+
+const FUNCTION_DEFS: LookupDef[] = [
+	{ key: 'LOGISTICS_HANDLER', label: 'Logistics Handler', labelFr: 'Logisticien', labelDe: 'Logistiker', labelIt: 'Addetto logistica', order: 1 },
+	{ key: 'HEAVY_VEHICLE_DRIVER', label: 'Heavy Vehicle Driver', labelFr: 'Conducteur poids lourd', labelDe: 'Schwere Fahrzeugführer', labelIt: 'Autista mezzi pesanti', order: 2 },
+];
+
+const LICENSE_DEFS: LookupDef[] = [
+	{ key: 'CAR', label: 'Car', labelFr: 'Voiture', labelDe: 'Auto', labelIt: 'Auto', order: 1 },
+	{ key: 'DURO', label: 'Duro', labelFr: 'Duro', labelDe: 'Duro', labelIt: 'Duro', order: 2 },
+	{ key: 'TRUCK', label: 'Truck', labelFr: 'Camion', labelDe: 'LKW', labelIt: 'Camion', order: 3 },
+];
+
+const VEHICLE_TYPE_DEFS: LookupDef[] = [
+	{ key: 'DURO', label: 'Duro', labelFr: 'Duro', labelDe: 'Duro', labelIt: 'Duro', order: 1 },
+	{ key: 'DURO_GMTF', label: 'Duro GMTF', labelFr: 'Duro GMTF', labelDe: 'Duro GMTF', labelIt: 'Duro GMTF', order: 2 },
+	{ key: 'PIRANHA', label: 'Piranha', labelFr: 'Piranha', labelDe: 'Piranha', labelIt: 'Piranha', order: 3 },
+	{ key: 'EAGLE', label: 'Eagle', labelFr: 'Eagle', labelDe: 'Eagle', labelIt: 'Eagle', order: 4 },
+	{ key: 'MOWAG', label: 'Mowag', labelFr: 'Mowag', labelDe: 'Mowag', labelIt: 'Mowag', order: 5 },
+	{ key: 'STEYR', label: 'Steyr', labelFr: 'Steyr', labelDe: 'Steyr', labelIt: 'Steyr', order: 6 },
+	{ key: 'CAR', label: 'Car', labelFr: 'Voiture', labelDe: 'Auto', labelIt: 'Auto', order: 7 },
+	{ key: 'FORKLIFT', label: 'Forklift', labelFr: 'Chariot élévateur', labelDe: 'Gabelstapler', labelIt: 'Carrello elevatore', order: 8 },
+	{ key: 'OTHER', label: 'Other', labelFr: 'Autre', labelDe: 'Andere', labelIt: 'Altro', order: 9 },
+	// Extras: existing dev fixtures use these keys, so seed them too for label resolution.
+	{ key: 'UNIMOG', label: 'Unimog', labelFr: 'Unimog', labelDe: 'Unimog', labelIt: 'Unimog', order: 10 },
+	{ key: 'PINZGAUER', label: 'Pinzgauer', labelFr: 'Pinzgauer', labelDe: 'Pinzgauer', labelIt: 'Pinzgauer', order: 11 },
+];
+
+const TRAILER_TYPE_DEFS: LookupDef[] = [
+	{ key: 'FUEL_TANKER', label: 'Fuel Tanker', labelFr: 'Citerne carburant', labelDe: 'Tanklaster', labelIt: 'Cisterna carburante', order: 1 },
+	{ key: 'CARGO', label: 'Cargo Trailer', labelFr: 'Remorque cargo', labelDe: 'Frachtanhänger', labelIt: 'Rimorchio cargo', order: 2 },
+	{ key: 'KITCHEN', label: 'Field Kitchen', labelFr: 'Cuisine de campagne', labelDe: 'Feldküche', labelIt: 'Cucina da campo', order: 3 },
+	{ key: 'GENERATOR', label: 'Generator', labelFr: 'Générateur', labelDe: 'Generator', labelIt: 'Generatore', order: 4 },
+	{ key: 'OTHER', label: 'Other', labelFr: 'Autre', labelDe: 'Andere', labelIt: 'Altro', order: 5 },
+];
+
+async function seedLookups(prisma: PrismaClient): Promise<void> {
+	for (const def of RANK_DEFS) {
+		await prisma.rankDef.upsert({
+			where: { key: def.key },
+			update: { label: def.label, labelFr: def.labelFr, labelDe: def.labelDe, labelIt: def.labelIt, order: def.order },
+			create: def,
+		});
+	}
+	for (const def of FUNCTION_DEFS) {
+		await prisma.functionDef.upsert({
+			where: { key: def.key },
+			update: { label: def.label, labelFr: def.labelFr, labelDe: def.labelDe, labelIt: def.labelIt, order: def.order },
+			create: def,
+		});
+	}
+	for (const def of LICENSE_DEFS) {
+		await prisma.licenseDef.upsert({
+			where: { key: def.key },
+			update: { label: def.label, labelFr: def.labelFr, labelDe: def.labelDe, labelIt: def.labelIt, order: def.order },
+			create: def,
+		});
+	}
+	for (const def of VEHICLE_TYPE_DEFS) {
+		await prisma.vehicleTypeDef.upsert({
+			where: { key: def.key },
+			update: { label: def.label, labelFr: def.labelFr, labelDe: def.labelDe, labelIt: def.labelIt, order: def.order },
+			create: def,
+		});
+	}
+	for (const def of TRAILER_TYPE_DEFS) {
+		await prisma.trailerTypeDef.upsert({
+			where: { key: def.key },
+			update: { label: def.label, labelFr: def.labelFr, labelDe: def.labelDe, labelIt: def.labelIt, order: def.order },
+			create: def,
+		});
+	}
+	console.log('✅ Seeded lookups (5 ranks, 2 functions, 3 licenses, 11 vehicle types, 5 trailer types)');
+}
+
 export async function seedDev(prisma: PrismaClient): Promise<void> {
 	console.log('🌱 Seeding comprehensive demo database...');
+
+	// Lookups always reconcile (even on re-seed) so labels stay in sync.
+	await seedLookups(prisma);
 
 	const existing = await prisma.user.findFirst({ where: { email: 'admin@hermes.dev' } });
 	if (existing) {

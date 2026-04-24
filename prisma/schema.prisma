@@ -642,6 +642,10 @@ model ReconReport {
 // Trailer.trailerType (plus the existing Vehicle.vehicleType, Personnel.licenses)
 // store the `key` of the corresponding Def row as a String. No DB-level FK is
 // enforced; validation lives in the API layer.
+//
+// All 5 *Def models share the same field set (id/key/label/labelFr/labelDe/labelIt/
+// order/archived/timestamps). If you add a field here, add it to the other 4 to
+// keep the admin UI's generic table renderer working.
 
 model RankDef {
   id        String   @id @default(cuid())
