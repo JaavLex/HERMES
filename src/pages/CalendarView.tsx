@@ -3745,11 +3745,7 @@ export default function CalendarView() {
 				isOpen={showRouteModal}
 				onClose={() => setShowRouteModal(false)}
 				route={
-					selectedRoute as DbRoute & {
-						geometry: { type: string; coordinates: [number, number][] };
-						fromPoint?: MapPoint;
-						toPoint?: MapPoint;
-					}
+					(selectedRoute as unknown) as import('../types/route').Route | null
 				}
 			/>
 			{/* Convoy Viewer Modal - uses the same modal as Map view */}
