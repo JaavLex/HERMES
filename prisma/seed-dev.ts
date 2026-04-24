@@ -57,6 +57,9 @@ const TRAILER_TYPE_DEFS: LookupDef[] = [
 	{ key: 'OTHER', label: 'Other', labelFr: 'Autre', labelDe: 'Andere', labelIt: 'Altro', order: 5 },
 ];
 
+// `archived` is deliberately omitted from update branches: never resurrect a row
+// the admin manually archived. Labels/order DO refresh on re-seed (dev only —
+// admin label edits will be clobbered; acceptable for dev seed, not for prod).
 async function seedLookups(prisma: PrismaClient): Promise<void> {
 	for (const def of RANK_DEFS) {
 		await prisma.rankDef.upsert({
@@ -93,7 +96,7 @@ async function seedLookups(prisma: PrismaClient): Promise<void> {
 			create: def,
 		});
 	}
-	console.log('✅ Seeded lookups (5 ranks, 2 functions, 3 licenses, 11 vehicle types, 5 trailer types)');
+	console.log(`✅ Seeded lookups (${RANK_DEFS.length} ranks, ${FUNCTION_DEFS.length} functions, ${LICENSE_DEFS.length} licenses, ${VEHICLE_TYPE_DEFS.length} vehicle types, ${TRAILER_TYPE_DEFS.length} trailer types)`);
 }
 
 export async function seedDev(prisma: PrismaClient): Promise<void> {
