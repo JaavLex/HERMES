@@ -29,127 +29,15 @@ import {
 import ActivityLogViewer from '../components/ActivityLogViewer';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useLookups } from '../contexts/LookupsContext';
-
-
-// Types
-interface Personnel {
-	id: string;
-	firstName: string;
-	lastName: string;
-	rank: string;
-	function: string;
-}
-
-interface VehicleBooking {
-	id: string;
-	vehicleId: string;
-	customName: string; // External unit name (required)
-	customUnit?: string; // External company/unit
-	startDate: string;
-	endDate: string;
-	startTime: string;
-	endTime: string;
-	purpose?: string;
-	eventId?: string;
-	status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
-	notes?: string;
-	vehicle?: Vehicle;
-	// Driver assignment fields
-	assignedDriverId?: string | null;
-	customDriverName?: string | null;
-	customDriverRank?: string | null;
-	customDriverCompany?: string | null;
-}
-
-interface Vehicle {
-	id: string;
-	licensePlate: string;
-	name: string;
-	vehicleType: string; // Free text
-	isFunctional: boolean;
-	fuelCapacity: number;
-	currentFuel: number;
-	// Capacity fields
-	weightCapacity?: number; // Charge utile in kg
-	maxPalettes?: number; // Maximum number of palettes
-	passengerCapacity?: number; // Number of passengers + driver
-	// Fuel tanker fields (when vehicle is a fuel tanker)
-	isFuelTanker?: boolean;
-	fuelSupplyCapacity?: number;
-	currentFuelSupply?: number;
-	litersPerMinute?: number; // Fuel flow rate
-	linkedSupplyId?: string;
-	notes?: string;
-	// Ownership/platoon fields
-	ownerUnit?: string;
-	isLogisticPlatoon: boolean;
-	// Assignment fields
-	assignedToId?: string;
-	customDriverRank?: string;
-	customDriverName?: string;
-	customDriverCompany?: string;
-	// Bookings
-	bookings?: VehicleBooking[];
-}
-
-interface Trailer {
-	id: string;
-	licensePlate: string;
-	name: string;
-	trailerType: TrailerType;
-	customTrailerType?: string; // For OTHER type
-	isFunctional: boolean;
-	fuelCapacity?: number; // Only for FUEL_TANKER
-	currentFuel?: number; // Only for FUEL_TANKER
-	// Capacity fields
-	maxPalettes?: number; // Maximum number of palettes
-	maxJerrycans?: number; // Maximum number of jerrycans
-	notes?: string;
-	// Ownership/platoon fields
-	isLogisticPlatoon?: boolean;
-	// Assignment fields
-	assignedToId?: string;
-	customDriverRank?: string;
-	customDriverName?: string;
-	customDriverCompany?: string;
-	// Bookings
-	bookings?: TrailerBooking[];
-}
-
-type TrailerType = 'FUEL_TANKER' | 'CARGO' | 'KITCHEN' | 'GENERATOR' | 'OTHER';
-
-interface TrailerBooking {
-	id: string;
-	trailerId: string;
-	customName: string;
-	customUnit?: string;
-	startDate: string;
-	endDate: string;
-	startTime: string;
-	endTime: string;
-	purpose?: string;
-	eventId?: string;
-	status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
-	notes?: string;
-	trailer?: Trailer;
-	// Driver assignment fields
-	assignedDriverId?: string | null;
-	customDriverName?: string | null;
-	customDriverRank?: string | null;
-	customDriverCompany?: string | null;
-}
-
-interface ActivityLog {
-	id: string;
-	module: string;
-	action: string;
-	entityType: string;
-	entityId: string;
-	entityName: string;
-	description: string;
-	details: string | null;
-	timestamp: string;
-}
+import type {
+	Vehicle,
+	Trailer,
+	VehicleBooking,
+	TrailerBooking,
+	TrailerType,
+} from '../types/transport';
+import type { Personnel } from '../types/personnel';
+import type { ActivityLog } from '../types/activityLog';
 
 export default function TransportCentral() {
 	const { t } = useTranslation();

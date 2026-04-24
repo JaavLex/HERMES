@@ -6,7 +6,7 @@ export interface ActivityLog {
 	entityId: string;
 	entityName: string;
 	description: string;
-	details: Record<string, unknown> | string | null;
+	details: string | null;
 	timestamp: string;
 	user?: {
 		id: string;
