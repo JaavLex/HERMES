@@ -32,3 +32,22 @@ export interface CalendarEvent {
 	createdAt: string;
 	updatedAt: string;
 }
+
+/** Shape of the journal entry returned by GET /api/journal */
+export interface JournalEntry {
+	id: string;
+	date: string;
+	notes?: string;
+	retrospectivePersonnel?: string;
+	retrospectiveInstruction?: string;
+	retrospectiveLogistics?: string;
+	retrospectiveConduct?: string;
+	perspectivePersonnel?: string;
+	perspectiveInstruction?: string;
+	perspectiveLogistics?: string;
+	perspectiveConduct?: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export type ViewMode = 'week' | 'day';
