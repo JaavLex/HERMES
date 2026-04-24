@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Truck, Printer, Eye, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
-import { printConvoy as printConvoyUtil } from '../../utils/printUtils';
+import { printConvoy as printConvoyUtil } from '../../utils/print/convoyPrint';
 import type { ConvoyItinerary } from '../../types/convoy';
 
 interface ConvoysPanelProps {

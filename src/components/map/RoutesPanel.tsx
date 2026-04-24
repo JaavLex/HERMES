@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Trash2, Eye, ChevronDown, ChevronRight, Printer } from 'lucide-react';
 import { exportRouteUrl } from '../../api/routes';
-import {
-	printRoute as printRouteUtil,
-} from '../../utils/printUtils';
+import { printRoute as printRouteUtil } from '../../utils/print/routePrint';
 import type { Route } from '../../types/route';
 import type { RouteGroup } from '../../hooks/map/useRouteLayers';
 
