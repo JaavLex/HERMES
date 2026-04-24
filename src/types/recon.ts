@@ -1,0 +1,31 @@
+export interface ReconReport {
+	id: string;
+	variantName: string;
+	variantRetained: string | null;
+	coordinates: string;
+	bprDescription: string;
+	remarks: string;
+	missionReceived: string;
+	baseExplo: boolean;
+	pcCbtAct: boolean;
+	pcLogAct: boolean;
+	poObs: boolean;
+	relais: boolean;
+	ptLog: boolean;
+	autre: string;
+	parBpc: boolean;
+	liaisons: string;
+	capacityDuration: string;
+	approcheFuite: string;
+	camouflageSurete: string;
+	logistique: string;
+	forces: string;
+	faiblesses: string;
+	divers: string;
+	ownerContact: string;
+	overviewImage: string | null;
+	detailImage: string | null;
+	mapImage: string | null;
+	createdAt: string;
+	updatedAt: string;
+}
