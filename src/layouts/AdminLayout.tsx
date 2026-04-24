@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Users, Building2, UserSquare2, Truck, Package, Boxes, ClipboardList, Activity, BarChart3 } from 'lucide-react';
+import { Users, Building2, UserSquare2, Truck, Package, Boxes, ClipboardList, Activity, BarChart3, Tags } from 'lucide-react';
 
 const links = [
   { to: '/admindash/stats', icon: BarChart3, label: 'Overview' },
@@ -10,6 +10,7 @@ const links = [
   { to: '/admindash/trailers', icon: Package, label: 'Trailers' },
   { to: '/admindash/supplies', icon: Boxes, label: 'Supplies' },
   { to: '/admindash/orders', icon: ClipboardList, label: 'Orders' },
+  { to: '/admindash/lookups', icon: Tags, label: 'Lookups' },
   { to: '/admindash/activity', icon: Activity, label: 'Activity' },
 ];
 

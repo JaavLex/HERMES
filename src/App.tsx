@@ -28,6 +28,7 @@ import VehiclesAdmin from './pages/admin/VehiclesAdmin';
 import TrailersAdmin from './pages/admin/TrailersAdmin';
 import SuppliesAdmin from './pages/admin/SuppliesAdmin';
 import OrdersAdmin from './pages/admin/OrdersAdmin';
+import LookupsAdmin from './pages/admin/LookupsAdmin';
 import ActivityAdmin from './pages/admin/ActivityAdmin';
 import './App.css';
 
@@ -61,6 +62,7 @@ function App() {
 							<Route path="trailers" element={<TrailersAdmin />} />
 							<Route path="supplies" element={<SuppliesAdmin />} />
 							<Route path="orders" element={<OrdersAdmin />} />
+							<Route path="lookups" element={<LookupsAdmin />} />
 							<Route path="activity" element={<ActivityAdmin />} />
 						</Route>
 						<Route
