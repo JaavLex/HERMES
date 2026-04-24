@@ -493,25 +493,6 @@
 			"medical": "Medico",
 			"noService": "Inabile al servizio"
 		},
-		"ranks": {
-			"soldier": "Soldato",
-			"corporal": "Appuntato",
-			"sergeant": "Sergente",
-			"staffSergeant": "Sergente capo",
-			"lieutenant": "Tenente"
-		},
-		"functions": {
-			"logisticsHandler": "Addetto logistica",
-			"heavyVehicleDriver": "Autista mezzi pesanti"
-		},
-		"licenseTypes": {
-			"car": "Auto",
-			"duro": "Duro",
-			"truck": "Camion",
-			"CAR": "Auto",
-			"DURO": "Duro",
-			"TRUCK": "Camion"
-		},
 		"groupBy": "Raggruppa per",
 		"byPerson": "Per persona",
 		"byGroup": "Per gruppo",
@@ -668,13 +649,6 @@
 		"updateTrailer": "Aggiorna rimorchio",
 		"trailerName": "Nome rimorchio",
 		"trailerType": "Tipo rimorchio",
-		"trailerTypes": {
-			"FUEL_TANKER": "Cisterna carburante",
-			"CARGO": "Rimorchio cargo",
-			"KITCHEN": "Cucina da campo",
-			"GENERATOR": "Generatore",
-			"OTHER": "Altro"
-		},
 		"trailerNamePlaceholder": "Cisterna carburante Alpha",
 		"customType": "Tipo personalizzato",
 		"customTypePlaceholder": "es. Cisterna acqua, Generatore, ecc.",

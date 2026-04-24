@@ -492,25 +492,6 @@
 			"medical": "Medizinisch",
 			"noService": "Kein Dienst"
 		},
-		"ranks": {
-			"soldier": "Soldat",
-			"corporal": "Gefreiter",
-			"sergeant": "Wachtmeister",
-			"staffSergeant": "Oberwachtmeister",
-			"lieutenant": "Leutnant"
-		},
-		"functions": {
-			"logisticsHandler": "Logistiker",
-			"heavyVehicleDriver": "Schwere Fahrzeugführer"
-		},
-		"licenseTypes": {
-			"car": "Auto",
-			"duro": "Duro",
-			"truck": "LKW",
-			"CAR": "Auto",
-			"DURO": "Duro",
-			"TRUCK": "LKW"
-		},
 		"groupBy": "Gruppieren nach",
 		"byPerson": "Nach Person",
 		"byGroup": "Nach Gruppe",
@@ -667,13 +648,6 @@
 		"updateTrailer": "Anhänger aktualisieren",
 		"trailerName": "Anhänger-Name",
 		"trailerType": "Anhänger-Typ",
-		"trailerTypes": {
-			"FUEL_TANKER": "Tanklaster",
-			"CARGO": "Frachtanhänger",
-			"KITCHEN": "Feldküche",
-			"GENERATOR": "Generator",
-			"OTHER": "Andere"
-		},
 		"trailerNamePlaceholder": "Tanklaster Alpha",
 		"customType": "Benutzerdefinierter Typ",
 		"customTypePlaceholder": "z.B. Wassertank, Generator, usw.",

@@ -496,25 +496,6 @@
 			"medical": "Medical",
 			"noService": "Unfit for service"
 		},
-		"ranks": {
-			"soldier": "Soldier",
-			"corporal": "Corporal",
-			"sergeant": "Sergeant",
-			"staffSergeant": "Staff Sergeant",
-			"lieutenant": "Lieutenant"
-		},
-		"functions": {
-			"logisticsHandler": "Logistics Handler",
-			"heavyVehicleDriver": "Heavy Vehicle Driver"
-		},
-		"licenseTypes": {
-			"car": "Car",
-			"duro": "Duro",
-			"truck": "Truck",
-			"CAR": "Car",
-			"DURO": "Duro",
-			"TRUCK": "Truck"
-		},
 		"platoonLeader": "Plt Ldr",
 		"squadLeader": "Sqd Ldr",
 		"actingSquadLeader": "Act. Sqd Ldr",
@@ -666,13 +647,6 @@
 		"updateTrailer": "Update Trailer",
 		"trailerName": "Trailer Name",
 		"trailerType": "Trailer Type",
-		"trailerTypes": {
-			"FUEL_TANKER": "Fuel Tanker",
-			"CARGO": "Cargo Trailer",
-			"KITCHEN": "Field Kitchen",
-			"GENERATOR": "Generator",
-			"OTHER": "Other"
-		},
 		"trailerNamePlaceholder": "Fuel Tanker Alpha",
 		"customType": "Custom Type",
 		"customTypePlaceholder": "e.g., Water Tank, Generator, etc.",
