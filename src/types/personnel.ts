@@ -18,3 +18,24 @@ export interface Personnel {
 	presence?: boolean;
 	medicalExemption?: boolean;
 }
+
+/** Shape returned by GET /api/personnel/:id/squad */
+export interface SquadAssignment {
+	type: 'squad' | 'command' | 'none';
+	squadId?: string;
+	squadName?: string;
+	isSquadLeader?: boolean;
+	isActingSquadLeader?: boolean;
+	isPlatoonLeader?: boolean;
+	isHelper?: boolean;
+}
+
+export type PersonnelSortColumn =
+	| 'name'
+	| 'rank'
+	| 'function'
+	| 'licenses'
+	| 'squad'
+	| 'status'
+	| 'readiness'
+	| 'restrictions';

@@ -1,5 +1,5 @@
 import { apiFetch } from '../hooks/useApi';
-import type { Personnel } from '../types/personnel';
+import type { Personnel, SquadAssignment } from '../types/personnel';
 
 export const listPersonnel = () => apiFetch<Personnel[]>('/api/personnel');
 
@@ -22,9 +22,7 @@ export const deletePersonnel = (id: string) =>
 	apiFetch<void>(`/api/personnel/${id}`, { method: 'DELETE' });
 
 export const getPersonnelSquad = (id: string) =>
-	apiFetch<{ squadId: string | null; platoonId: string | null }>(
-		`/api/personnel/${id}/squad`
-	);
+	apiFetch<SquadAssignment>(`/api/personnel/${id}/squad`);
 
 export const updatePersonnelReadiness = (
 	updates?: Array<{ id: string; readiness: 'AVAILABLE' | 'BUSY' | null }>
