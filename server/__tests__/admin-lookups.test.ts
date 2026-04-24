@@ -33,6 +33,7 @@ vi.mock('../utils/auth', async () => {
   const actual = await vi.importActual<typeof import('../utils/auth')>('../utils/auth');
   return {
     ...actual,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     authenticateToken: (req: any, _res: any, next: any) => {
       req.user = req.headers['x-test-user']
         ? JSON.parse(req.headers['x-test-user'] as string)

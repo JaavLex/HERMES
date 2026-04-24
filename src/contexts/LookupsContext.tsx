@@ -89,6 +89,7 @@ export function LookupsProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useLookups() {
   const ctx = useContext(LookupsContext);
   if (!ctx) throw new Error('useLookups must be used within LookupsProvider');
