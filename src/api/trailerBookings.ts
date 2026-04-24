@@ -13,13 +13,16 @@ export const listTrailerBookings = (params: ListTrailerBookingsParams = {}) => {
 	if (params.startDate) qs.set('startDate', params.startDate);
 	if (params.endDate) qs.set('endDate', params.endDate);
 	if (params.status) qs.set('status', params.status);
-	if (params.upcoming) qs.set('upcoming', 'true');
+	if (params.upcoming !== undefined) qs.set('upcoming', String(params.upcoming));
 	const suffix = qs.toString() ? `?${qs.toString()}` : '';
 	return apiFetch<TrailerBooking[]>(`/api/trailer-bookings${suffix}`);
 };
 
-export const listTrailerBookingsByEvent = (eventId: string) =>
-	apiFetch<TrailerBooking[]>(`/api/trailer-bookings/event/${eventId}`);
+export const checkTrailerBookingAvailability = (data: Record<string, unknown>) =>
+	apiFetch<{ available: boolean; conflicts?: TrailerBooking[] }>(
+		'/api/trailer-bookings/check-availability',
+		{ method: 'POST', body: JSON.stringify(data) }
+	);
 
 export const createTrailerBooking = (data: Partial<TrailerBooking>) =>
 	apiFetch<TrailerBooking>('/api/trailer-bookings', {

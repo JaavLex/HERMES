@@ -19,3 +19,11 @@ export const listActivity = (params: ListActivityParams = {}) => {
 	const suffix = qs.toString() ? `?${qs.toString()}` : '';
 	return apiFetch<ActivityLog[]>(`/api/activity-log${suffix}`);
 };
+
+export const listActivityForEntity = (entityId: string, params: ListActivityParams = {}) => {
+	const qs = new URLSearchParams();
+	if (params.entity) qs.set('entity', params.entity);
+	if (params.limit) qs.set('limit', String(params.limit));
+	const suffix = qs.toString() ? `?${qs.toString()}` : '';
+	return apiFetch<ActivityLog[]>(`/api/activity-log/entity/${entityId}${suffix}`);
+};

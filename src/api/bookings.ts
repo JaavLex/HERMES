@@ -13,13 +13,16 @@ export const listBookings = (params: ListBookingsParams = {}) => {
 	if (params.startDate) qs.set('startDate', params.startDate);
 	if (params.endDate) qs.set('endDate', params.endDate);
 	if (params.status) qs.set('status', params.status);
-	if (params.upcoming) qs.set('upcoming', 'true');
+	if (params.upcoming !== undefined) qs.set('upcoming', String(params.upcoming));
 	const suffix = qs.toString() ? `?${qs.toString()}` : '';
 	return apiFetch<VehicleBooking[]>(`/api/bookings${suffix}`);
 };
 
-export const listBookingsByEvent = (eventId: string) =>
-	apiFetch<VehicleBooking[]>(`/api/bookings/event/${eventId}`);
+export const checkBookingAvailability = (data: Record<string, unknown>) =>
+	apiFetch<{ available: boolean; conflicts?: VehicleBooking[] }>(
+		'/api/bookings/check-availability',
+		{ method: 'POST', body: JSON.stringify(data) }
+	);
 
 export const createBooking = (data: Partial<VehicleBooking>) =>
 	apiFetch<VehicleBooking>('/api/bookings', {

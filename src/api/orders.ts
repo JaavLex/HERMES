@@ -13,12 +13,6 @@ export const createOrder = (data: Partial<LogisticalOrder>) =>
 		body: JSON.stringify(data),
 	});
 
-export const updateOrder = (id: string, data: Partial<LogisticalOrder>) =>
-	apiFetch<LogisticalOrder>(`/api/orders/${id}`, {
-		method: 'PUT',
-		body: JSON.stringify(data),
-	});
-
 export const deleteOrder = (id: string) =>
 	apiFetch<void>(`/api/orders/${id}`, { method: 'DELETE' });
 

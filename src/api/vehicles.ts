@@ -1,5 +1,5 @@
 import { apiFetch } from '../hooks/useApi';
-import type { Vehicle, VehicleBooking } from '../types/transport';
+import type { Vehicle } from '../types/transport';
 
 export const listVehicles = () => apiFetch<Vehicle[]>('/api/vehicles');
 
@@ -26,6 +26,3 @@ export const patchVehicle = (id: string, data: Partial<Vehicle>) =>
 
 export const deleteVehicle = (id: string) =>
 	apiFetch<void>(`/api/vehicles/${id}`, { method: 'DELETE' });
-
-export const listVehicleBookings = (vehicleId: string) =>
-	apiFetch<VehicleBooking[]>(`/api/vehicles/${vehicleId}/bookings`);

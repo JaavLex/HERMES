@@ -18,5 +18,11 @@ export const updateSupply = (id: string, data: Partial<Supply>) =>
 		body: JSON.stringify(data),
 	});
 
+export const patchSupply = (id: string, data: Partial<Supply>) =>
+	apiFetch<Supply>(`/api/supplies/${id}`, {
+		method: 'PATCH',
+		body: JSON.stringify(data),
+	});
+
 export const deleteSupply = (id: string) =>
 	apiFetch<void>(`/api/supplies/${id}`, { method: 'DELETE' });

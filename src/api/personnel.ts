@@ -18,12 +18,6 @@ export const updatePersonnel = (id: string, data: Partial<Personnel>) =>
 		body: JSON.stringify(data),
 	});
 
-export const patchPersonnel = (id: string, data: Partial<Personnel>) =>
-	apiFetch<Personnel>(`/api/personnel/${id}`, {
-		method: 'PATCH',
-		body: JSON.stringify(data),
-	});
-
 export const deletePersonnel = (id: string) =>
 	apiFetch<void>(`/api/personnel/${id}`, { method: 'DELETE' });
 

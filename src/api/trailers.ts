@@ -1,5 +1,5 @@
 import { apiFetch } from '../hooks/useApi';
-import type { Trailer, TrailerBooking } from '../types/transport';
+import type { Trailer } from '../types/transport';
 
 export const listTrailers = () => apiFetch<Trailer[]>('/api/trailers');
 
@@ -34,5 +34,3 @@ export const updateTrailerFuel = (id: string, currentFuel: number) =>
 		body: JSON.stringify({ currentFuel }),
 	});
 
-export const listTrailerBookingsForTrailer = (trailerId: string) =>
-	apiFetch<TrailerBooking[]>(`/api/trailers/${trailerId}/bookings`);
