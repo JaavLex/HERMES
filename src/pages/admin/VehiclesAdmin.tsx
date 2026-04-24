@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useApi, apiFetch } from '../../hooks/useApi';
+import { useLookups } from '../../contexts/LookupsContext';
 
 interface Platoon {
   id: string;
@@ -42,6 +43,7 @@ export default function VehiclesAdmin() {
   const { data: platoons } = useApi<Platoon[]>('/api/admin/platoons');
   const url = `/api/admin/vehicles${platoonFilter ? `?platoonId=${platoonFilter}` : ''}`;
   const { data: vehicles, loading, error, refetch } = useApi<Vehicle[]>(url);
+  const { vehicleType: vehicleTypeDefs, getLabel } = useLookups();
 
   const [editing, setEditing] = useState<FormState | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -120,7 +122,7 @@ export default function VehiclesAdmin() {
             <tr key={v.id}>
               <td>{v.licensePlate}</td>
               <td>{v.name}</td>
-              <td>{v.vehicleType}</td>
+              <td>{getLabel('vehicleType', v.vehicleType)}</td>
               <td>{v.isFunctional ? 'Yes' : 'No'}</td>
               <td>{v.platoon.name}</td>
               <td className="row-actions">
@@ -185,11 +187,16 @@ export default function VehiclesAdmin() {
               </label>
               <label>
                 Vehicle type
-                <input
+                <select
                   required
                   value={editing.vehicleType}
                   onChange={e => setEditing({ ...editing, vehicleType: e.target.value })}
-                />
+                >
+                  <option value="">Select type…</option>
+                  {vehicleTypeDefs.map(vt => (
+                    <option key={vt.key} value={vt.key}>{getLabel('vehicleType', vt.key)}</option>
+                  ))}
+                </select>
               </label>
               <label>
                 Fuel capacity <small>(optional)</small>

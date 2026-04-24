@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useApi, apiFetch } from '../../hooks/useApi';
+import { useLookups } from '../../contexts/LookupsContext';
 
 interface Platoon {
   id: string;
@@ -23,25 +24,23 @@ interface Personnel {
   platoon: Platoon;
 }
 
-type Rank = 'SOLDIER' | 'CORPORAL' | 'SERGEANT' | 'STAFF_SERGEANT' | 'LIEUTENANT' | 'CAPTAIN' | 'MAJOR';
-
 interface FormState {
   id?: string;
   platoonId: string;
   firstName: string;
   lastName: string;
-  rank: Rank;
+  rank: string;
   function: string;
-  licenses: string;
+  licenses: string[];
 }
 
-const blank = (platoonId = ''): FormState => ({
+const blank = (platoonId = '', defaultRank = ''): FormState => ({
   platoonId,
   firstName: '',
   lastName: '',
-  rank: 'SOLDIER',
+  rank: defaultRank,
   function: '',
-  licenses: '',
+  licenses: [],
 });
 
 export default function PersonnelAdmin() {
@@ -49,6 +48,7 @@ export default function PersonnelAdmin() {
   const { data: platoons } = useApi<Platoon[]>('/api/admin/platoons');
   const url = `/api/admin/personnel${platoonFilter ? `?platoonId=${platoonFilter}` : ''}`;
   const { data: personnel, loading, error, refetch } = useApi<Personnel[]>(url);
+  const { rank: rankDefs, function: functionDefs, license: licenseDefs, getLabel } = useLookups();
 
   const [editing, setEditing] = useState<FormState | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -65,9 +65,7 @@ export default function PersonnelAdmin() {
         rank: form.rank,
       };
       if (form.function) body.function = form.function;
-      if (form.licenses.trim()) {
-        body.licenses = form.licenses.split(',').map(l => l.trim()).filter(Boolean);
-      }
+      if (form.licenses.length > 0) body.licenses = form.licenses;
       if (form.id) {
         await apiFetch(`/api/admin/personnel/${form.id}`, { method: 'PATCH', body: JSON.stringify(body) });
       } else {
@@ -99,7 +97,10 @@ export default function PersonnelAdmin() {
     <div>
       <div className="page-toolbar">
         <h1>Personnel</h1>
-        <button className="btn btn-primary" onClick={() => setEditing(blank(platoonFilter))}>
+        <button
+          className="btn btn-primary"
+          onClick={() => setEditing(blank(platoonFilter, rankDefs[0]?.key ?? ''))}
+        >
           <Plus size={16} /> New member
         </button>
       </div>
@@ -129,8 +130,8 @@ export default function PersonnelAdmin() {
             <tr key={p.id}>
               <td>{p.firstName}</td>
               <td>{p.lastName}</td>
-              <td>{p.rank}</td>
-              <td>{p.function ?? '—'}</td>
+              <td>{getLabel('rank', p.rank)}</td>
+              <td>{p.function ? getLabel('function', p.function) : '—'}</td>
               <td>{p.platoon.name}</td>
               <td className="row-actions">
                 <button
@@ -141,9 +142,9 @@ export default function PersonnelAdmin() {
                       platoonId: p.platoonId,
                       firstName: p.firstName,
                       lastName: p.lastName,
-                      rank: p.rank as Rank,
+                      rank: p.rank,
                       function: p.function ?? '',
-                      licenses: (p.licenses ?? []).join(', '),
+                      licenses: p.licenses ?? [],
                     })
                   }
                 >
@@ -195,28 +196,48 @@ export default function PersonnelAdmin() {
               <label>
                 Rank
                 <select
+                  required
                   value={editing.rank}
-                  onChange={e => setEditing({ ...editing, rank: e.target.value as Rank })}
+                  onChange={e => setEditing({ ...editing, rank: e.target.value })}
                 >
-                  {(['SOLDIER', 'CORPORAL', 'SERGEANT', 'STAFF_SERGEANT', 'LIEUTENANT', 'CAPTAIN', 'MAJOR'] as Rank[]).map(r => (
-                    <option key={r} value={r}>{r}</option>
+                  <option value="">Select rank…</option>
+                  {rankDefs.map(r => (
+                    <option key={r.key} value={r.key}>{getLabel('rank', r.key)}</option>
                   ))}
                 </select>
               </label>
               <label>
                 Function <small>(optional)</small>
-                <input
+                <select
                   value={editing.function}
                   onChange={e => setEditing({ ...editing, function: e.target.value })}
-                />
+                >
+                  <option value="">—</option>
+                  {functionDefs.map(f => (
+                    <option key={f.key} value={f.key}>{getLabel('function', f.key)}</option>
+                  ))}
+                </select>
               </label>
-              <label>
-                Licenses <small>(optional, comma-separated)</small>
-                <input
-                  value={editing.licenses}
-                  onChange={e => setEditing({ ...editing, licenses: e.target.value })}
-                />
-              </label>
+              <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+                <legend>Licenses <small>(optional)</small></legend>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {licenseDefs.map(l => (
+                    <label key={l.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <input
+                        type="checkbox"
+                        checked={editing.licenses.includes(l.key)}
+                        onChange={e => {
+                          const next = e.target.checked
+                            ? [...editing.licenses, l.key]
+                            : editing.licenses.filter(k => k !== l.key);
+                          setEditing({ ...editing, licenses: next });
+                        }}
+                      />
+                      {getLabel('license', l.key)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               {submitError && <p className="error">{submitError}</p>}
               <div className="modal-actions">
                 <button type="button" onClick={() => setEditing(null)} disabled={submitting}>Cancel</button>

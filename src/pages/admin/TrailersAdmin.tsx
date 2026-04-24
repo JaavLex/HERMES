@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useApi, apiFetch } from '../../hooks/useApi';
+import { useLookups } from '../../contexts/LookupsContext';
 
 interface Platoon {
   id: string;
@@ -12,6 +13,7 @@ interface Trailer {
   platoonId: string;
   licensePlate: string;
   name: string;
+  trailerType: string;
   platoon: Platoon;
 }
 
@@ -20,12 +22,14 @@ interface FormState {
   platoonId: string;
   licensePlate: string;
   name: string;
+  trailerType: string;
 }
 
 const blank = (platoonId = ''): FormState => ({
   platoonId,
   licensePlate: '',
   name: '',
+  trailerType: '',
 });
 
 export default function TrailersAdmin() {
@@ -33,6 +37,7 @@ export default function TrailersAdmin() {
   const { data: platoons } = useApi<Platoon[]>('/api/admin/platoons');
   const url = `/api/admin/trailers${platoonFilter ? `?platoonId=${platoonFilter}` : ''}`;
   const { data: trailers, loading, error, refetch } = useApi<Trailer[]>(url);
+  const { trailerType: trailerTypeDefs, getLabel } = useLookups();
 
   const [editing, setEditing] = useState<FormState | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -46,6 +51,7 @@ export default function TrailersAdmin() {
         platoonId: form.platoonId,
         licensePlate: form.licensePlate,
         name: form.name,
+        trailerType: form.trailerType,
       };
       if (form.id) {
         await apiFetch(`/api/admin/trailers/${form.id}`, { method: 'PATCH', body: JSON.stringify(body) });
@@ -97,6 +103,7 @@ export default function TrailersAdmin() {
           <tr>
             <th>License plate</th>
             <th>Name</th>
+            <th>Type</th>
             <th>Platoon</th>
             <th></th>
           </tr>
@@ -106,6 +113,7 @@ export default function TrailersAdmin() {
             <tr key={t.id}>
               <td>{t.licensePlate}</td>
               <td>{t.name}</td>
+              <td>{getLabel('trailerType', t.trailerType)}</td>
               <td>{t.platoon.name}</td>
               <td className="row-actions">
                 <button
@@ -116,6 +124,7 @@ export default function TrailersAdmin() {
                       platoonId: t.platoonId,
                       licensePlate: t.licensePlate,
                       name: t.name,
+                      trailerType: t.trailerType,
                     })
                   }
                 >
@@ -163,6 +172,19 @@ export default function TrailersAdmin() {
                   value={editing.name}
                   onChange={e => setEditing({ ...editing, name: e.target.value })}
                 />
+              </label>
+              <label>
+                Trailer type
+                <select
+                  required
+                  value={editing.trailerType}
+                  onChange={e => setEditing({ ...editing, trailerType: e.target.value })}
+                >
+                  <option value="">Select type…</option>
+                  {trailerTypeDefs.map(tt => (
+                    <option key={tt.key} value={tt.key}>{getLabel('trailerType', tt.key)}</option>
+                  ))}
+                </select>
               </label>
               {submitError && <p className="error">{submitError}</p>}
               <div className="modal-actions">

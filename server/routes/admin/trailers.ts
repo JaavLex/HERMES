@@ -15,11 +15,13 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const { platoonId, licensePlate, name } = req.body;
-  if (!platoonId || !licensePlate || !name) {
-    return res.status(400).json({ error: 'platoonId, licensePlate, name are required' });
+  const { platoonId, licensePlate, name, trailerType } = req.body;
+  if (!platoonId || !licensePlate || !name || !trailerType) {
+    return res.status(400).json({ error: 'platoonId, licensePlate, name, trailerType are required' });
   }
-  const trailer = await prisma.trailer.create({ data: req.body });
+  const trailer = await prisma.trailer.create({
+    data: { platoonId, licensePlate, name, trailerType },
+  });
   res.status(201).json(trailer);
 });
 
