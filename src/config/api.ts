@@ -22,4 +22,5 @@ export const API_ENDPOINTS = {
     osrm: `${API_BASE_URL}/api/proxy/osrm`,
     overpass: `${API_BASE_URL}/api/proxy/overpass`,
   },
+  lookups: `${API_BASE_URL}/api/lookups`,
 };

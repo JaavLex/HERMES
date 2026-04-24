@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { LookupsProvider } from './contexts/LookupsContext';
 import { AdminGuard } from './components/admin/AdminGuard';
 import AdminLayout from './layouts/AdminLayout';
 import { SplashScreen } from './components/SplashScreen';
@@ -39,8 +40,9 @@ function App() {
 
 	return (
 		<AuthProvider>
-			<AuthGuard>
-				<Router>
+			<LookupsProvider>
+				<AuthGuard>
+					<Router>
 					<Routes>
 						<Route
 							path="/admindash"
@@ -83,8 +85,9 @@ function App() {
 							}
 						/>
 					</Routes>
-				</Router>
-			</AuthGuard>
+					</Router>
+				</AuthGuard>
+			</LookupsProvider>
 		</AuthProvider>
 	);
 }
