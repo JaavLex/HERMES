@@ -73,8 +73,15 @@ app.use(
 	})
 );
 
-// Compression middleware
-app.use(compression());
+// Compression middleware — bypass SSE routes so responses flush in real time.
+app.use(
+	compression({
+		filter: (req, res) => {
+			if (req.originalUrl.startsWith('/api/logs/stream')) return false;
+			return compression.filter(req, res);
+		},
+	})
+);
 
 // Logging middleware
 if (isProduction) {
