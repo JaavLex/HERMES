@@ -40,6 +40,7 @@ import {
 import RouteViewerModal from '../components/RouteViewerModal';
 import ConvoyViewerModal from '../components/ConvoyViewerModal';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useLookups } from '../contexts/LookupsContext';
 import type {
 	AvoidArea,
 	MustGoPoint,
@@ -132,22 +133,6 @@ const EVENT_TYPE_CONFIG: Record<
 };
 
 const PRIORITY_COLOR = '#e74c3c';
-
-const RANKS: Record<string, string> = {
-	SOLDIER: 'Sdt',
-	CORPORAL: 'Cpl',
-	SERGEANT: 'Sgt',
-	STAFF_SERGEANT: 'SSgt',
-	LIEUTENANT: 'Lt',
-};
-
-// Translation-aware getters (fallback to hardcoded values)
-const getRankAbbr = (rank: string, t: (key: string) => string): string => {
-	const translated = t(`personnel.rankAbbreviations.${rank}`);
-	return translated && !translated.includes('rankAbbreviations')
-		? translated
-		: RANKS[rank] || rank;
-};
 
 const EVENT_TYPE_KEYS: Record<EventType, string> = {
 	INSTRUCTION: 'instruction',
@@ -280,6 +265,13 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 to 23:00 (full d
 export default function CalendarView() {
 	const navigate = useNavigate();
 	const { t } = useTranslation();
+	const { getLabel } = useLookups();
+	const getRankAbbr = (rank: string): string => {
+		const translated = t(`personnel.rankAbbreviations.${rank}`);
+		return translated && !translated.includes('rankAbbreviations')
+			? translated
+			: getLabel('rank', rank);
+	};
 	const isMobile = useMediaQuery('(max-width: 768px)');
 	const [events, setEvents] = useState<CalendarEvent[]>([]);
 	const [personnel, setPersonnel] = useState<Personnel[]>([]);
@@ -901,7 +893,7 @@ export default function CalendarView() {
 
 	const getPersonnelName = (id: string) => {
 		const person = personnel.find(p => p.id === id);
-		return person ? `${getRankAbbr(person.rank, t)} ${person.lastName}` : '';
+		return person ? `${getRankAbbr(person.rank)} ${person.lastName}` : '';
 	};
 
 	// Helper functions for getting names
@@ -2916,7 +2908,7 @@ export default function CalendarView() {
 															}}
 														/>
 														<span className="cal-personnel-rank">
-															{getRankAbbr(p.rank, t)}
+															{getRankAbbr(p.rank)}
 														</span>
 														<span>
 															{p.lastName} {p.firstName}
@@ -3157,7 +3149,7 @@ export default function CalendarView() {
 																		)
 																		.map(p => (
 																			<option key={p.id} value={p.id}>
-																				{getRankAbbr(p.rank, t)} {p.lastName}{' '}
+																				{getRankAbbr(p.rank)} {p.lastName}{' '}
 																				{p.firstName}
 																			</option>
 																		))}
@@ -3288,7 +3280,7 @@ export default function CalendarView() {
 																		)
 																		.map(p => (
 																			<option key={p.id} value={p.id}>
-																				{getRankAbbr(p.rank, t)} {p.lastName}{' '}
+																				{getRankAbbr(p.rank)} {p.lastName}{' '}
 																				{p.firstName}
 																			</option>
 																		))}
@@ -3316,7 +3308,7 @@ export default function CalendarView() {
 									<option value="">{t('calendar.noneOption')}</option>
 									{personnel.map(p => (
 										<option key={p.id} value={p.id}>
-											{getRankAbbr(p.rank, t)} {p.lastName} {p.firstName}
+											{getRankAbbr(p.rank)} {p.lastName} {p.firstName}
 										</option>
 									))}
 								</select>
@@ -3432,7 +3424,7 @@ export default function CalendarView() {
 							<div className="cal-detail-row">
 								<span className="label">Rank:</span>
 								<span className="value">
-									{getRankAbbr(selectedPersonnel.rank, t)}
+									{getRankAbbr(selectedPersonnel.rank)}
 								</span>
 							</div>
 							<div className="cal-detail-row">
@@ -3533,8 +3525,7 @@ export default function CalendarView() {
 											<span className="label">Platoon Leader:</span>
 											<span className="value">
 												{getRankAbbr(
-													(selectedSquad as CommandSquad).platoonLeader?.rank || '',
-													t
+													(selectedSquad as CommandSquad).platoonLeader?.rank || ''
 												)}{' '}
 												{(selectedSquad as CommandSquad).platoonLeader?.lastName}{' '}
 												{(selectedSquad as CommandSquad).platoonLeader?.firstName}
@@ -3548,7 +3539,7 @@ export default function CalendarView() {
 												<div className="cal-detail-list">
 													{(selectedSquad as CommandSquad).helpers!.map(h => (
 														<div key={h.id} className="cal-detail-person">
-															{getRankAbbr(h.rank, t)} {h.lastName} {h.firstName}
+															{getRankAbbr(h.rank)} {h.lastName} {h.firstName}
 														</div>
 													))}
 												</div>
@@ -3566,8 +3557,7 @@ export default function CalendarView() {
 												<span className="label">Squad Leader:</span>
 												<span className="value">
 													{getRankAbbr(
-														(selectedSquad as Squad).squadLeader?.rank || '',
-														t
+														(selectedSquad as Squad).squadLeader?.rank || ''
 													)}{' '}
 													{(selectedSquad as Squad).squadLeader?.lastName}{' '}
 													{(selectedSquad as Squad).squadLeader?.firstName}
@@ -3581,7 +3571,7 @@ export default function CalendarView() {
 													<div className="cal-detail-list">
 														{(selectedSquad as Squad).members!.map(m => (
 															<div key={m.id} className="cal-detail-person">
-																{getRankAbbr(m.personnel?.rank || '', t)}{' '}
+																{getRankAbbr(m.personnel?.rank || '')}{' '}
 																{m.personnel?.lastName} {m.personnel?.firstName}
 															</div>
 														))}
@@ -3659,7 +3649,7 @@ export default function CalendarView() {
 									<div className="cal-detail-row">
 										<span className="label">Person in Charge:</span>
 										<span className="value">
-											{getRankAbbr(selectedOrder.personInChargeRank, t)}{' '}
+											{getRankAbbr(selectedOrder.personInChargeRank)}{' '}
 											{selectedOrder.personInChargeName}
 										</span>
 									</div>
@@ -3878,7 +3868,7 @@ export default function CalendarView() {
 									<span className="label">Assigned Driver:</span>
 									<span className="value">
 										{selectedVehicle.customDriverName
-											? `${getRankAbbr(selectedVehicle.customDriverRank || '', t)} ${
+											? `${getRankAbbr(selectedVehicle.customDriverRank || '')} ${
 													selectedVehicle.customDriverName
 											  }${
 													selectedVehicle.customDriverCompany
@@ -3890,7 +3880,7 @@ export default function CalendarView() {
 														p => p.id === selectedVehicle.assignedToId
 													);
 													return driver
-														? `${getRankAbbr(driver.rank, t)} ${driver.lastName} ${
+														? `${getRankAbbr(driver.rank)} ${driver.lastName} ${
 																driver.firstName
 														  }`
 														: 'Unknown';
@@ -4044,7 +4034,7 @@ export default function CalendarView() {
 									<span className="label">Assigned Driver:</span>
 									<span className="value">
 										{selectedTrailer.customDriverName
-											? `${getRankAbbr(selectedTrailer.customDriverRank || '', t)} ${
+											? `${getRankAbbr(selectedTrailer.customDriverRank || '')} ${
 													selectedTrailer.customDriverName
 											  }${
 													selectedTrailer.customDriverCompany
@@ -4056,7 +4046,7 @@ export default function CalendarView() {
 														p => p.id === selectedTrailer.assignedToId
 													);
 													return driver
-														? `${getRankAbbr(driver.rank, t)} ${driver.lastName} ${
+														? `${getRankAbbr(driver.rank)} ${driver.lastName} ${
 																driver.firstName
 														  }`
 														: 'Unknown';

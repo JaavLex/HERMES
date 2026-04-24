@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import ActivityLogViewer from '../components/ActivityLogViewer';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useLookups } from '../contexts/LookupsContext';
 
 
 // Types
@@ -150,25 +151,15 @@ interface ActivityLog {
 	timestamp: string;
 }
 
-// Labels
-const RANKS: Record<string, string> = {
-	SOLDIER: 'Sdt',
-	CORPORAL: 'Cpl',
-	SERGEANT: 'Sgt',
-	STAFF_SERGEANT: 'Sgt-Chef',
-	LIEUTENANT: 'Lt',
-};
-
-// Translation-aware getter
-const getRankAbbr = (rank: string, t: (key: string) => string): string => {
-	const translated = t(`personnel.rankAbbreviations.${rank}`);
-	return translated && !translated.includes('rankAbbreviations')
-		? translated
-		: RANKS[rank] || rank;
-};
-
 export default function TransportCentral() {
 	const { t } = useTranslation();
+	const { rank: rankDefs, getLabel } = useLookups();
+	const getRankAbbr = (rank: string): string => {
+		const translated = t(`personnel.rankAbbreviations.${rank}`);
+		return translated && !translated.includes('rankAbbreviations')
+			? translated
+			: getLabel('rank', rank);
+	};
 	const isMobile = useMediaQuery('(max-width: 768px)');
 	const [activeTab, setActiveTab] = useState<
 		'overview' | 'vehicles' | 'trailers' | 'bookings' | 'activity'
@@ -1504,11 +1495,11 @@ export default function TransportCentral() {
 		if (item.assignedToId) {
 			const person = personnel.find(p => p.id === item.assignedToId);
 			return person
-				? `${getRankAbbr(person.rank, t)} ${person.lastName}`
+				? `${getRankAbbr(person.rank)} ${person.lastName}`
 				: t('common.unknown');
 		}
 		if (item.customDriverName) {
-			return `${getRankAbbr(item.customDriverRank || '', t)} ${
+			return `${getRankAbbr(item.customDriverRank || '')} ${
 				item.customDriverName
 			}${item.customDriverCompany ? ` (${item.customDriverCompany})` : ''}`;
 		}
@@ -1524,13 +1515,13 @@ export default function TransportCentral() {
 			if (currentBooking.assignedDriverId) {
 				const person = personnel.find(p => p.id === currentBooking.assignedDriverId);
 				return person
-					? `${getRankAbbr(person.rank, t)} ${person.lastName} (${t(
+					? `${getRankAbbr(person.rank)} ${person.lastName} (${t(
 							'transport.booked'
 					  )})`
 					: `${t('common.unknown')} (${t('transport.booked')})`;
 			}
 			if (currentBooking.customDriverName) {
-				return `${getRankAbbr(currentBooking.customDriverRank || '', t)} ${
+				return `${getRankAbbr(currentBooking.customDriverRank || '')} ${
 					currentBooking.customDriverName
 				}${
 					currentBooking.customDriverCompany
@@ -6700,7 +6691,7 @@ export default function TransportCentral() {
 										)
 										.map(person => (
 											<option key={person.id} value={person.id}>
-												{getRankAbbr(person.rank, t)} {person.firstName}{' '}
+												{getRankAbbr(person.rank)} {person.firstName}{' '}
 												{person.lastName}
 											</option>
 										))}
@@ -6718,7 +6709,7 @@ export default function TransportCentral() {
 												)
 												.map(person => (
 													<option key={person.id} value={person.id}>
-														{getRankAbbr(person.rank, t)} {person.firstName}{' '}
+														{getRankAbbr(person.rank)} {person.firstName}{' '}
 														{person.lastName}
 													</option>
 												))}
@@ -6751,9 +6742,9 @@ export default function TransportCentral() {
 											setCustomDriver(prev => ({ ...prev, rank: e.target.value }))
 										}
 									>
-										{Object.entries(RANKS).map(([key, label]) => (
-											<option key={key} value={key}>
-												{label}
+										{rankDefs.map(r => (
+											<option key={r.key} value={r.key}>
+												{getLabel('rank', r.key)}
 											</option>
 										))}
 									</select>

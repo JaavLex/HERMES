@@ -23,6 +23,7 @@ import {
 import { format } from 'date-fns';
 import logoSrc from '../assets/logo.svg';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useLookups } from '../contexts/LookupsContext';
 
 // Types
 interface Supply {
@@ -123,26 +124,15 @@ const NATO_CLASS_ICONS: Record<NATOSupplyClass, string> = {
 	CLASS_X: 'X',
 };
 
-const RANKS: Record<string, string> = {
-	SOLDIER: 'Sdt',
-	CORPORAL: 'Cpl',
-	SERGEANT: 'Sgt',
-	STAFF_SERGEANT: 'Sgt-Chef',
-	LIEUTENANT: 'Lt',
-	CAPTAIN: 'Cpt',
-	MAJOR: 'Maj',
-};
-
-// Translation-aware getter
-const getRankAbbr = (rank: string, t: (key: string) => string): string => {
-	const translated = t(`personnel.rankAbbreviations.${rank}`);
-	return translated && !translated.includes('rankAbbreviations')
-		? translated
-		: RANKS[rank] || rank;
-};
-
 export default function LogisticalOrders() {
 	const { t } = useTranslation();
+	const { rank: rankDefs, getLabel } = useLookups();
+	const getRankAbbr = (rank: string): string => {
+		const translated = t(`personnel.rankAbbreviations.${rank}`);
+		return translated && !translated.includes('rankAbbreviations')
+			? translated
+			: getLabel('rank', rank);
+	};
 	const { currentPlatoon } = useAuth();
 	const isMobile = useMediaQuery('(max-width: 768px)');
 	const [orders, setOrders] = useState<LogisticalOrder[]>([]);
@@ -663,7 +653,7 @@ export default function LogisticalOrders() {
 				<div class="info-section">
 					<div class="info-box">
 						<h3>${t('orders.recipient')}</h3>
-						<p class="recipient-name">${getRankAbbr(order.personInChargeRank, t)} ${
+						<p class="recipient-name">${getRankAbbr(order.personInChargeRank)} ${
 			order.personInChargeName
 		}</p>
 						<p>${order.platoon} - ${order.company}</p>
@@ -1225,9 +1215,9 @@ export default function LogisticalOrders() {
 										}
 										required
 									>
-										{Object.entries(RANKS).map(([key, label]) => (
-											<option key={key} value={key}>
-												{label}
+										{rankDefs.map(r => (
+											<option key={r.key} value={r.key}>
+												{getLabel('rank', r.key)}
 											</option>
 										))}
 									</select>
@@ -2111,7 +2101,7 @@ export default function LogisticalOrders() {
 															marginBottom: '6px',
 														}}
 													>
-														{getRankAbbr(order.personInChargeRank, t)}{' '}
+														{getRankAbbr(order.personInChargeRank)}{' '}
 														{order.personInChargeName}
 													</div>
 													<div
@@ -2179,7 +2169,7 @@ export default function LogisticalOrders() {
 													<div
 														style={{ fontSize: '12px', color: 'var(--text-muted)' }}
 													>
-														{getRankAbbr(order.personInChargeRank, t)}{' '}
+														{getRankAbbr(order.personInChargeRank)}{' '}
 														{order.personInChargeName}
 													</div>
 												</div>
