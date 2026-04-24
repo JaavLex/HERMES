@@ -37,6 +37,7 @@ import reconReportsRoutes from './routes/reconReports.js';
 import adminRouter from './routes/admin/index.js';
 import lookupsRouter from './routes/lookups.js';
 import { prisma } from './utils/prisma.js';
+import { isSSERoute } from './utils/sseRoute.js';
 
 // Load environment variables
 config();
@@ -76,10 +77,8 @@ app.use(
 // Compression middleware — bypass SSE routes so responses flush in real time.
 app.use(
 	compression({
-		filter: (req, res) => {
-			if (req.originalUrl.startsWith('/api/logs/stream')) return false;
-			return compression.filter(req, res);
-		},
+		filter: (req, res) =>
+			isSSERoute(req) ? false : compression.filter(req, res),
 	})
 );
 

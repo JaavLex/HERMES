@@ -1,8 +1,9 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import express from 'express';
 import compression from 'compression';
 import logStreamRouter from '../routes/logStream';
+import { isSSERoute } from '../utils/sseRoute';
 
 function buildApp() {
   const app = express();
@@ -12,10 +13,7 @@ function buildApp() {
   app.use(
     compression({
       threshold: 0,
-      filter: (req, res) => {
-        if (req.originalUrl.startsWith('/api/logs/stream')) return false;
-        return compression.filter(req, res);
-      },
+      filter: (req, res) => (isSSERoute(req) ? false : compression.filter(req, res)),
     })
   );
   app.use('/api/logs', logStreamRouter);
@@ -55,8 +53,4 @@ describe('SSE /api/logs/stream', () => {
     expect(headers['content-encoding']).toBeUndefined();
     expect(headers['content-type']).toMatch(/text\/event-stream/);
   }, 5000);
-
-  afterAll(() => {
-    // Ensure any lingering keep-alive intervals do not hold the process open.
-  });
 });
