@@ -187,7 +187,30 @@ Visual organization chart for platoon structure.
 
 Real-time team communication system.
 
-### 📊 10. Activity Log
+### 🏷️ 10. Lookups (Admin)
+
+Admin-managed catalogs for the 5 domain enums that units commonly customize:
+
+- **Ranks** — soldier/corporal/sergeant/staff sergeant/lieutenant (and any custom rank)
+- **Functions** — logistics handler / heavy vehicle driver / etc.
+- **Licenses** — Car, Duro, Truck, etc.
+- **Vehicle types** — Duro, Piranha, Mowag, Steyr, etc.
+- **Trailer types** — fuel tanker, cargo, kitchen, generator, etc.
+
+**Access:** `/admindash/lookups` (admin role only).
+
+**Per row:** stable `key` (immutable), `label` + 3 translations (FR/DE/IT), `order` (sort), `archived` flag.
+
+**Operations:**
+- Add new entries on the fly (e.g. add a custom rank "Trooper" or a regional vehicle type)
+- Rename labels per language without code changes
+- Reorder via up/down arrows (controls dropdown ordering across the app)
+- **Archive** to remove an entry from dropdowns while preserving historical references
+- **Delete** for unused entries (blocked with a row count if anything still references the key — system suggests archiving)
+
+Labels propagate to all consuming pages (Personnel, Vehicles, Trailers, Calendar, Transport, etc.) via a single `LookupsContext` fetch on app boot.
+
+### 📊 11. Activity Log
 
 Comprehensive audit trail of all system operations.
 
@@ -206,7 +229,7 @@ Comprehensive audit trail of all system operations.
 - User attribution
 - Timestamp tracking
 
-### 🌍 11. Multi-Language Support
+### 🌍 12. Multi-Language Support
 
 Full internationalization with 4 languages:
 
