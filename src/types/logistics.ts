@@ -1,23 +1,14 @@
-export type OrderStatus = 'PENDING' | 'DELIVERED';
+import type { NATOSupplyClass } from './supplies';
+export type { NATOSupplyClass };
 
-export type NATOSupplyClass =
-	| 'CLASS_I'
-	| 'CLASS_II'
-	| 'CLASS_III'
-	| 'CLASS_IV'
-	| 'CLASS_V'
-	| 'CLASS_VI'
-	| 'CLASS_VII'
-	| 'CLASS_VIII'
-	| 'CLASS_IX'
-	| 'CLASS_X';
+export type OrderStatus = 'PENDING' | 'DELIVERED';
 
 export interface OrderItem {
 	supplyId?: string;
 	trailerId?: string;
 	vehicleId?: string;
 	name: string;
-	natoClass: string;
+	natoClass: NATOSupplyClass;
 	quantity: number;
 	returned?: number;
 	unit: string;

@@ -1,3 +1,5 @@
+import type { LogisticalOrder } from './logistics';
+
 export type EventType =
 	| 'INSTRUCTION'
 	| 'SUPPLY_MISSION'
@@ -19,7 +21,7 @@ export interface CalendarEvent {
 	notes?: string | null;
 	linkedPersonnelId?: string | null;
 	linkedOrderIds?: string | null;
-	linkedOrders?: import('./logistics').LogisticalOrder[];
+	linkedOrders?: LogisticalOrder[];
 	assignmentMode?: AssignmentMode;
 	linkedPersonnelIds?: string | null;
 	linkedSquadIds?: string | null;

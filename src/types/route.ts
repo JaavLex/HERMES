@@ -1,8 +1,10 @@
+import type { AvoidArea, MustGoPoint } from './domain';
+
 export type MapPointType = 'EARL' | 'LOG_POINT' | 'ILT' | 'FAKE_ILT';
 
 export type RouteType = 'PRIMARY' | 'WAITING_LOOP' | 'DECOY';
 
-export type RouteExportFormat = 'kml' | 'gpx' | 'json';
+export type RouteExportFormat = 'geojson' | 'gpx';
 
 export interface MapPoint {
 	id: string;
@@ -23,7 +25,7 @@ export interface Route {
 	};
 	fromPoint?: MapPoint;
 	toPoint?: MapPoint;
-	avoidAreas?: import('./domain').AvoidArea[];
-	mustGoPoints?: import('./domain').MustGoPoint[];
+	avoidAreas?: AvoidArea[];
+	mustGoPoints?: MustGoPoint[];
 	createdAt?: string;
 }

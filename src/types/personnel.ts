@@ -12,7 +12,7 @@ export interface Personnel {
 	isDriver?: boolean;
 	licenses?: string[];
 	notes?: string | null;
-	readiness?: 'READY' | 'PARTIAL' | 'UNAVAILABLE' | null;
+	readiness?: 'AVAILABLE' | 'BUSY' | null;
 	// Additional fields used by PersonnelManager
 	weaponRestriction?: boolean;
 	presence?: boolean;
