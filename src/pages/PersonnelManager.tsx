@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useLookups } from '../contexts/LookupsContext';
 import {
 	Plus,
 	Edit2,
@@ -51,32 +52,38 @@ type SortColumn =
 	| 'restrictions';
 type SortDirection = 'asc' | 'desc';
 
-// Rank order for sorting (higher = more senior)
-const RANK_ORDER: Record<string, number> = {
-	LIEUTENANT: 5,
-	STAFF_SERGEANT: 4,
-	SERGEANT: 3,
-	CORPORAL: 2,
-	SOLDIER: 1,
-};
-
 export default function PersonnelManager() {
 	const navigate = useNavigate();
 	const { t } = useTranslation();
+	const {
+		rank: rankDefs,
+		function: functionDefs,
+		getLabel,
+	} = useLookups();
 
-	// Translated lookup objects
-	const RANKS: Record<string, string> = {
-		SOLDIER: t('personnel.ranks.soldier'),
-		CORPORAL: t('personnel.ranks.corporal'),
-		SERGEANT: t('personnel.ranks.sergeant'),
-		STAFF_SERGEANT: t('personnel.ranks.staffSergeant'),
-		LIEUTENANT: t('personnel.ranks.lieutenant'),
-	};
+	// Rank order for sorting (higher = more senior) — derived from DB `order` field
+	const rankOrder = useMemo(() => {
+		const m: Record<string, number> = {};
+		rankDefs.forEach((r) => {
+			m[r.key] = r.order;
+		});
+		return m;
+	}, [rankDefs]);
 
-	const FUNCTIONS: Record<string, string> = {
-		LOGISTICS_HANDLER: t('personnel.functions.logisticsHandler'),
-		HEAVY_VEHICLE_DRIVER: t('personnel.functions.heavyVehicleDriver'),
-	};
+	// Display dictionaries derived from lookups (key → localized label)
+	const RANKS = useMemo<Record<string, string>>(
+		() =>
+			Object.fromEntries(rankDefs.map((r) => [r.key, getLabel('rank', r.key)])),
+		[rankDefs, getLabel]
+	);
+
+	const FUNCTIONS = useMemo<Record<string, string>>(
+		() =>
+			Object.fromEntries(
+				functionDefs.map((f) => [f.key, getLabel('function', f.key)])
+			),
+		[functionDefs, getLabel]
+	);
 
 	// License input state
 	const [newLicense, setNewLicense] = useState('');
@@ -348,10 +355,12 @@ export default function PersonnelManager() {
 				);
 				break;
 			case 'rank':
-				comparison = RANK_ORDER[a.rank] - RANK_ORDER[b.rank];
+				comparison = (rankOrder[a.rank] ?? 0) - (rankOrder[b.rank] ?? 0);
 				break;
 			case 'function':
-				comparison = FUNCTIONS[a.function].localeCompare(FUNCTIONS[b.function]);
+				comparison = (FUNCTIONS[a.function] ?? '').localeCompare(
+					FUNCTIONS[b.function] ?? ''
+				);
 				break;
 			case 'licenses':
 				comparison = a.licenses.length - b.licenses.length;
@@ -958,9 +967,9 @@ export default function PersonnelManager() {
 										}))
 									}
 								>
-									{Object.entries(RANKS).map(([key, label]) => (
-										<option key={key} value={key}>
-											{label}
+									{rankDefs.map((r) => (
+										<option key={r.key} value={r.key}>
+											{getLabel('rank', r.key)}
 										</option>
 									))}
 								</select>
@@ -977,9 +986,9 @@ export default function PersonnelManager() {
 										}))
 									}
 								>
-									{Object.entries(FUNCTIONS).map(([key, label]) => (
-										<option key={key} value={key}>
-											{label}
+									{functionDefs.map((f) => (
+										<option key={f.key} value={f.key}>
+											{getLabel('function', f.key)}
 										</option>
 									))}
 								</select>

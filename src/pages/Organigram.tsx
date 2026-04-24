@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLookups } from '../contexts/LookupsContext';
 import {
 	Users,
 	Plus,
@@ -59,41 +60,30 @@ interface CommandSquad {
 	squads: Squad[];
 }
 
-const RANKS: Record<string, string> = {
-	SOLDIER: 'Sdt',
-	CORPORAL: 'Cpl',
-	SERGEANT: 'Sgt',
-	STAFF_SERGEANT: 'SSgt',
-	LIEUTENANT: 'Lt',
+// Helpers for i18n abbreviation keys (these stay in i18n — abbreviations
+// are NOT moving to the DB). The rank/function/license full labels DO come
+// from the DB via LookupsContext (see useLookups inside the component).
+
+// Use the i18n abbreviation if it resolves; otherwise fall back to the
+// localized full label, then to the raw key.
+const getRankAbbr = (
+	rank: string,
+	t: (key: string) => string,
+	fullLabel: string
+): string => {
+	const abbr = t(`personnel.rankAbbreviations.${rank}`);
+	if (abbr && !abbr.includes('personnel.rankAbbreviations.')) return abbr;
+	return fullLabel || rank;
 };
 
-const FUNCTIONS: Record<string, string> = {
-	LOGISTICS_HANDLER: 'Log Handler',
-	HEAVY_VEHICLE_DRIVER: 'HV Driver',
-};
-
-const LICENSES: Record<string, string> = {
-	CAR: 'Car',
-	DURO: 'Duro',
-	TRUCK: 'Truck',
-};
-
-// Translation-aware getters
-const getRankAbbr = (rank: string, t: (key: string) => string): string => {
-	return t(`personnel.rankAbbreviations.${rank}`) || RANKS[rank] || rank;
-};
-
-const getFunctionAbbr = (func: string, t: (key: string) => string): string => {
-	return t(`personnel.functionAbbreviations.${func}`) || FUNCTIONS[func] || func;
-};
-
-const getLicenseAbbr = (license: string, t: (key: string) => string): string => {
-	const translated = t(`personnel.licenseTypes.${license}`);
-	// If translation key exists and is different from the key path, use it
-	if (translated && !translated.includes('personnel.licenseTypes.')) {
-		return translated;
-	}
-	return LICENSES[license] || license;
+const getFunctionAbbr = (
+	func: string,
+	t: (key: string) => string,
+	fullLabel: string
+): string => {
+	const abbr = t(`personnel.functionAbbreviations.${func}`);
+	if (abbr && !abbr.includes('personnel.functionAbbreviations.')) return abbr;
+	return fullLabel || func;
 };
 
 const getRestrictionBadge = (
@@ -105,6 +95,15 @@ const getRestrictionBadge = (
 
 export default function Organigram() {
 	const { t } = useTranslation();
+	const { getLabel } = useLookups();
+
+	// Local helpers that close over getLabel — keep abbreviation lookup,
+	// fall through to localized full label from DB.
+	const rankAbbr = (rank: string) =>
+		getRankAbbr(rank, t, getLabel('rank', rank));
+	const functionAbbr = (func: string) =>
+		getFunctionAbbr(func, t, getLabel('function', func));
+	const licenseLabel = (license: string) => getLabel('license', license);
 
 	const isMobile = useMediaQuery('(max-width: 768px)');
 
@@ -303,16 +302,16 @@ export default function Organigram() {
 		return `
 			<div class="person-card">
 				<div class="person-main">
-					<span class="rank">${getRankAbbr(person.rank, t)}</span>
+					<span class="rank">${rankAbbr(person.rank)}</span>
 					<span class="name">${person.lastName} ${person.firstName}</span>
 					${role ? `<span class="role">${role}</span>` : ''}
 				</div>
 				<div class="person-details">
-					<span class="function">${getFunctionAbbr(person.function, t)}</span>
+					<span class="function">${functionAbbr(person.function)}</span>
 					${
 						person.licenses.length > 0
 							? `<span class="licenses">${person.licenses
-									.map(l => getLicenseAbbr(l, t))
+									.map(l => licenseLabel(l))
 									.join(', ')}</span>`
 							: ''
 					}
@@ -915,7 +914,7 @@ export default function Organigram() {
 									(m, idx) => `
 								<tr class="${m.role.includes('Leader') ? 'leader' : ''}">
 									<td>${idx + 1}</td>
-									<td class="rank-cell">${getRankAbbr(m.person.rank, t)}</td>
+									<td class="rank-cell">${rankAbbr(m.person.rank)}</td>
 									<td><strong>${m.person.lastName}</strong> ${m.person.firstName}</td>
 									<td>
 										<span class="role-badge ${
@@ -928,15 +927,12 @@ export default function Organigram() {
 											${m.role}
 										</span>
 									</td>
-									<td>${getFunctionAbbr(m.person.function, t)}</td>
+									<td>${functionAbbr(m.person.function)}</td>
 									<td>${
 										m.person.licenses
 											.map(
 												l =>
-													`<span class="license-badge">${getLicenseAbbr(
-														l,
-														t
-													)}</span>`
+													`<span class="license-badge">${licenseLabel(l)}</span>`
 											)
 											.join('') || '-'
 									}</td>
@@ -1180,7 +1176,7 @@ export default function Organigram() {
 											.map(
 												l =>
 													'<span class="license-badge">' +
-													getLicenseAbbr(l, t) +
+													licenseLabel(l) +
 													'</span>'
 											)
 											.join('') || '-';
@@ -1208,7 +1204,7 @@ export default function Organigram() {
 										(idx + 1) +
 										'</td>' +
 										'<td class="rank-cell">' +
-										getRankAbbr(m.person.rank, t) +
+										rankAbbr(m.person.rank) +
 										'</td>' +
 										'<td><strong>' +
 										m.person.lastName +
@@ -1221,7 +1217,7 @@ export default function Organigram() {
 										m.role +
 										'</span></td>' +
 										'<td>' +
-										getFunctionAbbr(m.person.function, t) +
+										functionAbbr(m.person.function) +
 										'</td>' +
 										'<td>' +
 										licenseBadges +
@@ -1257,7 +1253,7 @@ export default function Organigram() {
 	}) => (
 		<div className="personnel-badge">
 			<div className="personnel-badge-main">
-				<span className="personnel-rank">{getRankAbbr(person.rank, t)}</span>
+				<span className="personnel-rank">{rankAbbr(person.rank)}</span>
 				<span className="personnel-name">
 					{person.lastName} {person.firstName}
 				</span>
@@ -1265,11 +1261,11 @@ export default function Organigram() {
 			{showDetails && (
 				<div className="personnel-badge-details">
 					<span className="personnel-function">
-						{getFunctionAbbr(person.function, t)}
+						{functionAbbr(person.function)}
 					</span>
 					{person.licenses.length > 0 && (
 						<span className="personnel-licenses">
-							{person.licenses.map(l => getLicenseAbbr(l, t)).join(', ')}
+							{person.licenses.map(l => licenseLabel(l)).join(', ')}
 						</span>
 					)}
 					{person.weaponRestriction && (
@@ -1322,7 +1318,7 @@ export default function Organigram() {
 								>
 									<div className="personnel-option-main">
 										<span className="option-rank">
-											{getRankAbbr(person.rank, t)}
+											{rankAbbr(person.rank)}
 										</span>
 										<span className="option-name">
 											{person.lastName} {person.firstName}
@@ -1330,10 +1326,10 @@ export default function Organigram() {
 									</div>
 									<div className="personnel-option-details">
 										<span className="option-function">
-											{getFunctionAbbr(person.function, t)}
+											{functionAbbr(person.function)}
 										</span>
 										<span className="option-licenses">
-											{person.licenses.map(l => getLicenseAbbr(l, t)).join(', ') ||
+											{person.licenses.map(l => licenseLabel(l)).join(', ') ||
 												t('personnel.noLicenses')}
 										</span>
 										{person.weaponRestriction && (
