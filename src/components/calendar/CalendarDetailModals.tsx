@@ -45,15 +45,15 @@ export function PersonnelDetailModal({ person, getRankAbbr, onClose }: Personnel
 			<div className="modal-content cal-detail-modal personnel-modal" onClick={e => e.stopPropagation()}>
 				<div className="modal-header">
 					<h2><User size={20} /> Personnel Details</h2>
-					<button onClick={onClose} className="close-btn"><X size={24} /></button>
+					<button onClick={onClose} className="btn btn-ghost btn-icon btn-sm"><X size={24} /></button>
 				</div>
 				<div className="cal-detail-content">
 					<div className="personnel-status-badges">
 						{person.presence === false
-							? <span className="status-badge absent">{t('common.absent')}</span>
-							: <span className="status-badge present">{t('common.present')}</span>}
-						{person.weaponRestriction && <span className="status-badge weapon-restriction">{t('personnel.noWeapon')}</span>}
-						{person.medicalExemption && <span className="status-badge medical">{t('personnel.medicalExemption')}</span>}
+							? <span className="status-badge is-danger">{t('common.absent')}</span>
+							: <span className="status-badge is-ok">{t('common.present')}</span>}
+						{person.weaponRestriction && <span className="status-badge is-warn">{t('personnel.noWeapon')}</span>}
+						{person.medicalExemption && <span className="status-badge is-info">{t('personnel.medicalExemption')}</span>}
 					</div>
 					<div className="cal-detail-row"><span className="label">Rank:</span><span className="value">{getRankAbbr(person.rank)}</span></div>
 					<div className="cal-detail-row"><span className="label">Name:</span><span className="value">{person.firstName} {person.lastName}</span></div>
@@ -69,8 +69,8 @@ export function PersonnelDetailModal({ person, getRankAbbr, onClose }: Personnel
 					{person.notes && <div className="cal-detail-section"><span className="label">Notes:</span><p className="personnel-notes">{person.notes}</p></div>}
 				</div>
 				<div className="cal-detail-actions">
-					<button onClick={onClose} className="btn-secondary">Close</button>
-					<button onClick={() => { onClose(); navigate('/personnel'); }} className="btn-primary">Go to Personnel</button>
+					<button onClick={onClose} className="btn btn-ghost">Close</button>
+					<button onClick={() => { onClose(); navigate('/personnel'); }} className="btn btn-primary">Go to Personnel</button>
 				</div>
 			</div>
 		</div>
@@ -94,7 +94,7 @@ export function SquadDetailModal({ squad, getRankAbbr, onClose }: SquadModalProp
 			<div className="modal-content cal-detail-modal squad-modal" onClick={e => e.stopPropagation()}>
 				<div className="modal-header">
 					<h2><Users size={20} /> {isCommandSquad ? 'Command Squad' : 'Squad'} Details</h2>
-					<button onClick={onClose} className="close-btn"><X size={24} /></button>
+					<button onClick={onClose} className="btn btn-ghost btn-icon btn-sm"><X size={24} /></button>
 				</div>
 				<div className="cal-detail-content">
 					<div className="cal-detail-row"><span className="label">Name:</span><span className="value">{squad.name}</span></div>
@@ -140,8 +140,8 @@ export function SquadDetailModal({ squad, getRankAbbr, onClose }: SquadModalProp
 					)}
 				</div>
 				<div className="cal-detail-actions">
-					<button onClick={onClose} className="btn-secondary">Close</button>
-					<button onClick={() => { onClose(); navigate('/organigram'); }} className="btn-primary">Go to Organigram</button>
+					<button onClick={onClose} className="btn btn-ghost">Close</button>
+					<button onClick={() => { onClose(); navigate('/organigram'); }} className="btn btn-primary">Go to Organigram</button>
 				</div>
 			</div>
 		</div>
@@ -167,7 +167,7 @@ export function OrderDetailModal({ order, getRankAbbr, onClose, onNavigate }: Or
 			<div className="modal-content cal-detail-modal order-detail-modal" onClick={e => e.stopPropagation()}>
 				<div className="modal-header">
 					<h2><ClipboardList size={20} /> Order Details</h2>
-					<button onClick={onClose} className="close-btn"><X size={24} /></button>
+					<button onClick={onClose} className="btn btn-ghost btn-icon btn-sm"><X size={24} /></button>
 				</div>
 				<div className="cal-detail-content">
 					<div className="cal-detail-row"><span className="label">Date:</span><span className="value">{format(new Date(order.orderDate), 'dd MMM yyyy', { locale: getDateFnsLocale() })}</span></div>
@@ -200,8 +200,8 @@ export function OrderDetailModal({ order, getRankAbbr, onClose, onNavigate }: Or
 					)}
 				</div>
 				<div className="cal-detail-actions">
-					<button onClick={onClose} className="btn-secondary">Close</button>
-					<button onClick={() => { onClose(); onNavigate(order.id); }} className="btn-primary">Go to Orders</button>
+					<button onClick={onClose} className="btn btn-ghost">Close</button>
+					<button onClick={() => { onClose(); onNavigate(order.id); }} className="btn btn-primary">Go to Orders</button>
 				</div>
 			</div>
 		</div>
@@ -226,11 +226,11 @@ export function VehicleDetailModal({ vehicle, personnel, getRankAbbr, onClose, o
 			<div className="modal-content cal-detail-modal vehicle-modal" onClick={e => e.stopPropagation()}>
 				<div className="modal-header">
 					<h2><Truck size={20} /> Vehicle Details</h2>
-					<button onClick={onClose} className="close-btn"><X size={24} /></button>
+					<button onClick={onClose} className="btn btn-ghost btn-icon btn-sm"><X size={24} /></button>
 				</div>
 				<div className="cal-detail-content">
 					<div className="vehicle-status-badges">
-						<span className={`status-badge ${vehicle.isFunctional ? 'operational' : 'non-operational'}`}>
+						<span className={`status-badge ${vehicle.isFunctional ? 'is-ok' : 'is-danger'}`}>
 							{vehicle.isFunctional ? <><Wrench size={14} /> Operational</> : <><AlertCircle size={14} /> Non-Operational</>}
 						</span>
 					</div>
@@ -263,8 +263,8 @@ export function VehicleDetailModal({ vehicle, personnel, getRankAbbr, onClose, o
 					{vehicle.notes && <div className="cal-detail-row"><span className="label">Notes:</span><span className="value">{vehicle.notes}</span></div>}
 				</div>
 				<div className="cal-detail-actions">
-					<button onClick={onClose} className="btn-secondary">Close</button>
-					<button onClick={() => { onClose(); onNavigate(vehicle.id); }} className="btn-primary">Go to Transport</button>
+					<button onClick={onClose} className="btn btn-ghost">Close</button>
+					<button onClick={() => { onClose(); onNavigate(vehicle.id); }} className="btn btn-primary">Go to Transport</button>
 				</div>
 			</div>
 		</div>
@@ -292,14 +292,14 @@ export function TrailerDetailModal({ trailer, personnel, getRankAbbr, onClose, o
 			<div className="modal-content cal-detail-modal trailer-modal" onClick={e => e.stopPropagation()}>
 				<div className="modal-header">
 					<h2><Car size={20} /> Trailer Details</h2>
-					<button onClick={onClose} className="close-btn"><X size={24} /></button>
+					<button onClick={onClose} className="btn btn-ghost btn-icon btn-sm"><X size={24} /></button>
 				</div>
 				<div className="cal-detail-content">
 					<div className="vehicle-status-badges">
-						<span className={`status-badge ${trailer.isFunctional ? 'operational' : 'non-operational'}`}>
+						<span className={`status-badge ${trailer.isFunctional ? 'is-ok' : 'is-danger'}`}>
 							{trailer.isFunctional ? <><Wrench size={14} /> Operational</> : <><AlertCircle size={14} /> Non-Operational</>}
 						</span>
-						{isFuelTanker && <span className="status-badge fuel-tanker"><Fuel size={14} /> Fuel Tanker</span>}
+						{isFuelTanker && <span className="status-badge is-info"><Fuel size={14} /> Fuel Tanker</span>}
 					</div>
 					<div className="cal-detail-row"><span className="label">Name:</span><span className="value">{trailer.name}</span></div>
 					<div className="cal-detail-row"><span className="label">License Plate:</span><span className="value vehicle-plate">{trailer.licensePlate}</span></div>
@@ -332,8 +332,8 @@ export function TrailerDetailModal({ trailer, personnel, getRankAbbr, onClose, o
 					{trailer.notes && <div className="cal-detail-row"><span className="label">Notes:</span><span className="value">{trailer.notes}</span></div>}
 				</div>
 				<div className="cal-detail-actions">
-					<button onClick={onClose} className="btn-secondary">Close</button>
-					<button onClick={() => { onClose(); onNavigate(trailer.id); }} className="btn-primary">Go to Transport</button>
+					<button onClick={onClose} className="btn btn-ghost">Close</button>
+					<button onClick={() => { onClose(); onNavigate(trailer.id); }} className="btn btn-primary">Go to Transport</button>
 				</div>
 			</div>
 		</div>
@@ -357,7 +357,7 @@ export function JournalModal({ journalDate, entry, loading, onClose, onNavigate 
 			<div className="modal-content cal-detail-modal journal-modal" onClick={e => e.stopPropagation()}>
 				<div className="modal-header">
 					<h2><BookOpen size={20} /> Journal - {dateStr}</h2>
-					<button onClick={onClose} className="close-btn"><X size={24} /></button>
+					<button onClick={onClose} className="btn btn-ghost btn-icon btn-sm"><X size={24} /></button>
 				</div>
 				<div className="cal-detail-content">
 					{loading ? (
@@ -397,8 +397,8 @@ export function JournalModal({ journalDate, entry, loading, onClose, onNavigate 
 					)}
 				</div>
 				<div className="cal-detail-actions">
-					<button onClick={onClose} className="btn-secondary">{t('common.close')}</button>
-					<button onClick={() => { onClose(); onNavigate(format(journalDate, 'yyyy-MM-dd')); }} className="btn-primary">
+					<button onClick={onClose} className="btn btn-ghost">{t('common.close')}</button>
+					<button onClick={() => { onClose(); onNavigate(format(journalDate, 'yyyy-MM-dd')); }} className="btn btn-primary">
 						{entry ? t('journal.editEntry') : t('journal.createEntryButton')}
 					</button>
 				</div>

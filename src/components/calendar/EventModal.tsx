@@ -104,10 +104,10 @@ export default function EventModal({
 						getRankAbbr={getRankAbbr}
 					/>
 					<div className="cal-form-actions">
-						<button type="button" onClick={onClose} className="btn-secondary">
+						<button type="button" onClick={onClose} className="btn btn-ghost">
 							{t('common.cancel')}
 						</button>
-						<button type="submit" className="btn-primary">
+						<button type="submit" className="btn btn-primary">
 							{isEditing ? t('calendar.updateEvent') : t('calendar.createEvent')}
 						</button>
 					</div>

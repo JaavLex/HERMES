@@ -48,105 +48,46 @@ export default function CalendarHeader({
 
 	return (
 		<>
-			<div
-				className="cal-header no-print"
-				style={{
-					flexDirection: isMobile ? 'column' : 'row',
-					gap: isMobile ? '12px' : undefined,
-					padding: isMobile ? '12px' : undefined,
-				}}
-			>
-				<div
-					className="cal-header-left"
-					style={{
-						width: isMobile ? '100%' : undefined,
-						justifyContent: isMobile ? 'center' : undefined,
-					}}
-				>
-					<CalendarIcon size={isMobile ? 24 : 28} />
-					<h1 style={{ fontSize: isMobile ? '20px' : undefined }}>
-						{t('calendar.title')}
-					</h1>
+			<div className="page-header no-print">
+				<div>
+					<div className="crumb"><CalendarIcon size={12} /> {t('calendar.title')}</div>
+					<h1>{dateLabel}</h1>
 				</div>
-				<div
-					className="cal-header-right"
-					style={{
-						width: isMobile ? '100%' : undefined,
-						flexDirection: isMobile ? 'column' : 'row',
-						gap: isMobile ? '8px' : undefined,
-					}}
-				>
-					<div
-						className="cal-view-toggle"
-						style={{ width: isMobile ? '100%' : undefined }}
-					>
+				<div className="page-header-actions">
+					<div className="section-tabs">
 						<button
-							className={viewMode === 'day' ? 'active' : ''}
+							className={`btn btn-sm ${viewMode === 'day' ? 'btn-primary' : 'btn-ghost'}`}
 							onClick={() => onViewChange('day')}
-							style={{ flex: isMobile ? 1 : undefined, fontSize: isMobile ? '13px' : undefined }}
 						>
 							{t('calendar.day')}
 						</button>
 						<button
-							className={viewMode === 'week' ? 'active' : ''}
+							className={`btn btn-sm ${viewMode === 'week' ? 'btn-primary' : 'btn-ghost'}`}
 							onClick={() => onViewChange('week')}
-							style={{ flex: isMobile ? 1 : undefined, fontSize: isMobile ? '13px' : undefined }}
 						>
 							{t('calendar.week')}
 						</button>
 					</div>
-					<div style={{ display: 'flex', gap: '8px', width: isMobile ? '100%' : undefined }}>
-						{!isMobile && (
-							<button className="btn btn-secondary" onClick={onPrint}>
-								<Printer size={18} />
-								Print
-							</button>
-						)}
-						<button
-							className="btn btn-primary"
-							onClick={onNewEvent}
-							style={{
-								flex: isMobile ? 1 : undefined,
-								fontSize: isMobile ? '13px' : undefined,
-								padding: isMobile ? '10px' : undefined,
-							}}
-						>
-							<Plus size={isMobile ? 16 : 18} />
-							{isMobile ? 'New' : t('calendar.newEvent')}
+					{!isMobile && (
+						<button className="btn btn-ghost btn-sm" onClick={onPrint}>
+							<Printer size={16} /> Print
 						</button>
-					</div>
+					)}
+					<button className="btn btn-primary btn-sm" onClick={onNewEvent}>
+						<Plus size={16} /> {t('calendar.newEvent')}
+					</button>
 				</div>
 			</div>
 
-			<div
-				className="cal-nav no-print"
-				style={{ padding: isMobile ? '10px 12px' : undefined, gap: isMobile ? '8px' : undefined }}
-			>
-				<button
-					onClick={() => onNavigate('prev')}
-					className="cal-nav-btn"
-					style={{ padding: isMobile ? '6px 10px' : undefined }}
-				>
-					<ChevronLeft size={isMobile ? 20 : 24} />
+			<div className="cal-nav no-print">
+				<button onClick={() => onNavigate('prev')} className="btn btn-ghost btn-icon btn-sm">
+					<ChevronLeft size={20} />
 				</button>
-				<div
-					className="cal-current-date"
-					style={{ fontSize: isMobile ? '13px' : undefined, padding: isMobile ? '6px 10px' : undefined }}
-				>
-					{dateLabel}
-				</div>
-				<button
-					onClick={() => onNavigate('next')}
-					className="cal-nav-btn"
-					style={{ padding: isMobile ? '6px 10px' : undefined }}
-				>
-					<ChevronRight size={isMobile ? 20 : 24} />
+				<div className="cal-current-date">{dateLabel}</div>
+				<button onClick={() => onNavigate('next')} className="btn btn-ghost btn-icon btn-sm">
+					<ChevronRight size={20} />
 				</button>
-				<button
-					onClick={onToday}
-					className="cal-today-btn"
-					style={{ fontSize: isMobile ? '12px' : undefined, padding: isMobile ? '6px 12px' : undefined }}
-				>
+				<button onClick={onToday} className="btn btn-ghost btn-sm">
 					{t('calendar.today')}
 				</button>
 			</div>

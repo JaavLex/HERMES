@@ -217,7 +217,7 @@ export default function CalendarView() {
 	const dayEvents = getEventsForDay(currentDate);
 
 	return (
-		<div className="calendar-page">
+		<div className="page-container calendar-page">
 			<CalendarHeader
 				viewMode={viewMode}
 				currentDate={currentDate}
