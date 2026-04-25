@@ -27,10 +27,6 @@ const TEXT_AREAS: TextAreaDef[] = [
 
 const fieldStyle = {
 	width: '100%',
-	padding: '10px',
-	border: '1px solid #ddd',
-	borderRadius: '4px',
-	fontSize: '14px',
 } as const;
 
 const cardStyle = (isMobile: boolean) =>
@@ -78,15 +74,10 @@ export default function ReconReportForm({
 	const { t } = useTranslation();
 
 	return (
-		<div className="card" style={{ marginBottom: '20px' }}>
-			<div
-				className="card-header"
-				style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-			>
-				<h2 className="card-title">
-					{editingReport ? t('recon.editReport') : t('recon.newReport')}
-				</h2>
-				<button className="btn btn-secondary btn-small" onClick={onClose}>
+		<div className="panel" style={{ marginBottom: '20px' }}>
+			<div className="panel-head" style={{ justifyContent: 'space-between' }}>
+				<h3>{editingReport ? t('recon.editReport') : t('recon.newReport')}</h3>
+				<button className="btn btn-ghost btn-icon btn-sm" onClick={onClose}>
 					<X size={16} />
 				</button>
 			</div>
@@ -123,6 +114,7 @@ export default function ReconReportForm({
 							</label>
 							<input
 								type="text"
+								className="form-input"
 								value={formData.variantName}
 								onChange={e => onChange({ variantName: e.target.value })}
 								style={fieldStyle}
@@ -135,11 +127,12 @@ export default function ReconReportForm({
 								{t('recon.variantRetained')}
 							</label>
 							<select
+								className="form-select"
 								value={formData.variantRetained === null ? '' : formData.variantRetained}
 								onChange={e =>
 									onChange({ variantRetained: e.target.value === '' ? null : e.target.value })
 								}
-								style={{ ...fieldStyle, backgroundColor: 'white' }}
+								style={fieldStyle}
 							>
 								<option value="">{t('recon.neither')}</option>
 								<option value="YES">{t('recon.yes')}</option>
@@ -153,6 +146,7 @@ export default function ReconReportForm({
 							</label>
 							<input
 								type="text"
+								className="form-input"
 								value={formData.coordinates}
 								onChange={e => onChange({ coordinates: e.target.value })}
 								placeholder="CH1903+ / WGS84"
@@ -166,6 +160,7 @@ export default function ReconReportForm({
 							</label>
 							<input
 								type="text"
+								className="form-input"
 								value={formData.bprDescription}
 								onChange={e => onChange({ bprDescription: e.target.value })}
 								style={fieldStyle}
@@ -187,22 +182,24 @@ export default function ReconReportForm({
 					<div style={cardStyle(isMobile)}>
 						<label style={labelStyle}>{t('recon.remarks')}</label>
 						<textarea
+							className="form-textarea"
 							value={formData.remarks}
 							onChange={e => onChange({ remarks: e.target.value })}
 							rows={6}
 							placeholder={t('recon.remarksPlaceholder')}
-							style={{ ...fieldStyle, fontFamily: 'inherit', resize: 'vertical' }}
+							style={fieldStyle}
 						/>
 					</div>
 
 					<div style={cardStyle(isMobile)}>
 						<label style={labelStyle}>{t('recon.missionReceived')}</label>
 						<textarea
+							className="form-textarea"
 							value={formData.missionReceived}
 							onChange={e => onChange({ missionReceived: e.target.value })}
 							rows={6}
 							placeholder={t('recon.missionPlaceholder')}
-							style={{ ...fieldStyle, fontFamily: 'inherit', resize: 'vertical' }}
+							style={fieldStyle}
 						/>
 					</div>
 				</div>
@@ -223,11 +220,12 @@ export default function ReconReportForm({
 						<div key={field} style={cardStyle(isMobile)}>
 							<label style={labelStyle}>{t(labelKey)}</label>
 							<textarea
+								className="form-textarea"
 								value={(formData[field] as string) ?? ''}
 								onChange={e => onChange({ [field]: e.target.value })}
 								rows={4}
 								placeholder={t(placeholderKey)}
-								style={{ ...fieldStyle, fontFamily: 'inherit', resize: 'vertical' }}
+								style={fieldStyle}
 							/>
 						</div>
 					))}
@@ -243,50 +241,12 @@ export default function ReconReportForm({
 				)}
 
 				{/* Submit / Cancel */}
-				<div
-					style={{
-						display: 'flex',
-						gap: '16px',
-						justifyContent: 'flex-end',
-						flexWrap: 'wrap',
-						paddingTop: '16px',
-						borderTop: '2px solid #e9ecef',
-					}}
-				>
-					<button
-						type="button"
-						onClick={onClose}
-						style={{
-							padding: '12px 32px',
-							background: '#6c757d',
-							color: 'white',
-							border: 'none',
-							borderRadius: '6px',
-							cursor: 'pointer',
-							fontSize: '16px',
-							fontWeight: 600,
-							transition: 'all 0.2s ease',
-						}}
-					>
-						<X size={18} style={{ marginRight: '8px', verticalAlign: 'middle' }} />
+				<div className="filter-row" style={{ justifyContent: 'flex-end', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
+					<button type="button" className="btn btn-ghost" onClick={onClose}>
+						<X size={16} />
 						{t('recon.cancel')}
 					</button>
-					<button
-						type="submit"
-						disabled={saving}
-						style={{
-							padding: '12px 32px',
-							background: saving ? '#ccc' : '#6b7c4e',
-							color: '#ffffff',
-							border: 'none',
-							borderRadius: '6px',
-							cursor: saving ? 'not-allowed' : 'pointer',
-							fontSize: '16px',
-							fontWeight: 600,
-							transition: 'all 0.2s ease',
-							boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-						}}
-					>
+					<button type="submit" className="btn btn-primary" disabled={saving}>
 						{saving
 							? t('recon.saving')
 							: editingReport

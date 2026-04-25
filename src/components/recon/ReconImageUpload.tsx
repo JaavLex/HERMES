@@ -71,23 +71,11 @@ export default function ReconImageUpload({ formData, onUpload, onRemove }: Props
 									/>
 									<button
 										type="button"
+										className="btn btn-danger btn-sm"
 										onClick={() => onRemove(key)}
-										style={{
-											width: '100%',
-											padding: '8px',
-											background: '#dc3545',
-											color: 'white',
-											border: 'none',
-											borderRadius: '4px',
-											cursor: 'pointer',
-											fontSize: '14px',
-											fontWeight: 500,
-										}}
+										style={{ width: '100%' }}
 									>
-										<X
-											size={16}
-											style={{ marginRight: '6px', verticalAlign: 'middle' }}
-										/>
+										<X size={16} />
 										{t('recon.removeImage')}
 									</button>
 								</div>

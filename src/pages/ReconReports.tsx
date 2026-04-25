@@ -48,28 +48,23 @@ export default function ReconReports() {
 		form.handleImageUpload(field, isMobile, t);
 
 	if (loading) {
-		return <div className="card">{t('common.loading')}</div>;
+		return <div className="panel" style={{ padding: '20px' }}>{t('common.loading')}</div>;
 	}
 
 	return (
-		<div style={{ padding: '20px', maxWidth: '1400px', margin: '0 auto' }}>
-			<div
-				style={{
-					marginBottom: '20px',
-					display: 'flex',
-					justifyContent: 'space-between',
-					alignItems: 'center',
-				}}
-			>
+		<div className="page-container">
+			<div className="page-header">
 				<div>
-					<h1 style={{ marginBottom: '8px' }}>{t('recon.title')}</h1>
-					<p style={{ color: 'var(--text-muted)' }}>{t('recon.subtitle')}</p>
+					<h1>{t('recon.title')}</h1>
+					<p className="cell-muted">{t('recon.subtitle')}</p>
 				</div>
 				{!form.showForm && (
-					<button className="btn btn-primary" onClick={form.openCreate}>
-						<Plus size={16} />
-						{t('recon.newReport')}
-					</button>
+					<div className="page-header-actions">
+						<button className="btn btn-primary btn-sm" onClick={form.openCreate}>
+							<Plus size={16} />
+							{t('recon.newReport')}
+						</button>
+					</div>
 				)}
 			</div>
 

@@ -87,30 +87,15 @@ export default function ReconIntendedUse({ formData, isMobile, onChange }: Props
 			</div>
 
 			<div style={{ marginTop: '16px' }}>
-				<label
-					style={{
-						fontWeight: '600',
-						fontSize: '14px',
-						marginBottom: '8px',
-						display: 'block',
-						color: '#666',
-					}}
-				>
+				<label className="cell-muted" style={{ fontWeight: '600', fontSize: '14px', marginBottom: '8px', display: 'block' }}>
 					{t('recon.autre')}
 				</label>
 				<input
 					type="text"
+					className="form-input"
 					value={formData.autre}
 					onChange={e => onChange({ autre: e.target.value })}
 					placeholder={t('recon.autrePlaceholder')}
-					style={{
-						width: '100%',
-						padding: '10px',
-						border: '1px solid #ddd',
-						borderRadius: '4px',
-						fontSize: '14px',
-						backgroundColor: 'white',
-					}}
 				/>
 			</div>
 		</div>
