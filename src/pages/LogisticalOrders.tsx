@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { Plus, Package, Calendar, Fuel, CheckCircle } from 'lucide-react';
 import logoSrc from '../assets/logo.svg';
-import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useLookups } from '../contexts/LookupsContext';
 import { useOrders } from '../hooks/logistics/useOrders';
 import { useOrderForm } from '../hooks/logistics/useOrderForm';
@@ -20,8 +19,6 @@ export default function LogisticalOrders() {
 	const { t } = useTranslation();
 	const { getLabel } = useLookups();
 	const { currentPlatoon } = useAuth();
-	const isMobile = useMediaQuery('(max-width: 768px)');
-
 	// Data hooks
 	const {
 		orders,
@@ -153,78 +150,40 @@ export default function LogisticalOrders() {
 	const inStockCount = supplies.filter(s => !s.linkedTrailerId && s.quantity > 0).length;
 
 	return (
-		<div>
+		<div className="page-container">
 			<div className="page-header">
-				<h1>{t('orders.title')}</h1>
-				<p>{t('orders.subtitle')}</p>
+				<div>
+					<h1>{t('orders.title')}</h1>
+					<p className="cell-muted">{t('orders.subtitle')}</p>
+				</div>
+				<div className="page-header-actions">
+					{!showForm && (
+						<button className="btn btn-primary" onClick={() => setShowForm(true)}>
+							<Plus size={16} /> {t('orders.createNewOrder')}
+						</button>
+					)}
+				</div>
 			</div>
 
-			{/* Stats */}
-			{isMobile ? (
-				<div
-					style={{
-						padding: '10px 12px',
-						background: 'var(--bg-secondary)',
-						borderRadius: '6px',
-						marginBottom: '16px',
-						fontSize: '12px',
-						display: 'flex',
-						flexWrap: 'wrap',
-						gap: '10px',
-						lineHeight: '1.4',
-					}}
-				>
-					<span><strong>{orders.length}</strong> {t('orders.totalOrders')}</span>
-					<span style={{ color: 'var(--text-muted)' }}>|</span>
-					<span><strong>{todaysOrderCount}</strong> {t('orders.mobile.todayShort')}</span>
-					<span style={{ color: 'var(--text-muted)' }}>|</span>
-					<span><strong>{totalFuel.toLocaleString()}L</strong> {t('orders.mobile.fuelShort')}</span>
-					<span style={{ color: 'var(--text-muted)' }}>|</span>
-					<span>
-						<strong style={{ color: 'var(--success)' }}>{inStockCount}</strong>{' '}
-						{t('orders.mobile.inStockShort')}
-					</span>
+			{/* KPI Grid */}
+			<div className="kpi-grid">
+				<div className="kpi">
+					<div className="kpi-label"><Package size={12} /> {t('orders.totalOrders')}</div>
+					<div className="kpi-value">{orders.length}</div>
 				</div>
-			) : (
-				<div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
-					<div className="stat-card">
-						<Package size={28} color="var(--olive-dark)" style={{ marginBottom: '12px' }} />
-						<div className="stat-value">{orders.length}</div>
-						<div className="stat-label">{t('orders.totalOrders')}</div>
-					</div>
-					<div className="stat-card">
-						<Calendar size={28} color="var(--olive-dark)" style={{ marginBottom: '12px' }} />
-						<div className="stat-value">{todaysOrderCount}</div>
-						<div className="stat-label">{t('orders.todaysOrders')}</div>
-					</div>
-					<div className="stat-card">
-						<Fuel size={28} color="var(--olive-dark)" style={{ marginBottom: '12px' }} />
-						<div className="stat-value">{totalFuel.toLocaleString()}L</div>
-						<div className="stat-label">{t('orders.fuelAvailable')}</div>
-					</div>
-					<div className="stat-card">
-						<CheckCircle size={28} color="var(--success)" style={{ marginBottom: '12px' }} />
-						<div className="stat-value" style={{ color: 'var(--success)' }}>{inStockCount}</div>
-						<div className="stat-label">{t('orders.itemsInStock')}</div>
-					</div>
+				<div className="kpi">
+					<div className="kpi-label"><Calendar size={12} /> {t('orders.todaysOrders')}</div>
+					<div className="kpi-value">{todaysOrderCount}</div>
 				</div>
-			)}
-
-			{/* Create Order Button */}
-			{!showForm && (
-				<button
-					className="btn btn-primary"
-					onClick={() => setShowForm(true)}
-					style={{
-						marginBottom: '20px',
-						fontSize: isMobile ? '13px' : undefined,
-						padding: isMobile ? '10px 14px' : undefined,
-					}}
-				>
-					<Plus size={isMobile ? 14 : 16} />{' '}
-					{isMobile ? t('orders.mobile.newOrderShort') : t('orders.createNewOrder')}
-				</button>
-			)}
+				<div className="kpi">
+					<div className="kpi-label"><Fuel size={12} /> {t('orders.fuelAvailable')}</div>
+					<div className="kpi-value">{totalFuel.toLocaleString()}<small>L</small></div>
+				</div>
+				<div className={`kpi ${inStockCount > 0 ? 'is-ok' : ''}`}>
+					<div className="kpi-label"><CheckCircle size={12} /> {t('orders.itemsInStock')}</div>
+					<div className="kpi-value">{inStockCount}</div>
+				</div>
+			</div>
 
 			{/* Order Form */}
 			{showForm && (
@@ -249,38 +208,39 @@ export default function LogisticalOrders() {
 			)}
 
 			{/* Orders History */}
-			<div className="card">
-				<div className="card-header">
-					<h2 className="card-title">{t('orders.orderHistory')}</h2>
+			<section className="section">
+				<div className="section-head">
+					<h2>{t('orders.orderHistory')}</h2>
 				</div>
+				<div className="panel">
+					<div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+						{orders.length > 0 && (
+							<OrderFilterPanel
+								searchTerm={searchTerm}
+								onSearchChange={setSearchTerm}
+								sortConfig={sortConfig}
+								onSort={handleSort}
+							/>
+						)}
 
-				<div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-					{orders.length > 0 && (
-						<OrderFilterPanel
-							searchTerm={searchTerm}
-							onSearchChange={setSearchTerm}
-							sortConfig={sortConfig}
-							onSort={handleSort}
+						<OrderList
+							orders={sortedOrders}
+							expandedOrders={expandedOrders}
+							itemSortConfigs={itemSortConfigs}
+							parseItems={parseItems}
+							getSortedItems={getSortedItems}
+							onToggleExpand={toggleOrderExpanded}
+							onUpdateStatus={handleUpdateStatus}
+							onRemoveOrder={handleRemoveOrder}
+							onRestoreOrder={handleRestoreOrder}
+							onOpenReturn={openReturnModal}
+							onPrint={handlePrint}
+							onItemSort={handleItemSort}
+							getRankAbbr={getRankAbbr}
 						/>
-					)}
-
-					<OrderList
-						orders={sortedOrders}
-						expandedOrders={expandedOrders}
-						itemSortConfigs={itemSortConfigs}
-						parseItems={parseItems}
-						getSortedItems={getSortedItems}
-						onToggleExpand={toggleOrderExpanded}
-						onUpdateStatus={handleUpdateStatus}
-						onRemoveOrder={handleRemoveOrder}
-						onRestoreOrder={handleRestoreOrder}
-						onOpenReturn={openReturnModal}
-						onPrint={handlePrint}
-						onItemSort={handleItemSort}
-						getRankAbbr={getRankAbbr}
-					/>
+					</div>
 				</div>
-			</div>
+			</section>
 
 			{/* Return Modal */}
 			{returningOrder && (

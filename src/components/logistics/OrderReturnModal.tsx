@@ -33,51 +33,38 @@ export default function OrderReturnModal({
 	return (
 		<div className="modal-overlay" onClick={onClose}>
 			<div
-				className="modal-content"
+				className="modal-shell"
 				onClick={e => e.stopPropagation()}
 				style={{
 					maxWidth: isMobile ? '95%' : '600px',
 					width: '90%',
-					maxHeight: isMobile ? '90vh' : undefined,
-					overflowY: isMobile ? 'auto' : undefined,
+					maxHeight: '90vh',
+					overflowY: 'auto',
 				}}
 			>
-				<h3
-					style={{
-						marginBottom: isMobile ? '12px' : '16px',
-						display: 'flex',
-						alignItems: 'center',
-						gap: '8px',
-						fontSize: isMobile ? '16px' : undefined,
-					}}
-				>
-					<Undo2 size={isMobile ? 18 : 20} />
-					{isMobile ? t('orders.mobile.returnsShort') : t('orders.processItemReturns')}
-				</h3>
-
-				<div
-					style={{
-						marginBottom: isMobile ? '12px' : '16px',
-						padding: isMobile ? '10px' : '12px',
-						background: 'var(--bg-secondary)',
-						borderRadius: '8px',
-					}}
-				>
-					<p style={{ margin: 0, fontSize: isMobile ? '12px' : '14px' }}>
-						<strong>{t('orders.order')}:</strong>{' '}
-						{format(new Date(order.orderDate), isMobile ? 'dd/MM/yy' : 'dd MMM yyyy')} -{' '}
-						{order.platoon}, {order.company}
-					</p>
-					<p style={{ margin: '4px 0 0 0', fontSize: isMobile ? '12px' : '14px', color: 'var(--text-muted)' }}>
-						{order.personInChargeRank} {order.personInChargeName}
-					</p>
+				<div className="modal-head">
+					<h3>
+						<Undo2 size={18} />
+						{t('orders.processItemReturns')}
+					</h3>
 				</div>
 
-				{!isMobile && (
-					<p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+				<div className="modal-body">
+					<div className="panel" style={{ marginBottom: '16px' }}>
+						<div className="panel-body">
+							<p style={{ margin: 0 }}>
+								<strong>{t('orders.order')}:</strong>{' '}
+								{format(new Date(order.orderDate), 'dd MMM yyyy')} — {order.platoon}, {order.company}
+							</p>
+							<p className="cell-muted" style={{ margin: '4px 0 0 0', fontSize: '13px' }}>
+								{order.personInChargeRank} {order.personInChargeName}
+							</p>
+						</div>
+					</div>
+
+					<p className="cell-muted" style={{ fontSize: '13px', marginBottom: '16px' }}>
 						{t('orders.returnInstructions')}
 					</p>
-				)}
 
 				<div
 					style={{
@@ -163,30 +150,13 @@ export default function OrderReturnModal({
 							})}
 						</div>
 					) : (
-						<table
-							style={{
-								width: '100%',
-								borderCollapse: 'separate',
-								borderSpacing: 0,
-								border: '1px solid var(--border-color)',
-								borderRadius: '8px',
-								overflow: 'hidden',
-							}}
-						>
+						<table className="data-table">
 							<thead>
-								<tr style={{ background: 'var(--bg-tertiary)' }}>
-									<th style={{ padding: '12px 16px', textAlign: 'left', fontWeight: 600, borderBottom: '2px solid var(--border-color)', fontSize: '13px' }}>
-										{t('orders.item')}
-									</th>
-									<th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 600, borderBottom: '2px solid var(--border-color)', fontSize: '13px', width: '100px' }}>
-										{t('orders.ordered')}
-									</th>
-									<th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 600, borderBottom: '2px solid var(--border-color)', fontSize: '13px', width: '100px' }}>
-										{t('orders.returned')}
-									</th>
-									<th style={{ padding: '12px 16px', textAlign: 'center', fontWeight: 600, borderBottom: '2px solid var(--border-color)', fontSize: '13px', width: '140px' }}>
-										{t('orders.returnNow')}
-									</th>
+								<tr>
+									<th>{t('orders.item')}</th>
+									<th style={{ textAlign: 'right', width: '100px' }}>{t('orders.ordered')}</th>
+									<th style={{ textAlign: 'right', width: '100px' }}>{t('orders.returned')}</th>
+									<th style={{ textAlign: 'center', width: '140px' }}>{t('orders.returnNow')}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -195,44 +165,34 @@ export default function OrderReturnModal({
 									const maxCanReturn = item.quantity - alreadyReturned;
 									const isFuelTankerItem = !!item.trailerId || !!item.vehicleId;
 									return (
-										<tr
-											key={idx}
-											style={{
-												opacity: isFuelTankerItem ? 0.6 : 1,
-												background: idx % 2 === 0 ? 'var(--bg-primary)' : 'var(--bg-secondary)',
-											}}
-										>
-											<td style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-color)' }}>
+										<tr key={idx} style={{ opacity: isFuelTankerItem ? 0.6 : 1 }}>
+											<td>
 												<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-													<span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '28px', height: '28px', background: 'var(--bg-tertiary)', color: 'var(--text-primary)', borderRadius: '4px', fontSize: '11px', fontWeight: 700, border: '1px solid var(--border-color)' }}>
+													<span className="chip" style={{ minWidth: '28px', textAlign: 'center', fontSize: '11px' }}>
 														{NATO_CLASS_ICONS[item.natoClass]}
 													</span>
 													<div>
 														<div style={{ fontWeight: 500 }}>{item.name}</div>
 														{item.sourceName && (
-															<div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+															<div className="cell-muted" style={{ fontSize: '11px' }}>
 																{t('orders.source')}: {item.sourceName}
 															</div>
 														)}
 													</div>
 													{isFuelTankerItem && (
-														<span style={{ fontSize: '10px', color: 'var(--warning)', background: 'rgba(234, 179, 8, 0.15)', padding: '2px 6px', borderRadius: '4px', marginLeft: 'auto' }}>
-															No return
-														</span>
+														<span className="status-badge is-warn" style={{ marginLeft: 'auto' }}>No return</span>
 													)}
 												</div>
 											</td>
-											<td style={{ padding: '12px 16px', textAlign: 'right', fontFamily: 'monospace', fontSize: '13px', borderBottom: '1px solid var(--border-color)' }}>
+											<td className="cell-id" style={{ textAlign: 'right' }}>
 												{item.quantity.toLocaleString()} {item.unit}
 											</td>
-											<td style={{ padding: '12px 16px', textAlign: 'right', fontFamily: 'monospace', fontSize: '13px', borderBottom: '1px solid var(--border-color)', color: alreadyReturned > 0 ? 'var(--success)' : 'var(--text-muted)' }}>
-												{alreadyReturned > 0 ? `${alreadyReturned.toLocaleString()} ${item.unit}` : '-'}
+											<td className={`cell-id ${alreadyReturned > 0 ? '' : 'cell-muted'}`} style={{ textAlign: 'right' }}>
+												{alreadyReturned > 0 ? `${alreadyReturned.toLocaleString()} ${item.unit}` : '—'}
 											</td>
-											<td style={{ padding: '12px 16px', textAlign: 'center', borderBottom: '1px solid var(--border-color)' }}>
+											<td style={{ textAlign: 'center' }}>
 												{isFuelTankerItem ? (
-													<span style={{ color: 'var(--text-muted)', fontSize: '12px', fontStyle: 'italic' }}>
-														Fuel cannot be returned
-													</span>
+													<span className="cell-muted" style={{ fontSize: '12px', fontStyle: 'italic' }}>Fuel cannot be returned</span>
 												) : maxCanReturn > 0 ? (
 													<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
 														<input
@@ -244,14 +204,13 @@ export default function OrderReturnModal({
 																const val = Math.min(maxCanReturn, Math.max(0, parseInt(e.target.value) || 0));
 																onQuantityChange(idx, val);
 															}}
-															style={{ width: '70px', padding: '6px 8px', border: '1px solid var(--border-color)', borderRadius: '4px', fontSize: '13px', textAlign: 'right', background: 'var(--bg-primary)' }}
+															className="form-input"
+															style={{ width: '70px', textAlign: 'right' }}
 														/>
-														<span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{item.unit}</span>
+														<span className="cell-muted" style={{ fontSize: '12px' }}>{item.unit}</span>
 													</div>
 												) : (
-													<span style={{ color: 'var(--success)', fontSize: '12px', fontWeight: 500 }}>
-														✓ {t('orders.allReturned')}
-													</span>
+													<span className="status-badge is-ok">✓ {t('orders.allReturned')}</span>
 												)}
 											</td>
 										</tr>
@@ -261,36 +220,14 @@ export default function OrderReturnModal({
 						</table>
 					)}
 				</div>
+				</div>
 
-				<div
-					style={{
-						display: 'flex',
-						flexDirection: isMobile ? 'column' : 'row',
-						justifyContent: 'flex-end',
-						gap: isMobile ? '8px' : '12px',
-					}}
-				>
-					<button
-						className="btn btn-secondary"
-						onClick={onClose}
-						style={{ fontSize: isMobile ? '13px' : undefined }}
-					>
+				<div className="modal-foot">
+					<button className="btn btn-ghost" onClick={onClose}>
 						{t('common.cancel')}
 					</button>
-					<button
-						className="btn btn-primary"
-						onClick={onConfirm}
-						disabled={!hasReturns}
-						style={{
-							display: 'flex',
-							alignItems: 'center',
-							gap: isMobile ? '4px' : '6px',
-							fontSize: isMobile ? '13px' : undefined,
-							justifyContent: 'center',
-						}}
-					>
-						<CheckCircle size={isMobile ? 14 : 16} />
-						{isMobile ? 'Confirm' : t('orders.confirmReturns')}
+					<button className="btn btn-primary" onClick={onConfirm} disabled={!hasReturns}>
+						<CheckCircle size={16} /> {t('orders.confirmReturns')}
 					</button>
 				</div>
 			</div>

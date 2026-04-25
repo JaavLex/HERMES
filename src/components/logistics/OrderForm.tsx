@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { User, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useLookups } from '../../contexts/LookupsContext';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { OrderFormData } from '../../hooks/logistics/useOrderForm';
 import type { OrderItem, NATOSupplyClass } from '../../types/logistics';
 import type { Supply } from '../../types/supplies';
@@ -47,25 +46,18 @@ export default function OrderForm({
 }: Props) {
 	const { t } = useTranslation();
 	const { rank: rankDefs, getLabel } = useLookups();
-	const isMobile = useMediaQuery('(max-width: 768px)');
 
 	return (
-		<div className="card" style={{ marginBottom: '24px' }}>
-			<div className="card-header">
-				<h2 className="card-title">{t('orders.newOrder')}</h2>
+		<div className="panel" style={{ marginBottom: '24px' }}>
+			<div className="panel-head">
+				<h3>{t('orders.newOrder')}</h3>
 			</div>
+			<div className="panel-body">
 			<form onSubmit={onSubmit}>
 				{/* Order Details */}
-				<div
-					style={{
-						display: 'grid',
-						gridTemplateColumns: isMobile ? '1fr' : 'repeat(4, 1fr)',
-						gap: isMobile ? '12px' : '16px',
-						marginBottom: '20px',
-					}}
-				>
-					<div className="form-group">
-						<label className="form-label">{t('orders.orderDate')} *</label>
+				<div className="form-grid" style={{ marginBottom: '20px' }}>
+					<div className="form-field">
+						<label className="req">{t('orders.orderDate')}</label>
 						<input
 							type="date"
 							className="form-input"
@@ -74,8 +66,8 @@ export default function OrderForm({
 							required
 						/>
 					</div>
-					<div className="form-group">
-						<label className="form-label">{t('orders.platoon')} *</label>
+					<div className="form-field">
+						<label className="req">{t('orders.platoon')}</label>
 						<input
 							type="text"
 							className="form-input"
@@ -85,8 +77,8 @@ export default function OrderForm({
 							required
 						/>
 					</div>
-					<div className="form-group">
-						<label className="form-label">{t('orders.company')} *</label>
+					<div className="form-field">
+						<label className="req">{t('orders.company')}</label>
 						<input
 							type="text"
 							className="form-input"
@@ -96,8 +88,8 @@ export default function OrderForm({
 							required
 						/>
 					</div>
-					<div className="form-group">
-						<label className="form-label">{t('common.notes')}</label>
+					<div className="form-field">
+						<label>{t('common.notes')}</label>
 						<input
 							type="text"
 							className="form-input"
@@ -109,58 +101,38 @@ export default function OrderForm({
 				</div>
 
 				{/* Person in Charge */}
-				<div
-					style={{
-						padding: '16px',
-						background: 'var(--bg-secondary)',
-						borderRadius: '8px',
-						marginBottom: '20px',
-					}}
-				>
-					<h3
-						style={{
-							fontSize: isMobile ? '13px' : '14px',
-							marginBottom: '12px',
-							display: 'flex',
-							alignItems: 'center',
-							gap: '8px',
-						}}
-					>
-						<User size={isMobile ? 14 : 16} />
-						{isMobile ? 'Resp.' : t('orders.personInCharge')}
-					</h3>
-					<div
-						style={{
-							display: 'grid',
-							gridTemplateColumns: isMobile ? '1fr' : '150px 1fr',
-							gap: isMobile ? '12px' : '16px',
-						}}
-					>
-						<div className="form-group" style={{ marginBottom: 0 }}>
-							<label className="form-label">{t('orders.rank')} *</label>
-							<select
-								className="form-select"
-								value={formData.personInChargeRank}
-								onChange={e => onFormChange({ personInChargeRank: e.target.value })}
-								required
-							>
-								{rankDefs.map(r => (
-									<option key={r.key} value={r.key}>
-										{getLabel('rank', r.key)}
-									</option>
-								))}
-							</select>
-						</div>
-						<div className="form-group" style={{ marginBottom: 0 }}>
-							<label className="form-label">{t('common.name')} *</label>
-							<input
-								type="text"
-								className="form-input"
-								value={formData.personInChargeName}
-								onChange={e => onFormChange({ personInChargeName: e.target.value })}
-								placeholder={t('orders.namePlaceholder')}
-								required
-							/>
+				<div className="panel" style={{ marginBottom: '20px' }}>
+					<div className="panel-head">
+						<h3 style={{ fontSize: '14px' }}>
+							<User size={14} /> {t('orders.personInCharge')}
+						</h3>
+					</div>
+					<div className="panel-body">
+						<div className="form-grid">
+							<div className="form-field">
+								<label className="req">{t('orders.rank')}</label>
+								<select
+									className="form-select"
+									value={formData.personInChargeRank}
+									onChange={e => onFormChange({ personInChargeRank: e.target.value })}
+									required
+								>
+									{rankDefs.map(r => (
+										<option key={r.key} value={r.key}>{getLabel('rank', r.key)}</option>
+									))}
+								</select>
+							</div>
+							<div className="form-field">
+								<label className="req">{t('common.name')}</label>
+								<input
+									type="text"
+									className="form-input"
+									value={formData.personInChargeName}
+									onChange={e => onFormChange({ personInChargeName: e.target.value })}
+									placeholder={t('orders.namePlaceholder')}
+									required
+								/>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -183,43 +155,17 @@ export default function OrderForm({
 
 				{/* Vehicle Requirements Disclaimer */}
 				{orderItems.length > 0 && (
-					<div
-						style={{
-							background: 'var(--warning-bg)',
-							border: '1px solid var(--warning)',
-							borderRadius: '8px',
-							padding: '16px',
-							marginTop: '16px',
-						}}
-					>
-						<div
-							style={{
-								fontSize: '14px',
-								fontWeight: '600',
-								marginBottom: '12px',
-								color: 'var(--warning-dark)',
-								display: 'flex',
-								alignItems: 'center',
-								gap: '8px',
-							}}
-						>
-							<AlertTriangle size={16} />
-							{t('orders.vehicleDisclaimerTitle')}
-						</div>
-						<div style={{ fontSize: '13px', color: 'var(--text-primary)', lineHeight: '1.6' }}>
-							<div style={{ marginBottom: '6px' }}>{t('orders.vehicleDisclaimerFood')}</div>
-							<div style={{ marginBottom: '6px' }}>{t('orders.vehicleDisclaimerExplosives')}</div>
-							<div style={{ marginBottom: '6px' }}>{t('orders.vehicleDisclaimerPlanning')}</div>
-							<div
-								style={{
-									marginTop: '12px',
-									paddingTop: '12px',
-									borderTop: '1px solid var(--warning)',
-									fontStyle: 'italic',
-									fontSize: '12px',
-								}}
-							>
-								{t('orders.vehicleDisclaimerNote')}
+					<div className="alert-strip is-warn" style={{ marginTop: '16px' }}>
+						<AlertTriangle size={16} style={{ flexShrink: 0 }} />
+						<div>
+							<strong>{t('orders.vehicleDisclaimerTitle')}</strong>
+							<div style={{ fontSize: '13px', lineHeight: '1.6', marginTop: '4px' }}>
+								<div>{t('orders.vehicleDisclaimerFood')}</div>
+								<div>{t('orders.vehicleDisclaimerExplosives')}</div>
+								<div>{t('orders.vehicleDisclaimerPlanning')}</div>
+								<div style={{ marginTop: '8px', fontStyle: 'italic', fontSize: '12px' }}>
+									{t('orders.vehicleDisclaimerNote')}
+								</div>
 							</div>
 						</div>
 					</div>
@@ -227,15 +173,16 @@ export default function OrderForm({
 
 				{/* Form Actions */}
 				<div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '20px' }}>
-					<button type="button" className="btn btn-secondary" onClick={onCancel}>
+					<button type="button" className="btn btn-ghost" onClick={onCancel}>
 						{t('common.cancel')}
 					</button>
 					<button type="submit" className="btn btn-primary" disabled={orderItems.length === 0}>
-						<CheckCircle size={16} style={{ marginRight: '6px' }} />
+						<CheckCircle size={16} />
 						{t('orders.createOrder')}
 					</button>
 				</div>
 			</form>
+			</div>
 		</div>
 	);
 }
