@@ -110,42 +110,33 @@ export default function HistoryModal({
 			style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
 			onClick={onClose}
 		>
-			<div
-				className="card"
-				style={{ width: '500px', maxHeight: '80vh', overflow: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column' }}
-				onClick={e => e.stopPropagation()}
-			>
-				<div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-					<h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-						<History size={20} color="var(--olive-dark)" />
-						{t('transport.assignmentHistory')}
-					</h2>
-					<button className="btn-icon-small" onClick={onClose} title={t('common.close')}>
+			<div className="modal-shell" style={{ width: '500px', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
+				<div className="modal-head">
+					<h3><History size={16} /> {t('transport.assignmentHistory')}</h3>
+					<button className="btn btn-ghost btn-icon btn-sm" onClick={onClose} title={t('common.close')}>
 						<X size={16} />
 					</button>
 				</div>
 
-				{/* Item Info */}
-				<div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-					{historyItem.type === 'vehicle' ? (
-						<Truck size={20} color="var(--olive-dark)" />
-					) : (
-						<Caravan size={20} color="var(--olive-dark)" />
-					)}
-					<div>
-						<div style={{ fontWeight: 'bold' }}>{itemName}</div>
-						<div style={{ fontSize: '12px', fontFamily: 'monospace', opacity: 0.8 }}>{historyItem.item.licensePlate}</div>
+				<div className="modal-body" style={{ flex: 1, overflowY: 'auto' }}>
+					{/* Item Info */}
+					<div className="panel" style={{ marginBottom: '16px' }}>
+						<div className="panel-body" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+							{historyItem.type === 'vehicle' ? <Truck size={16} /> : <Caravan size={16} />}
+							<div>
+								<strong>{itemName}</strong>
+								<div className="mono cell-muted" style={{ fontSize: '12px' }}>{historyItem.item.licensePlate}</div>
+							</div>
+						</div>
 					</div>
-				</div>
 
-				{/* History List */}
-				<div style={{ flex: 1, overflowY: 'auto', marginBottom: '8px' }}>
+					{/* History List */}
 					{historyLoading ? (
-						<div style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
+						<div className="cell-muted" style={{ textAlign: 'center', padding: '40px' }}>
 							{t('transport.loadingHistory')}
 						</div>
 					) : historyLogs.length === 0 ? (
-						<div style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
+						<div className="cell-muted" style={{ textAlign: 'center', padding: '40px' }}>
 							{t('transport.noAssignmentHistory', { type: historyItem.type })}
 						</div>
 					) : (
@@ -160,34 +151,22 @@ export default function HistoryModal({
 									: (typeof details.previousAssignee === 'string' ? details.previousAssignee : 'Unknown');
 
 								return (
-									<div
-										key={log.id}
-										style={{
-											padding: '12px',
-											background: isAssign ? 'rgba(34, 197, 94, 0.1)' : 'rgba(99, 102, 241, 0.1)',
-											borderRadius: '8px',
-											borderLeft: `3px solid ${isAssign ? 'var(--success)' : '#6366f1'}`,
-										}}
-									>
-										<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
+									<div key={log.id} className="panel">
+										<div className="panel-head">
 											<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-												{isAssign ? (
-													<Link size={14} color="var(--success)" />
-												) : (
-													<Unlink size={14} color="#6366f1" />
-												)}
-												<span style={{ fontSize: '12px', fontWeight: '600', padding: '2px 8px', background: isAssign ? 'var(--success)' : '#6366f1', color: 'white', borderRadius: '4px' }}>
+												{isAssign ? <Link size={12} /> : <Unlink size={12} />}
+												<span className={`status-badge ${isAssign ? 'is-ok' : 'is-info'}`}>
 													{isAssign ? 'ASSIGNED' : 'RELEASED'}
 												</span>
 											</div>
-											<div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--text-muted)' }}>
-												<Clock size={12} />
+											<span className="cell-muted" style={{ fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+												<Clock size={11} />
 												{date.toLocaleDateString(getCurrentLocale())}{' '}
 												{date.toLocaleTimeString(getCurrentLocale(), { hour: '2-digit', minute: '2-digit' })}
-											</div>
+											</span>
 										</div>
-										<div style={{ fontSize: '13px', marginLeft: '22px' }}>
-											<span style={{ opacity: 0.7 }}>{isAssign ? t('common.to') + ':' : t('common.from') + ':'}</span>{' '}
+										<div className="panel-body" style={{ fontSize: '13px' }}>
+											<span className="cell-muted">{isAssign ? t('common.to') : t('common.from')}:</span>{' '}
 											<strong>{driverName}</strong>
 										</div>
 									</div>
@@ -197,37 +176,23 @@ export default function HistoryModal({
 					)}
 				</div>
 
-				{/* Action Buttons */}
-				<div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
-					<button className="btn btn-secondary" onClick={handlePrint} disabled={historyLogs.length === 0} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-						<Printer size={14} />
-						{t('common.print')}
+				<div className="modal-foot" style={{ justifyContent: 'space-between' }}>
+					<button className="btn btn-ghost btn-sm" onClick={handlePrint} disabled={historyLogs.length === 0}>
+						<Printer size={14} /> {t('common.print')}
 					</button>
-					<div style={{ display: 'flex', gap: '8px' }}>
-						<button
-							className="btn btn-primary"
-							onClick={() => { onClose(); onOpenAvailability(historyItem.item); }}
-							style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-						>
-							<Search size={14} />
-							{t('transport.checkAvailability')}
+					<div className="filter-row">
+						<button className="btn btn-primary btn-sm" onClick={() => { onClose(); onOpenAvailability(historyItem.item); }}>
+							<Search size={14} /> {t('transport.checkAvailability')}
 						</button>
 						{historyItem.type === 'vehicle' && (
-							<button
-								className="btn btn-primary"
-								onClick={() => { onClose(); onOpenBooking(historyItem.item as Vehicle); }}
-								style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-							>
-								<CalendarCheck size={14} />
-								{t('transport.bookVehicle')}
+							<button className="btn btn-primary btn-sm" onClick={() => { onClose(); onOpenBooking(historyItem.item as Vehicle); }}>
+								<CalendarCheck size={14} /> {t('transport.bookVehicle')}
 							</button>
 						)}
+						<button className="btn btn-ghost btn-sm" onClick={onClose}>
+							{t('common.close')}
+						</button>
 					</div>
-				</div>
-				<div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
-					<button className="btn btn-secondary" onClick={onClose}>
-						{t('common.close')}
-					</button>
 				</div>
 			</div>
 		</div>

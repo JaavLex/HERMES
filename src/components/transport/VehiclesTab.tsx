@@ -57,9 +57,9 @@ export default function VehiclesTab({
 				/>
 			)}
 
-			<div className="card">
-				<div className="card-header">
-					<h2 className="card-title">{t('transport.vehicleFleet')}</h2>
+			<div className="panel">
+				<div className="panel-head">
+					<h3>{t('transport.vehicleFleet')}</h3>
 				</div>
 				<VehicleTable
 					vehicles={vehicles}

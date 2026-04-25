@@ -198,83 +198,75 @@ export default function TransportCentral() {
 	// ─── Render ───────────────────────────────────────────────────────────────
 
 	return (
-		<div>
+		<div className="page-container">
 			<div className="page-header">
-				<h1>{t('transport.title')}</h1>
-				<p>{t('transport.subtitle')}</p>
+				<div>
+					<h1>{t('transport.title')}</h1>
+					<p className="cell-muted">{t('transport.subtitle')}</p>
+				</div>
 			</div>
 
-			{/* Stats */}
-			{isMobile ? (
-				<div style={{ padding: '10px 12px', background: 'var(--bg-secondary)', borderRadius: '6px', marginBottom: '16px', fontSize: '12px', display: 'flex', flexWrap: 'wrap', gap: '10px', lineHeight: '1.4' }}>
-					<span><strong style={{ color: availableVehicles > 0 ? 'var(--success)' : 'var(--warning)' }}>{availableVehicles}</strong> {t('transport.mobile.vehiclesAvailable')}</span>
-					<span style={{ color: 'var(--text-muted)' }}>|</span>
-					<span><strong style={{ color: availableTrailers > 0 ? 'var(--success)' : 'var(--warning)' }}>{availableTrailers}</strong> {t('transport.mobile.trailersAvailable')}</span>
-					<span style={{ color: 'var(--text-muted)' }}>|</span>
-					<span><strong>{functionalVehicles}/{vehicles.length}</strong> {t('transport.mobile.vehiclesOp')}</span>
-					<span style={{ color: 'var(--text-muted)' }}>|</span>
-					<span><strong>{functionalTrailers}/{trailers.length}</strong> {t('transport.mobile.trailersOp')}</span>
-					<span style={{ color: 'var(--text-muted)' }}>|</span>
-					<span><strong>{usedVehicles + usedTrailers}</strong> {t('transport.mobile.inUse')}</span>
-				</div>
-			) : (
-				<div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '12px', marginBottom: '20px' }}>
-					<div className="stat-card compact" style={{ borderColor: availableVehicles > 0 ? 'var(--success)' : 'var(--warning)' }}>
-						<CheckCircle size={20} color={availableVehicles > 0 ? 'var(--success)' : 'var(--warning)'} />
-						<div className="stat-value" style={{ color: availableVehicles > 0 ? 'var(--success)' : 'var(--warning)' }}>{availableVehicles}</div>
-						<div className="stat-label">{t('transport.vehiclesAvailableLabel')}</div>
+			{/* KPI Grid */}
+			{!isMobile && (
+				<div className="kpi-grid">
+					<div className={`kpi ${availableVehicles > 0 ? 'is-ok' : 'is-warn'}`}>
+						<div className="kpi-label"><CheckCircle size={12} /> {t('transport.vehiclesAvailableLabel')}</div>
+						<div className="kpi-value">{availableVehicles}<small>/{vehicles.length}</small></div>
+						<div className={`kpi-meta ${availableVehicles > 0 ? 'is-up' : 'is-warn'}`}>{functionalVehicles} {t('transport.vehiclesOperational').toLowerCase()}</div>
 					</div>
-					<div className="stat-card compact" style={{ borderColor: availableTrailers > 0 ? 'var(--success)' : 'var(--warning)' }}>
-						<CheckCircle size={20} color={availableTrailers > 0 ? 'var(--success)' : 'var(--warning)'} />
-						<div className="stat-value" style={{ color: availableTrailers > 0 ? 'var(--success)' : 'var(--warning)' }}>{availableTrailers}</div>
-						<div className="stat-label">{t('transport.trailersAvailableLabel')}</div>
+					<div className={`kpi ${availableTrailers > 0 ? 'is-ok' : 'is-warn'}`}>
+						<div className="kpi-label"><CheckCircle size={12} /> {t('transport.trailersAvailableLabel')}</div>
+						<div className="kpi-value">{availableTrailers}<small>/{trailers.length}</small></div>
+						<div className={`kpi-meta ${availableTrailers > 0 ? 'is-up' : 'is-warn'}`}>{functionalTrailers} {t('transport.trailersOperational').toLowerCase()}</div>
 					</div>
-					<div className="stat-card compact" style={{ borderColor: 'var(--olive-dark)', background: 'rgba(85, 107, 47, 0.1)' }}>
-						<Shield size={20} color="var(--olive-dark)" />
-						<div className="stat-value" style={{ color: 'var(--olive-dark)' }}>{logPlatoonAvailable}/{logPlatoonTotal}</div>
-						<div className="stat-label">{t('transport.logPlt')} {t('common.available')}</div>
+					<div className="kpi is-ok">
+						<div className="kpi-label"><Shield size={12} /> {t('transport.logPlt')}</div>
+						<div className="kpi-value">{logPlatoonAvailable}<small>/{logPlatoonTotal}</small></div>
+						<div className="kpi-meta is-up">{t('common.available').toLowerCase()}</div>
 					</div>
-					<div className="stat-card compact">
-						<Truck size={20} color="var(--olive-dark)" />
-						<div className="stat-value">{functionalVehicles}/{vehicles.length}</div>
-						<div className="stat-label">{t('transport.vehiclesOperational')}</div>
+					<div className="kpi">
+						<div className="kpi-label"><Truck size={12} /> {t('transport.vehiclesOperational')}</div>
+						<div className="kpi-value">{functionalVehicles}<small>/{vehicles.length}</small></div>
 					</div>
-					<div className="stat-card compact">
-						<Caravan size={20} color="var(--olive-dark)" />
-						<div className="stat-value">{functionalTrailers}/{trailers.length}</div>
-						<div className="stat-label">{t('transport.trailersOperational')}</div>
+					<div className="kpi">
+						<div className="kpi-label"><Caravan size={12} /> {t('transport.trailersOperational')}</div>
+						<div className="kpi-value">{functionalTrailers}<small>/{trailers.length}</small></div>
 					</div>
-					<div className="stat-card compact">
-						<User size={20} color="var(--olive-dark)" />
-						<div className="stat-value">{usedVehicles + usedTrailers}</div>
-						<div className="stat-label">{t('transport.inUse')}</div>
+					<div className="kpi">
+						<div className="kpi-label"><User size={12} /> {t('transport.inUse')}</div>
+						<div className="kpi-value">{usedVehicles + usedTrailers}</div>
 					</div>
 				</div>
 			)}
 
-			{/* Tab Nav */}
-			<div className="card" style={{ marginBottom: '20px' }}>
-				<div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(5, 1fr)', gap: isMobile ? '8px' : '0', borderBottom: isMobile ? 'none' : '2px solid var(--border-color)', padding: isMobile ? '8px' : '0' }}>
-					{([
-						{ key: 'overview', icon: <Eye size={isMobile ? 18 : 16} />, label: isMobile ? t('transport.mobile.overview') : t('transport.overview') },
-						{ key: 'vehicles', icon: <Truck size={isMobile ? 18 : 16} />, label: isMobile ? <><span>{t('transport.mobile.vehicles')}</span><span style={{ fontWeight: 'bold' }}>{vehicles.length}</span></> : `${t('nav.vehicles')} (${vehicles.length})` },
-						{ key: 'trailers', icon: <Caravan size={isMobile ? 18 : 16} />, label: isMobile ? <><span>{t('transport.mobile.trailers')}</span><span style={{ fontWeight: 'bold' }}>{trailers.length}</span></> : `${t('nav.trailers')} (${trailers.length})` },
-						{ key: 'bookings', icon: <CalendarCheck size={isMobile ? 18 : 16} />, label: isMobile ? <><span>{t('transport.mobile.bookings')}</span><span style={{ fontWeight: 'bold' }}>{allBookings.length}</span></> : `${t('transport.bookings')} (${allBookings.length})` },
-						{ key: 'activity', icon: <History size={isMobile ? 18 : 16} />, label: isMobile ? t('transport.mobile.activity') : t('common.activity'), extraStyle: isMobile ? { gridColumn: '1 / -1' } as React.CSSProperties : undefined },
-					] as { key: ActiveTab; icon: React.ReactNode; label: React.ReactNode; extraStyle?: React.CSSProperties }[]).map(tab => (
-						<button
-							key={tab.key}
-							className={`btn ${activeTab === tab.key ? 'btn-primary' : 'btn-secondary'}`}
-							onClick={() => handleSwitchTab(tab.key)}
-							style={{ borderRadius: isMobile ? '6px' : '8px 8px 0 0', borderBottom: !isMobile && activeTab === tab.key ? '2px solid var(--olive-dark)' : 'none', marginBottom: isMobile ? '0' : '-2px', fontSize: isMobile ? '11px' : '14px', padding: isMobile ? '10px 8px' : undefined, display: 'flex', flexDirection: isMobile ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: isMobile ? '4px' : '8px', ...tab.extraStyle }}
-						>
-							{tab.icon}
-							<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' }}>
-								{tab.label}
-							</div>
-						</button>
-					))}
+			{isMobile && (
+				<div className="filter-row" style={{ marginBottom: '16px', fontSize: '12px', flexWrap: 'wrap' }}>
+					<span className={`status-badge ${availableVehicles > 0 ? 'is-ok' : 'is-warn'}`}>{availableVehicles} {t('transport.mobile.vehiclesAvailable')}</span>
+					<span className={`status-badge ${availableTrailers > 0 ? 'is-ok' : 'is-warn'}`}>{availableTrailers} {t('transport.mobile.trailersAvailable')}</span>
+					<span className="status-badge">{functionalVehicles}/{vehicles.length} {t('transport.mobile.vehiclesOp')}</span>
+					<span className="status-badge">{functionalTrailers}/{trailers.length} {t('transport.mobile.trailersOp')}</span>
+					<span className="status-badge is-info">{usedVehicles + usedTrailers} {t('transport.mobile.inUse')}</span>
 				</div>
+			)}
+
+			{/* Tab Nav */}
+			<div className="section-tabs" style={{ marginBottom: '20px' }}>
+				{([
+					{ key: 'overview', icon: <Eye size={16} />, label: t('transport.overview') },
+					{ key: 'vehicles', icon: <Truck size={16} />, label: `${t('nav.vehicles')} (${vehicles.length})` },
+					{ key: 'trailers', icon: <Caravan size={16} />, label: `${t('nav.trailers')} (${trailers.length})` },
+					{ key: 'bookings', icon: <CalendarCheck size={16} />, label: `${t('transport.bookings')} (${allBookings.length})` },
+					{ key: 'activity', icon: <History size={16} />, label: t('common.activity') },
+				] as { key: ActiveTab; icon: React.ReactNode; label: string }[]).map(tab => (
+					<button
+						key={tab.key}
+						className={`btn btn-sm ${activeTab === tab.key ? 'btn-primary' : 'btn-ghost'}`}
+						onClick={() => handleSwitchTab(tab.key)}
+					>
+						{tab.icon}
+						{tab.label}
+					</button>
+				))}
 			</div>
 
 			{/* Tab Content */}

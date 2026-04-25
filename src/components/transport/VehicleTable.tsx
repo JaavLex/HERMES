@@ -146,7 +146,7 @@ export default function VehicleTable({
 	}
 
 	return (
-		<table className="table">
+		<table className="data-table">
 			<thead>
 				<tr>
 					<th>{t('transport.licensePlate')}</th>
@@ -167,39 +167,36 @@ export default function VehicleTable({
 				{vehicles.map(vehicle => (
 					<tr key={vehicle.id} style={{ opacity: vehicle.isFunctional ? 1 : 0.7 }}>
 						<td>
-							<strong style={{ fontFamily: 'monospace', fontSize: '14px' }}>
-								{vehicle.licensePlate}
-							</strong>
+							<strong className="mono">{vehicle.licensePlate}</strong>
 						</td>
 						<td>{vehicle.name}</td>
-						<td>{vehicle.vehicleType}</td>
-						<td style={{ textAlign: 'center' }}>
-							{vehicle.weightCapacity ? `${vehicle.weightCapacity} kg` : '-'}
+						<td className="cell-muted">{vehicle.vehicleType}</td>
+						<td className="cell-id">
+							{vehicle.weightCapacity ? `${vehicle.weightCapacity} kg` : <span className="cell-muted">—</span>}
 						</td>
-						<td style={{ textAlign: 'center' }}>{vehicle.maxPalettes || '-'}</td>
-						<td style={{ textAlign: 'center' }}>{vehicle.passengerCapacity || '-'}</td>
-						<td style={{ textAlign: 'center' }}>
-							{vehicle.isFuelTanker && vehicle.litersPerMinute ? `${vehicle.litersPerMinute}` : '-'}
+						<td className="cell-id">{vehicle.maxPalettes || <span className="cell-muted">—</span>}</td>
+						<td className="cell-id">{vehicle.passengerCapacity || <span className="cell-muted">—</span>}</td>
+						<td className="cell-id">
+							{vehicle.isFuelTanker && vehicle.litersPerMinute ? `${vehicle.litersPerMinute}` : <span className="cell-muted">—</span>}
 						</td>
 						<td>
 							<button
-								className={`status ${vehicle.isFunctional ? 'status-operational' : 'status-repair'}`}
+								className={`status-badge ${vehicle.isFunctional ? 'is-ok' : 'is-danger'}`}
 								onClick={() => onToggleFunctional(vehicle.id, !vehicle.isFunctional)}
-								style={{ border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+								style={{ border: 'none', cursor: 'pointer' }}
 							>
-								{vehicle.isFunctional ? <CheckCircle size={12} /> : <Wrench size={12} />}
+								{vehicle.isFunctional ? <CheckCircle size={10} /> : <Wrench size={10} />}
 								{vehicle.isFunctional ? t('transport.operational') : t('transport.inRepair')}
 							</button>
 						</td>
-						<td>
-							<div style={{ fontSize: '12px' }}>
-								{getFuelPercentage(vehicle)}% ({vehicle.currentFuel}L / {vehicle.fuelCapacity}L)
-							</div>
+						<td className="cell-id">
+							{getFuelPercentage(vehicle)}% ({vehicle.currentFuel}L/{vehicle.fuelCapacity}L)
 						</td>
 						<td>
 							<input
 								type="number"
-								style={{ width: '70px', padding: '2px 4px', fontSize: '12px', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+								style={{ width: '70px' }}
+								className="form-input"
 								placeholder="L"
 								max={vehicle.fuelCapacity}
 								onBlur={e => {
@@ -214,17 +211,17 @@ export default function VehicleTable({
 						</td>
 						<td>
 							{vehicle.notes ? (
-								<div style={{ fontSize: '12px', maxWidth: '150px' }}>{vehicle.notes}</div>
+								<span className="cell-muted" style={{ fontSize: '12px' }}>{vehicle.notes}</span>
 							) : (
-								<span style={{ opacity: 0.5 }}>-</span>
+								<span className="cell-muted">—</span>
 							)}
 						</td>
 						<td>
-							<div style={{ display: 'flex', gap: '8px' }}>
-								<button className="btn btn-small btn-secondary" onClick={() => onEdit(vehicle)}>
+							<div className="filter-row">
+								<button className="btn btn-ghost btn-icon btn-sm" onClick={() => onEdit(vehicle)}>
 									<Edit2 size={12} />
 								</button>
-								<button className="btn btn-small btn-danger" onClick={() => onDelete(vehicle.id)}>
+								<button className="btn btn-danger btn-icon btn-sm" onClick={() => onDelete(vehicle.id)}>
 									<Trash2 size={12} />
 								</button>
 							</div>
@@ -233,7 +230,7 @@ export default function VehicleTable({
 				))}
 				{vehicles.length === 0 && (
 					<tr>
-						<td colSpan={12} style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
+						<td colSpan={12} className="cell-muted" style={{ textAlign: 'center', padding: '40px' }}>
 							{t('transport.noVehiclesRegistered')}
 						</td>
 					</tr>

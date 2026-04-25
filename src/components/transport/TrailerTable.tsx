@@ -201,7 +201,7 @@ export default function TrailerTable({
 	}
 
 	return (
-		<table className="table">
+		<table className="data-table">
 			<thead>
 				<tr>
 					<th>{t('transport.licensePlate')}</th>
@@ -220,64 +220,52 @@ export default function TrailerTable({
 				{trailers.map(trailer => (
 					<tr key={trailer.id} style={{ opacity: trailer.isFunctional ? 1 : 0.7 }}>
 						<td>
-							<strong style={{ fontFamily: 'monospace', fontSize: '14px' }}>
-								{trailer.licensePlate}
-							</strong>
+							<strong className="mono">{trailer.licensePlate}</strong>
 						</td>
 						<td>
 							<div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-								{trailer.trailerType === 'FUEL_TANKER' && (
-									<Droplets size={14} color="var(--success)" />
-								)}
+								{trailer.trailerType === 'FUEL_TANKER' && <Droplets size={13} />}
 								{trailer.name}
 							</div>
 						</td>
-						<td>{getTrailerTypeDisplay(trailer, t)}</td>
-						<td style={{ fontSize: '12px' }}>{trailer.maxPalettes || '-'}</td>
-						<td style={{ fontSize: '12px' }}>{trailer.maxJerrycans || '-'}</td>
+						<td className="cell-muted">{getTrailerTypeDisplay(trailer, t)}</td>
+						<td className="cell-id">{trailer.maxPalettes || <span className="cell-muted">—</span>}</td>
+						<td className="cell-id">{trailer.maxJerrycans || <span className="cell-muted">—</span>}</td>
 						<td>
 							<button
-								className={`status ${trailer.isFunctional ? 'status-operational' : 'status-repair'}`}
+								className={`status-badge ${trailer.isFunctional ? 'is-ok' : 'is-danger'}`}
 								onClick={() => onToggleFunctional(trailer.id, !trailer.isFunctional)}
-								style={{ border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
+								style={{ border: 'none', cursor: 'pointer' }}
 							>
-								{trailer.isFunctional ? <CheckCircle size={12} /> : <Wrench size={12} />}
+								{trailer.isFunctional ? <CheckCircle size={10} /> : <Wrench size={10} />}
 								{trailer.isFunctional ? t('transport.operational') : t('transport.inRepair')}
 							</button>
 						</td>
 						<td>
 							{trailer.trailerType === 'FUEL_TANKER' && trailer.fuelCapacity ? (
 								<div>
-									<div style={{ fontSize: '12px', marginBottom: '4px' }}>
-										{trailer.currentFuel || 0}L / {trailer.fuelCapacity}L ({getTankerFuelPercentage(trailer)}%)
+									<div className="cell-id" style={{ marginBottom: '4px' }}>
+										{trailer.currentFuel || 0}L / {trailer.fuelCapacity}L
 									</div>
-									<div style={{ width: '100px', height: '8px', background: 'var(--border-color)', borderRadius: '4px', overflow: 'hidden' }}>
-										<div
-											style={{
-												width: `${getTankerFuelPercentage(trailer)}%`,
-												height: '100%',
-												background:
-													getTankerFuelPercentage(trailer) > 75
-														? 'var(--success)'
-														: getTankerFuelPercentage(trailer) > 25
-														? 'var(--warning)'
-														: 'var(--error)',
-												transition: 'width 0.3s ease',
-											}}
-										/>
+									<div className={`fuel-bar ${getTankerFuelPercentage(trailer) < 25 ? 'is-low' : getTankerFuelPercentage(trailer) < 50 ? 'is-warn' : ''}`} style={{ width: '100px' }}>
+										<div className="track">
+											<div className="fill" style={{ width: `${getTankerFuelPercentage(trailer)}%` }} />
+										</div>
+										<span className="pct">{getTankerFuelPercentage(trailer)}%</span>
 									</div>
 								</div>
 							) : (
-								<span style={{ opacity: 0.5 }}>N/A</span>
+								<span className="cell-muted">N/A</span>
 							)}
 						</td>
 						<td>
 							{trailer.trailerType === 'FUEL_TANKER' && trailer.fuelCapacity && (
 								<div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-									<Droplets size={12} color="var(--success)" />
+									<Droplets size={12} />
 									<input
 										type="number"
-										style={{ width: '70px', padding: '2px 4px', fontSize: '12px', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+										className="form-input"
+										style={{ width: '70px' }}
 										placeholder={t('common.liters')}
 										max={trailer.fuelCapacity}
 										onBlur={e => {
@@ -294,24 +282,24 @@ export default function TrailerTable({
 						</td>
 						<td>
 							{trailer.notes ? (
-								<div style={{ fontSize: '12px', maxWidth: '200px' }}>{trailer.notes}</div>
+								<span className="cell-muted" style={{ fontSize: '12px' }}>{trailer.notes}</span>
 							) : (
-								<span style={{ opacity: 0.5 }}>-</span>
+								<span className="cell-muted">—</span>
 							)}
 						</td>
 						<td>
-							<div style={{ display: 'flex', gap: '8px' }}>
+							<div className="filter-row">
 								<button
-									className="btn btn-small btn-secondary"
+									className="btn btn-ghost btn-icon btn-sm"
 									onClick={() => onCheckAvailability(trailer)}
 									title={t('transport.checkAvailability')}
 								>
 									<Search size={12} />
 								</button>
-								<button className="btn btn-small btn-secondary" onClick={() => onEdit(trailer)}>
+								<button className="btn btn-ghost btn-icon btn-sm" onClick={() => onEdit(trailer)}>
 									<Edit2 size={12} />
 								</button>
-								<button className="btn btn-small btn-danger" onClick={() => onDelete(trailer.id)}>
+								<button className="btn btn-danger btn-icon btn-sm" onClick={() => onDelete(trailer.id)}>
 									<Trash2 size={12} />
 								</button>
 							</div>
@@ -320,7 +308,7 @@ export default function TrailerTable({
 				))}
 				{trailers.length === 0 && (
 					<tr>
-						<td colSpan={10} style={{ textAlign: 'center', padding: '40px', opacity: 0.6 }}>
+						<td colSpan={10} className="cell-muted" style={{ textAlign: 'center', padding: '40px' }}>
 							{t('transport.noTrailersRegistered')}
 						</td>
 					</tr>
