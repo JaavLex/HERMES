@@ -15,7 +15,16 @@
 		"inviteCodeHelper": "6-character code",
 		"loggedInAs": "Logged in as",
 		"logout": "Log Out",
-		"intro": "Sign in to manage logistics, personnel, and field operations for your unit."
+		"intro": "Sign in to manage logistics, personnel, and field operations for your unit.",
+		"loginWithPasskey": "Sign in with passkey",
+		"emailRequiredForPasskey": "Enter your email to sign in with a passkey",
+		"passkeys": "Passkeys",
+		"registerPasskey": "Register a passkey",
+		"passkeyRegistered": "Passkey registered",
+		"noPasskeys": "No passkeys registered",
+		"passkeyName": "Name (e.g. YubiKey 5C)",
+		"deletePasskey": "Remove",
+		"passkeyLastUsed": "Last used"
 	},
 	"vault": {
 		"title": "Encrypted channel",

@@ -15,7 +15,16 @@
 		"inviteCodeHelper": "Code à 6 caractères",
 		"loggedInAs": "Connecté en tant que",
 		"logout": "Déconnexion",
-		"intro": "Connectez-vous pour gérer la logistique, le personnel et les opérations de votre unité."
+		"intro": "Connectez-vous pour gérer la logistique, le personnel et les opérations de votre unité.",
+		"loginWithPasskey": "Se connecter avec une clé d'accès",
+		"emailRequiredForPasskey": "Saisissez votre e-mail pour vous connecter avec une clé d'accès",
+		"passkeys": "Clés d'accès",
+		"registerPasskey": "Enregistrer une clé d'accès",
+		"passkeyRegistered": "Clé d'accès enregistrée",
+		"noPasskeys": "Aucune clé d'accès enregistrée",
+		"passkeyName": "Nom (ex: YubiKey 5C)",
+		"deletePasskey": "Supprimer",
+		"passkeyLastUsed": "Dernière utilisation"
 	},
 	"vault": {
 		"title": "Canal chiffré",

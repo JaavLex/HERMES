@@ -8216,3 +8216,42 @@ textarea::-moz-placeholder {
 	font: inherit;
 	cursor: pointer;
 }
+
+.hermes-auth__submit--secondary {
+	margin-top: 8px;
+	background: transparent;
+	color: var(--text-2);
+	border-color: var(--hairline-strong);
+}
+.hermes-auth__submit--secondary:hover:not(:disabled) {
+	background: var(--surface-hover);
+	border-color: var(--olive);
+	color: var(--text);
+}
+
+.journal-vault-banner {
+	position: sticky;
+	bottom: 12px;
+	margin: 12px auto 0;
+	padding: 8px 12px;
+	max-width: 420px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	background: var(--amber-soft);
+	border-left: 2px solid var(--amber);
+	color: var(--amber);
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.journal-vault-banner button {
+	background: transparent;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	color: inherit;
+	padding: 3px 8px;
+	font: inherit;
+	cursor: pointer;
+}

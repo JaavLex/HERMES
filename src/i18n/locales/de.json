@@ -15,7 +15,16 @@
 		"inviteCodeHelper": "6-stelliger Code",
 		"loggedInAs": "Angemeldet als",
 		"logout": "Abmelden",
-		"intro": "Melden Sie sich an, um Logistik, Personal und Einsätze Ihrer Einheit zu verwalten."
+		"intro": "Melden Sie sich an, um Logistik, Personal und Einsätze Ihrer Einheit zu verwalten.",
+		"loginWithPasskey": "Mit Passkey anmelden",
+		"emailRequiredForPasskey": "E-Mail eingeben, um mit Passkey anzumelden",
+		"passkeys": "Passkeys",
+		"registerPasskey": "Passkey registrieren",
+		"passkeyRegistered": "Passkey registriert",
+		"noPasskeys": "Keine Passkeys registriert",
+		"passkeyName": "Name (z.B. YubiKey 5C)",
+		"deletePasskey": "Entfernen",
+		"passkeyLastUsed": "Zuletzt verwendet"
 	},
 	"vault": {
 		"title": "Verschlüsselter Kanal",

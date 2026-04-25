@@ -42,7 +42,9 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	}
 });
 
-// POST /api/journal - Create new journal entry
+// POST /api/journal - Create new journal entry. Server stores either
+// plaintext columns (legacy) or an opaque encPayload blob (E2EE), as
+// dictated by the client's encVersion. It never decrypts encPayload.
 router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
@@ -57,21 +59,34 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			perspectiveInstruction,
 			perspectiveLogistics,
 			perspectiveConduct,
+			encPayload,
+			encVersion,
+			encNonce,
 		} = req.body;
+
+		const isEncrypted = (encVersion ?? 0) >= 1;
+		if (isEncrypted && (!encPayload || !encNonce)) {
+			return res
+				.status(400)
+				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
+		}
 
 		const entry = await prisma.journalEntry.create({
 			data: {
 				platoonId,
 				date: new Date(date),
-				notes,
-				retrospectivePersonnel,
-				retrospectiveInstruction,
-				retrospectiveLogistics,
-				retrospectiveConduct,
-				perspectivePersonnel,
-				perspectiveInstruction,
-				perspectiveLogistics,
-				perspectiveConduct,
+				notes: isEncrypted ? null : notes,
+				retrospectivePersonnel: isEncrypted ? null : retrospectivePersonnel,
+				retrospectiveInstruction: isEncrypted ? null : retrospectiveInstruction,
+				retrospectiveLogistics: isEncrypted ? null : retrospectiveLogistics,
+				retrospectiveConduct: isEncrypted ? null : retrospectiveConduct,
+				perspectivePersonnel: isEncrypted ? null : perspectivePersonnel,
+				perspectiveInstruction: isEncrypted ? null : perspectiveInstruction,
+				perspectiveLogistics: isEncrypted ? null : perspectiveLogistics,
+				perspectiveConduct: isEncrypted ? null : perspectiveConduct,
+				encPayload: isEncrypted ? encPayload : null,
+				encVersion: encVersion ?? 0,
+				encNonce: isEncrypted ? encNonce : null,
 			},
 		});
 
@@ -95,7 +110,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	}
 });
 
-// PUT /api/journal/:id - Update journal entry
+// PUT /api/journal/:id - Update journal entry. Same E2EE handling as POST.
 router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
@@ -111,21 +126,34 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			perspectiveInstruction,
 			perspectiveLogistics,
 			perspectiveConduct,
+			encPayload,
+			encVersion,
+			encNonce,
 		} = req.body;
+
+		const isEncrypted = (encVersion ?? 0) >= 1;
+		if (isEncrypted && (!encPayload || !encNonce)) {
+			return res
+				.status(400)
+				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
+		}
 
 		const entry = await prisma.journalEntry.update({
 			where: { id, platoonId },
 			data: {
 				date: date ? new Date(date) : undefined,
-				notes,
-				retrospectivePersonnel,
-				retrospectiveInstruction,
-				retrospectiveLogistics,
-				retrospectiveConduct,
-				perspectivePersonnel,
-				perspectiveInstruction,
-				perspectiveLogistics,
-				perspectiveConduct,
+				notes: isEncrypted ? null : notes,
+				retrospectivePersonnel: isEncrypted ? null : retrospectivePersonnel,
+				retrospectiveInstruction: isEncrypted ? null : retrospectiveInstruction,
+				retrospectiveLogistics: isEncrypted ? null : retrospectiveLogistics,
+				retrospectiveConduct: isEncrypted ? null : retrospectiveConduct,
+				perspectivePersonnel: isEncrypted ? null : perspectivePersonnel,
+				perspectiveInstruction: isEncrypted ? null : perspectiveInstruction,
+				perspectiveLogistics: isEncrypted ? null : perspectiveLogistics,
+				perspectiveConduct: isEncrypted ? null : perspectiveConduct,
+				encPayload: isEncrypted ? encPayload : null,
+				encVersion: encVersion ?? 0,
+				encNonce: isEncrypted ? encNonce : null,
 			},
 		});
 

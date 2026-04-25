@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import LanguageSelector from '../components/LanguageSelector';
 import logoSrc from '../assets/logo.svg';
 import { APP_VERSION } from '../version';
+import { loginWithPasskey, isPasskeySupported } from '../utils/passkey';
 
 export function AuthPage() {
 	const { t } = useTranslation();
@@ -21,6 +22,24 @@ export function AuthPage() {
 			await login(email, password);
 		} catch (err: unknown) {
 			setError((err as Error).message);
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const handlePasskeyLogin = async () => {
+		setError('');
+		if (!email) {
+			setError(t('auth.emailRequiredForPasskey'));
+			return;
+		}
+		setLoading(true);
+		try {
+			await loginWithPasskey(email);
+			// Auth context fetches /verify on mount; reload triggers it cleanly.
+			window.location.reload();
+		} catch (err) {
+			setError((err as Error).message || 'Passkey login failed');
 		} finally {
 			setLoading(false);
 		}
@@ -86,6 +105,17 @@ export function AuthPage() {
 						>
 							{loading ? t('auth.loggingIn') : t('auth.loginButton')}
 						</button>
+
+						{isPasskeySupported() && (
+							<button
+								type="button"
+								onClick={handlePasskeyLogin}
+								disabled={loading}
+								className="hermes-auth__submit hermes-auth__submit--secondary"
+							>
+								{t('auth.loginWithPasskey')}
+							</button>
+						)}
 					</form>
 				</section>
 			</main>

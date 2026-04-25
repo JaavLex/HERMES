@@ -25,8 +25,33 @@ model User {
   memberships  PlatoonMembership[]
   chatMessages ChatMessage[]
   activityLogs ActivityLog[]
+  webauthnCredentials WebAuthnCredential[]
 
   @@index([email])
+}
+
+// FIDO2 / WebAuthn credentials. Each row binds one hardware key (or
+// platform authenticator like Touch ID) to a user. Login with a passkey
+// is phish-proof: the browser verifies the relying party origin before
+// asking the authenticator to sign the challenge.
+model WebAuthnCredential {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // base64url-encoded credential ID returned by the authenticator
+  credentialId   String   @unique
+  // base64url-encoded COSE public key
+  publicKey      String
+  // signature counter for clone-detection (incremented by authenticator)
+  counter        BigInt   @default(0)
+  // CSV transports hint: "usb,nfc,ble,internal"
+  transports     String?
+  // user-supplied label, e.g. "YubiKey 5C", "iPhone Touch ID"
+  name           String?
+  createdAt      DateTime @default(now())
+  lastUsedAt     DateTime @default(now())
+
+  @@index([userId])
 }
 
 model PlatoonMembership {
@@ -300,7 +325,10 @@ model JournalEntry {
   platoonId                String
   platoon                  Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   date                     DateTime
-  notes                    String? // Large text field
+  // Plaintext columns. Used only when encVersion=0 (legacy rows). Writes
+  // from a vault-unlocked client put all sensitive content into encPayload
+  // and leave these columns null.
+  notes                    String?
   retrospectivePersonnel   String?
   retrospectiveInstruction String?
   retrospectiveLogistics   String?
@@ -309,6 +337,11 @@ model JournalEntry {
   perspectiveInstruction   String?
   perspectiveLogistics     String?
   perspectiveConduct       String?
+  // E2EE payload: base64 ciphertext of JSON.stringify({ notes,
+  // retrospective*, perspective* }). Server cannot decrypt.
+  encPayload               String?
+  encVersion               Int      @default(0)
+  encNonce                 String?
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 

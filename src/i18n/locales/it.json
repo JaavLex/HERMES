@@ -15,7 +15,16 @@
 		"inviteCodeHelper": "Codice a 6 caratteri",
 		"loggedInAs": "Connesso come",
 		"logout": "Disconnetti",
-		"intro": "Accedi per gestire logistica, personale e operazioni della tua unità."
+		"intro": "Accedi per gestire logistica, personale e operazioni della tua unità.",
+		"loginWithPasskey": "Accedi con passkey",
+		"emailRequiredForPasskey": "Inserisci la tua email per accedere con una passkey",
+		"passkeys": "Passkey",
+		"registerPasskey": "Registra una passkey",
+		"passkeyRegistered": "Passkey registrata",
+		"noPasskeys": "Nessuna passkey registrata",
+		"passkeyName": "Nome (es. YubiKey 5C)",
+		"deletePasskey": "Rimuovi",
+		"passkeyLastUsed": "Ultimo utilizzo"
 	},
 	"vault": {
 		"title": "Canale cifrato",
