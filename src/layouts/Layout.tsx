@@ -25,7 +25,6 @@ import {
 	Settings,
 	FileText,
 } from 'lucide-react';
-import Logo from '../assets/logo.svg';
 import LanguageSelector from '../components/LanguageSelector';
 import PlatoonSwitcher from '../components/PlatoonSwitcher';
 import PlatoonManagementModal from '../components/PlatoonManagementModal';
@@ -66,6 +65,12 @@ export default function Layout({ children }: LayoutProps) {
 
 	const isAdmin = useIsAdmin();
 
+	const toggleTheme = () => {
+		const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+		document.documentElement.dataset.theme = next;
+		localStorage.setItem('hermes-theme', next);
+	};
+
 	// Primary nav items for mobile bottom bar (6 items - icons only)
 	const primaryNavItems = [
 		{ to: '/', icon: Home, label: 'nav.dashboard' },
@@ -99,19 +104,45 @@ export default function Layout({ children }: LayoutProps) {
 						}}
 					>
 						{!sidebarCollapsed && (
-							<div>
-								<h1
+							<div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+								<div
 									style={{
-										display: 'flex',
-										alignItems: 'center',
-										gap: 8,
-										margin: 0,
+										width: 28, height: 28,
+										background: 'var(--olive)',
+										color: 'var(--olive-ink)',
+										display: 'grid', placeItems: 'center',
+										fontWeight: 700, fontSize: 14,
+										flexShrink: 0,
+										fontFamily: "'IBM Plex Mono', monospace",
 									}}
 								>
-									<img src={Logo} alt="HERMES" style={{ height: 20 }} />
-									{t('app.name')}
-								</h1>
-								<p style={{ margin: '4px 0 0 0', fontSize: 12 }}>{t('app.motto')}</p>
+									H
+								</div>
+								<span
+									style={{
+										fontWeight: 700,
+										fontSize: 14,
+										letterSpacing: '0.08em',
+										textTransform: 'uppercase',
+										fontFamily: "'IBM Plex Sans', sans-serif",
+										flex: 1,
+									}}
+								>
+									HERMES
+								</span>
+								{currentPlatoon && (
+									<span
+										style={{
+											fontFamily: "'IBM Plex Mono', monospace",
+											fontSize: 11,
+											color: 'var(--muted)',
+											letterSpacing: '0.04em',
+											flexShrink: 0,
+										}}
+									>
+										{currentPlatoon.name}
+									</span>
+								)}
 							</div>
 						)}
 						<button
@@ -423,14 +454,38 @@ export default function Layout({ children }: LayoutProps) {
 							</div>
 						</div>
 					)}{' '}
-					{/* User Info & Logout */}
+					{/* User Info & Actions */}
 					{!sidebarCollapsed && user && (
 						<div style={{ marginBottom: '16px' }}>
-							<div style={{ fontSize: '11px', opacity: 0.7, marginBottom: '4px' }}>
-								{t('auth.loggedInAs')}
-							</div>
-							<div style={{ fontWeight: 'bold', marginBottom: '8px' }}>
-								{user.firstName} {user.lastName}
+							{/* Avatar + name row */}
+							<div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
+								<div
+									style={{
+										width: 32, height: 32, flexShrink: 0,
+										background: 'var(--surface-2)',
+										border: '1px solid var(--hairline)',
+										display: 'grid', placeItems: 'center',
+										fontWeight: 700, fontSize: 12,
+										color: 'var(--text-2)',
+										fontFamily: "'IBM Plex Mono', monospace",
+									}}
+								>
+									{(user.firstName?.[0] ?? '') + (user.lastName?.[0] ?? '')}
+								</div>
+								<div style={{ flex: 1, minWidth: 0 }}>
+									<div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+										{user.firstName} {user.lastName}
+									</div>
+								</div>
+								{/* Theme toggle */}
+								<button
+									className="btn-icon"
+									onClick={toggleTheme}
+									title="Toggle theme"
+									style={{ flexShrink: 0 }}
+								>
+									<Shield size={14} />
+								</button>
 							</div>
 							<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
 								<button
