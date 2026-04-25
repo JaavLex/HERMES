@@ -1,4 +1,6 @@
 import express from 'express';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { z } from 'zod';
 import { prisma } from '../utils/prisma.js';
 import {
 	generateInviteCode,
@@ -7,14 +9,70 @@ import {
 	authenticateToken,
 	type AuthRequest,
 } from '../utils/auth.js';
+import { validateBody } from '../utils/validate.js';
 
 const router = express.Router();
+
+const loginSchema = z
+	.object({
+		email: z.string().trim().toLowerCase().email().max(254),
+		password: z.string().min(1).max(256),
+	})
+	.strict();
+
+const switchPlatoonSchema = z
+	.object({
+		platoonId: z.string().min(1).max(64),
+	})
+	.strict();
+
+const joinPlatoonSchema = z
+	.object({
+		inviteCode: z.string().trim().min(4).max(32),
+	})
+	.strict();
+
+const createPlatoonSchema = z
+	.object({
+		platoonName: z.string().trim().min(1).max(120),
+	})
+	.strict();
+
+// Per-email + per-IP login lockout. Failed logins count toward the cap;
+// successful logins reset the counter (skipSuccessfulRequests). Defends
+// against credential-stuffing and single-account brute force regardless of
+// the attacker's IP rotation strategy.
+const loginLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 5,
+	standardHeaders: true,
+	legacyHeaders: false,
+	skipSuccessfulRequests: true,
+	keyGenerator: req => {
+		const email =
+			typeof req.body?.email === 'string' ? req.body.email.toLowerCase() : '';
+		const ip = ipKeyGenerator(req.ip ?? '');
+		return `${email}|${ip}`;
+	},
+	message: { error: 'Too many failed login attempts. Try again in 15 minutes.' },
+});
+
+// Strict per-IP limiter on invite-code-based platoon join. Without this the
+// 6-char invite code (~10^9 combinations) is brute-forceable.
+const joinLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 10,
+	standardHeaders: true,
+	legacyHeaders: false,
+	skipSuccessfulRequests: true,
+	message: { error: 'Too many invite-code attempts. Try again in 15 minutes.' },
+});
 
 const COOKIE_OPTIONS = {
 	httpOnly: true,
 	secure: process.env.NODE_ENV === 'production',
 	sameSite: 'strict' as const,
-	maxAge: 7 * 24 * 60 * 60 * 1000,
+	maxAge: 24 * 60 * 60 * 1000,
 };
 
 // Register: disabled — accounts are created by an administrator
@@ -25,13 +83,9 @@ router.post('/register', (_req, res) => {
 });
 
 // Login: Returns user and all their platoons
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, validateBody(loginSchema), async (req, res) => {
 	try {
-		const { email, password } = req.body;
-
-		if (!email || !password) {
-			return res.status(400).json({ error: 'Email and password are required' });
-		}
+		const { email, password } = req.body as z.infer<typeof loginSchema>;
 
 		// Find user with all platoon memberships
 		const user = await prisma.user.findUnique({
@@ -122,17 +176,17 @@ router.post('/login', async (req, res) => {
 });
 
 // Switch platoon: Change active platoon for user
-router.post('/switch-platoon', authenticateToken, async (req: AuthRequest, res) => {
+router.post(
+	'/switch-platoon',
+	authenticateToken,
+	validateBody(switchPlatoonSchema),
+	async (req: AuthRequest, res) => {
 	try {
 		if (!req.user) {
 			return res.status(401).json({ error: 'Not authenticated' });
 		}
 
-		const { platoonId } = req.body;
-
-		if (!platoonId) {
-			return res.status(400).json({ error: 'Platoon ID is required' });
-		}
+		const { platoonId } = req.body as z.infer<typeof switchPlatoonSchema>;
 
 		// Verify user has access to this platoon
 		const membership = await prisma.platoonMembership.findUnique({
@@ -185,17 +239,18 @@ router.post('/switch-platoon', authenticateToken, async (req: AuthRequest, res) 
 });
 
 // Join additional platoon (for existing users)
-router.post('/join-platoon', authenticateToken, async (req: AuthRequest, res) => {
+router.post(
+	'/join-platoon',
+	joinLimiter,
+	authenticateToken,
+	validateBody(joinPlatoonSchema),
+	async (req: AuthRequest, res) => {
 	try {
 		if (!req.user) {
 			return res.status(401).json({ error: 'Not authenticated' });
 		}
 
-		const { inviteCode } = req.body;
-
-		if (!inviteCode) {
-			return res.status(400).json({ error: 'Invite code is required' });
-		}
+		const { inviteCode } = req.body as z.infer<typeof joinPlatoonSchema>;
 
 		const platoon = await prisma.platoon.findUnique({
 			where: { inviteCode: inviteCode.toUpperCase() },
@@ -251,17 +306,17 @@ router.post('/join-platoon', authenticateToken, async (req: AuthRequest, res) =>
 });
 
 // Create additional platoon (for existing users)
-router.post('/create-platoon', authenticateToken, async (req: AuthRequest, res) => {
+router.post(
+	'/create-platoon',
+	authenticateToken,
+	validateBody(createPlatoonSchema),
+	async (req: AuthRequest, res) => {
 	try {
 		if (!req.user) {
 			return res.status(401).json({ error: 'Not authenticated' });
 		}
 
-		const { platoonName } = req.body;
-
-		if (!platoonName) {
-			return res.status(400).json({ error: 'Platoon name is required' });
-		}
+		const { platoonName } = req.body as z.infer<typeof createPlatoonSchema>;
 
 		const newInviteCode = generateInviteCode();
 

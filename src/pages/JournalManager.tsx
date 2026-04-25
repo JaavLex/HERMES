@@ -188,10 +188,17 @@ export default function JournalManager() {
 		.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
 	const printEntry = (entry: JournalEntry) => {
+		const esc = (s: string) =>
+			s
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#39;');
 		const printWindow = window.open(
 			'',
 			'_blank',
-			'width=900,height=700,scrollbars=yes,resizable=yes'
+			'width=900,height=700,scrollbars=yes,resizable=yes',
 		);
 		if (printWindow) {
 			printWindow.document.write(`
@@ -199,7 +206,7 @@ export default function JournalManager() {
           <head>
             <title>Daily Report - ${format(
 							new Date(entry.date),
-							'dd.MM.yyyy'
+							'dd.MM.yyyy',
 						)}</title>
             <style>
               * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -325,9 +332,9 @@ export default function JournalManager() {
               <h1>HERMES</h1>
               <h2>${t('journal.dailyCompanyReport')}</h2>
               <p><strong>${t('common.date')}:</strong> ${format(
-				new Date(entry.date),
-				'EEEE, dd MMMM yyyy'
-			)}</p>
+								new Date(entry.date),
+								'EEEE, dd MMMM yyyy',
+							)}</p>
             </div>
             
             ${
@@ -335,7 +342,7 @@ export default function JournalManager() {
 								? `
             <div class="notes-section">
               <h3>${t('journal.dailyNotes')}</h3>
-              <p>${entry.notes.replace(/\n/g, '<br>')}</p>
+              <p>${esc(entry.notes)}</p>
             </div>
             `
 								: ''
@@ -346,27 +353,27 @@ export default function JournalManager() {
               <div class="pilc">
                 <div class="pilc-section">
                   <h4>${t('journal.pilc.personnel')}</h4>
-                  <p>${(
-										entry.retrospectivePersonnel || t('journal.pilc.noIssues')
-									).replace(/\n/g, '<br>')}</p>
+                  <p>${esc(
+										entry.retrospectivePersonnel || t('journal.pilc.noIssues'),
+									)}</p>
                 </div>
                 <div class="pilc-section">
                   <h4>${t('journal.pilc.instruction')}</h4>
-                  <p>${(
-										entry.retrospectiveInstruction || t('journal.pilc.noIssues')
-									).replace(/\n/g, '<br>')}</p>
+                  <p>${esc(
+										entry.retrospectiveInstruction || t('journal.pilc.noIssues'),
+									)}</p>
                 </div>
                 <div class="pilc-section">
                   <h4>${t('journal.pilc.logistics')}</h4>
-                  <p>${(
-										entry.retrospectiveLogistics || t('journal.pilc.noIssues')
-									).replace(/\n/g, '<br>')}</p>
+                  <p>${esc(
+										entry.retrospectiveLogistics || t('journal.pilc.noIssues'),
+									)}</p>
                 </div>
                 <div class="pilc-section">
                   <h4>${t('journal.pilc.conduct')}</h4>
-                  <p>${(
-										entry.retrospectiveConduct || t('journal.pilc.noIssues')
-									).replace(/\n/g, '<br>')}</p>
+                  <p>${esc(
+										entry.retrospectiveConduct || t('journal.pilc.noIssues'),
+									)}</p>
                 </div>
               </div>
             </div>
@@ -376,41 +383,41 @@ export default function JournalManager() {
               <div class="pilc">
                 <div class="pilc-section">
                   <h4>${t('journal.pilc.personnel')}</h4>
-                  <p>${(
-										entry.perspectivePersonnel || t('journal.pilc.noActions')
-									).replace(/\n/g, '<br>')}</p>
+                  <p>${esc(
+										entry.perspectivePersonnel || t('journal.pilc.noActions'),
+									)}</p>
                 </div>
                 <div class="pilc-section">
                   <h4>${t('journal.pilc.instruction')}</h4>
-                  <p>${(
-										entry.perspectiveInstruction || t('journal.pilc.noActions')
-									).replace(/\n/g, '<br>')}</p>
+                  <p>${esc(
+										entry.perspectiveInstruction || t('journal.pilc.noActions'),
+									)}</p>
                 </div>
                 <div class="pilc-section">
                   <h4>${t('journal.pilc.logistics')}</h4>
-                  <p>${(
-										entry.perspectiveLogistics || t('journal.pilc.noActions')
-									).replace(/\n/g, '<br>')}</p>
+                  <p>${esc(
+										entry.perspectiveLogistics || t('journal.pilc.noActions'),
+									)}</p>
                 </div>
                 <div class="pilc-section">
                   <h4>${t('journal.pilc.conduct')}</h4>
-                  <p>${(
-										entry.perspectiveConduct || t('journal.pilc.noActions')
-									).replace(/\n/g, '<br>')}</p>
+                  <p>${esc(
+										entry.perspectiveConduct || t('journal.pilc.noActions'),
+									)}</p>
                 </div>
               </div>
             </div>
             
             <div class="footer">
               <p><strong>${t('journal.reportCompiled')}:</strong> ${format(
-				new Date(entry.createdAt),
-				'dd.MM.yyyy HH:mm'
-			)}</p>
+								new Date(entry.createdAt),
+								'dd.MM.yyyy HH:mm',
+							)}</p>
               <p><strong>${t(
-								'journal.platoonLeader'
+								'journal.platoonLeader',
 							)}:</strong> <span class="signature-line"></span></p>
               <p><strong>${t(
-								'common.date'
+								'common.date',
 							)}:</strong> <span class="signature-line"></span></p>
             </div>
           </body>
@@ -439,7 +446,7 @@ export default function JournalManager() {
 								alignItems: 'stretch',
 								gap: '12px',
 								padding: '0 16px',
-						  }
+							}
 						: {}
 				}
 			>
@@ -536,7 +543,7 @@ export default function JournalManager() {
 							className="card"
 							style={{ marginBottom: '20px', background: 'var(--bg-secondary)' }}
 						>
-							<h3 style={{ margin: '0 0 16px 0', color: 'var(--olive-dark)' }}>
+							<h3 style={{ margin: '0 0 16px 0', color: 'var(--text-dark)' }}>
 								{t('journal.pilc.retrospectiveAnalysis')}
 							</h3>
 							<div
@@ -611,7 +618,7 @@ export default function JournalManager() {
 							className="card"
 							style={{ marginBottom: '20px', background: 'var(--bg-secondary)' }}
 						>
-							<h3 style={{ margin: '0 0 16px 0', color: 'var(--olive-dark)' }}>
+							<h3 style={{ margin: '0 0 16px 0', color: 'var(--text-dark)' }}>
 								{t('journal.pilc.futurePerspective')}
 							</h3>
 							<div

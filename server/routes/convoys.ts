@@ -5,6 +5,15 @@ import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth
 
 const router = express.Router();
 
+function safeParse<T>(raw: string | null | undefined, fallback: T): T {
+	if (!raw) return fallback;
+	try {
+		return JSON.parse(raw) as T;
+	} catch {
+		return fallback;
+	}
+}
+
 // GET all convoy itineraries
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
@@ -14,17 +23,18 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 			orderBy: { createdAt: 'desc' },
 		});
 
-		// Parse JSON fields for each convoy
+		// Parse JSON fields for each convoy. Malformed JSON in any single row
+		// must not break the whole list response; fall back to safe defaults.
 		const parsedConvoys = convoys.map(convoy => ({
 			id: convoy.id,
 			name: convoy.name,
-			pen: JSON.parse(convoy.pen),
-			pec: JSON.parse(convoy.pec),
-			paths: JSON.parse(convoy.paths),
-			phaseLines: convoy.phaseLines ? JSON.parse(convoy.phaseLines) : [],
-			rallyPoints: convoy.rallyPoints ? JSON.parse(convoy.rallyPoints) : [],
+			pen: safeParse(convoy.pen, null),
+			pec: safeParse(convoy.pec, null),
+			paths: safeParse(convoy.paths, []),
+			phaseLines: safeParse(convoy.phaseLines, []),
+			rallyPoints: safeParse(convoy.rallyPoints, []),
 			totalDistance: convoy.totalDistance,
-			avoidAreas: convoy.avoidAreas ? JSON.parse(convoy.avoidAreas) : [],
+			avoidAreas: safeParse(convoy.avoidAreas, []),
 			createdAt: convoy.createdAt,
 			updatedAt: convoy.updatedAt,
 		}));
@@ -48,17 +58,17 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			return res.status(404).json({ error: 'Convoy itinerary not found' });
 		}
 
-		// Parse JSON fields
+		// Parse JSON fields with safe fallbacks (see GET / above).
 		const parsedConvoy = {
 			id: convoy.id,
 			name: convoy.name,
-			pen: JSON.parse(convoy.pen),
-			pec: JSON.parse(convoy.pec),
-			paths: JSON.parse(convoy.paths),
-			phaseLines: convoy.phaseLines ? JSON.parse(convoy.phaseLines) : [],
-			rallyPoints: convoy.rallyPoints ? JSON.parse(convoy.rallyPoints) : [],
+			pen: safeParse(convoy.pen, null),
+			pec: safeParse(convoy.pec, null),
+			paths: safeParse(convoy.paths, []),
+			phaseLines: safeParse(convoy.phaseLines, []),
+			rallyPoints: safeParse(convoy.rallyPoints, []),
 			totalDistance: convoy.totalDistance,
-			avoidAreas: convoy.avoidAreas ? JSON.parse(convoy.avoidAreas) : [],
+			avoidAreas: safeParse(convoy.avoidAreas, []),
 			createdAt: convoy.createdAt,
 			updatedAt: convoy.updatedAt,
 		};
@@ -115,13 +125,13 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 		const parsedConvoy = {
 			id: convoy.id,
 			name: convoy.name,
-			pen: JSON.parse(convoy.pen),
-			pec: JSON.parse(convoy.pec),
-			paths: JSON.parse(convoy.paths),
-			phaseLines: convoy.phaseLines ? JSON.parse(convoy.phaseLines) : [],
-			rallyPoints: convoy.rallyPoints ? JSON.parse(convoy.rallyPoints) : [],
+			pen: safeParse(convoy.pen, null),
+			pec: safeParse(convoy.pec, null),
+			paths: safeParse(convoy.paths, []),
+			phaseLines: safeParse(convoy.phaseLines, []),
+			rallyPoints: safeParse(convoy.rallyPoints, []),
 			totalDistance: convoy.totalDistance,
-			avoidAreas: convoy.avoidAreas ? JSON.parse(convoy.avoidAreas) : [],
+			avoidAreas: safeParse(convoy.avoidAreas, []),
 			createdAt: convoy.createdAt,
 			updatedAt: convoy.updatedAt,
 		};
@@ -178,13 +188,13 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const parsedConvoy = {
 			id: convoy.id,
 			name: convoy.name,
-			pen: JSON.parse(convoy.pen),
-			pec: JSON.parse(convoy.pec),
-			paths: JSON.parse(convoy.paths),
-			phaseLines: convoy.phaseLines ? JSON.parse(convoy.phaseLines) : [],
-			rallyPoints: convoy.rallyPoints ? JSON.parse(convoy.rallyPoints) : [],
+			pen: safeParse(convoy.pen, null),
+			pec: safeParse(convoy.pec, null),
+			paths: safeParse(convoy.paths, []),
+			phaseLines: safeParse(convoy.phaseLines, []),
+			rallyPoints: safeParse(convoy.rallyPoints, []),
 			totalDistance: convoy.totalDistance,
-			avoidAreas: convoy.avoidAreas ? JSON.parse(convoy.avoidAreas) : [],
+			avoidAreas: safeParse(convoy.avoidAreas, []),
 			createdAt: convoy.createdAt,
 			updatedAt: convoy.updatedAt,
 		};

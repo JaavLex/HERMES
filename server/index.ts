@@ -47,12 +47,17 @@ const PORT = process.env.PORT || 3001;
 const isProduction = process.env.NODE_ENV === 'production';
 
 // Security: Helmet middleware for security headers
+// 'unsafe-inline' for scripts is only allowed in development for Vite's HMR
+// runtime. The production bundle is fully external, so we drop it there.
+const scriptSrc: string[] = isProduction
+	? ["'self'"]
+	: ["'self'", "'unsafe-inline'"];
 app.use(
 	helmet({
 		contentSecurityPolicy: {
 			directives: {
 				defaultSrc: ["'self'"],
-				scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+				scriptSrc,
 				styleSrc: ["'self'", "'unsafe-inline'"],
 				imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
 				connectSrc: [
@@ -68,11 +73,40 @@ app.use(
 				objectSrc: ["'none'"],
 				mediaSrc: ["'self'"],
 				frameSrc: ["'none'"],
+				frameAncestors: ["'none'"],
+				baseUri: ["'self'"],
+				formAction: ["'self'"],
+				upgradeInsecureRequests: isProduction ? [] : null,
 			},
 		},
 		crossOriginEmbedderPolicy: false,
+		crossOriginOpenerPolicy: { policy: 'same-origin' },
+		crossOriginResourcePolicy: { policy: 'same-origin' },
+		referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+		strictTransportSecurity: isProduction
+			? { maxAge: 63072000, includeSubDomains: true, preload: true }
+			: false,
 	})
 );
+
+// Extra security headers not covered by Helmet defaults
+app.use((_req, res, next) => {
+	res.setHeader(
+		'Permissions-Policy',
+		[
+			'accelerometer=()',
+			'camera=()',
+			'geolocation=(self)',
+			'gyroscope=()',
+			'magnetometer=()',
+			'microphone=()',
+			'payment=()',
+			'usb=()',
+			'interest-cohort=()',
+		].join(', ')
+	);
+	next();
+});
 
 // Compression middleware — bypass SSE routes so responses flush in real time.
 app.use(
@@ -151,8 +185,14 @@ app.use(
 );
 
 app.use(cookieParser());
-app.use(express.json({ limit: '50mb' })); // Increased limit for convoy GeoJSON data
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+// Per-route bigger body limit for endpoints carrying GeoJSON. Mounted
+// before the global parser so it runs first; the global parser then no-ops
+// because express.json marks the request as already parsed.
+app.use('/api/convoys', express.json({ limit: '10mb' }));
+app.use('/api/routes', express.json({ limit: '10mb' }));
+// Tight global body-size cap.
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
 // Auth routes (public)
 app.use('/api/auth', authRoutes);
@@ -207,19 +247,15 @@ app.get('/metrics', (req, res) => {
 	res.send('# HELP hermes_up Server status\n# TYPE hermes_up gauge\nhermes_up 1\n');
 });
 
-// Error handling middleware
-app.use((err: any, req: any, res: any, next: any) => {
+// Error handling middleware. Always log full error server-side; never return
+// stack traces to the client (even in dev — staging deploys are routinely
+// exposed and the stack reveals internal paths and dependency versions).
+app.use((err: any, _req: any, res: any, _next: any) => {
 	console.error('Error:', err);
-
-	// Don't leak error details in production
-	const errorMessage = isProduction
+	const safeMessage = isProduction
 		? 'An error occurred processing your request'
-		: err.message;
-
-	res.status(err.status || 500).json({
-		error: errorMessage,
-		...(isProduction ? {} : { stack: err.stack }),
-	});
+		: err?.message || 'Internal server error';
+	res.status(err?.status || 500).json({ error: safeMessage });
 });
 
 // Graceful shutdown

@@ -1,14 +1,34 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt, { type SignOptions } from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
 
 const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_PLACEHOLDER_PATTERNS = [
+	/change.?in.?production/i,
+	/^changeme$/i,
+	/^secret$/i,
+	/^placeholder$/i,
+];
 if (!JWT_SECRET) {
 	throw new Error(
 		'JWT_SECRET environment variable is required. Generate one with: openssl rand -base64 64'
 	);
 }
-const JWT_EXPIRES_IN = '7d';
+if (JWT_SECRET.length < 32) {
+	throw new Error(
+		'JWT_SECRET must be at least 32 characters. Generate one with: openssl rand -base64 64'
+	);
+}
+if (JWT_PLACEHOLDER_PATTERNS.some(re => re.test(JWT_SECRET))) {
+	throw new Error(
+		'JWT_SECRET appears to be a placeholder value. Generate a real secret with: openssl rand -base64 64'
+	);
+}
+const JWT_ALGORITHM: 'HS256' = 'HS256';
+// 24-hour JWT lifetime: shrinks the window for stolen-token replay vs the
+// previous 7-day default. Tunable via JWT_EXPIRES_IN env var. A future change
+// should split this into short-lived access (~15 min) + rotated refresh token.
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
 
 export interface AuthPayload {
 	userId: string;
@@ -31,9 +51,14 @@ export function generateInviteCode(): string {
 	return code;
 }
 
-// Hash password
+// Hash password.
+// Cost 12: ~250 ms per hash on a modern CPU. Existing hashes at cost 10 still
+// verify (bcrypt encodes the cost in the hash); only newly-created or
+// changed passwords pay the higher cost.
+const BCRYPT_COST = 12;
+
 export async function hashPassword(password: string): Promise<string> {
-	return bcrypt.hash(password, 10);
+	return bcrypt.hash(password, BCRYPT_COST);
 }
 
 // Verify password
@@ -46,13 +71,19 @@ export async function verifyPassword(
 
 // Generate JWT token
 export function generateToken(payload: AuthPayload): string {
-	return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+	const options: SignOptions = {
+		expiresIn: JWT_EXPIRES_IN as SignOptions['expiresIn'],
+		algorithm: JWT_ALGORITHM,
+	};
+	return jwt.sign(payload, JWT_SECRET, options);
 }
 
 // Verify JWT token
 export function verifyToken(token: string): AuthPayload | null {
 	try {
-		return jwt.verify(token, JWT_SECRET) as AuthPayload;
+		return jwt.verify(token, JWT_SECRET, {
+			algorithms: [JWT_ALGORITHM],
+		}) as AuthPayload;
 	} catch {
 		return null;
 	}
