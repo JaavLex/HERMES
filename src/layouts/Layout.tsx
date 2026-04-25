@@ -27,6 +27,7 @@ import {
 	Settings,
 	FileText,
 } from 'lucide-react';
+import logoSrc from '../assets/logo.svg';
 import LanguageSelector from '../components/LanguageSelector';
 import PlatoonSwitcher from '../components/PlatoonSwitcher';
 import PlatoonManagementModal from '../components/PlatoonManagementModal';
@@ -117,14 +118,16 @@ export default function Layout({ children }: LayoutProps) {
 									style={{
 										width: 28, height: 28,
 										background: 'var(--olive)',
-										color: 'var(--olive-ink)',
 										display: 'grid', placeItems: 'center',
-										fontWeight: 700, fontSize: 14,
 										flexShrink: 0,
-										fontFamily: "'IBM Plex Mono', monospace",
+										borderRadius: 2,
 									}}
 								>
-									H
+									<img
+										src={logoSrc}
+										alt="HERMES"
+										style={{ width: 22, height: 22, display: 'block' }}
+									/>
 								</div>
 								<span
 									style={{
