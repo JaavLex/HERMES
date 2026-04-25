@@ -698,7 +698,7 @@ export default function Dashboard() {
 			</div>
 
 			{/* Sections Row: Missions + Orders + Supplies */}
-			<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+			<div className="dash-sections-row">
 				{/* Today's Missions */}
 				<section className="section" style={{ marginTop: 0 }}>
 					<div className="section-head">

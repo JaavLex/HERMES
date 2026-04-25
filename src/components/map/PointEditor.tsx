@@ -53,10 +53,8 @@ export default function PointEditor({
 						display: 'flex',
 						gap: '12px',
 						alignItems: 'center',
-						border: '1px solid #d1d5db',
 						padding: '8px 12px',
 						borderRadius: '6px',
-						backgroundColor: '#f9fafb',
 					}}
 				>
 					<span style={{ fontSize: '13px', fontWeight: '600', color: '#374151' }}>

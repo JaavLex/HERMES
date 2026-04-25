@@ -19,40 +19,14 @@ export default function PlatoonChat() {
 	const [loading, setLoading] = useState(true);
 	const [sending, setSending] = useState(false);
 	const [currentUserId, setCurrentUserId] = useState<string>('');
-	const messagesEndRef = useRef<HTMLDivElement>(null);
 	const chatContainerRef = useRef<HTMLDivElement>(null);
-	const isInitialMount = useRef(true);
-
-	const scrollToBottom = () => {
-		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-	};
 
 	useEffect(() => {
-		console.log('[PlatoonChat] Component mounted');
 		fetchMessages();
 		fetchCurrentUser();
-		// Poll for new messages every 5 seconds
 		const interval = setInterval(fetchMessages, 5000);
 		return () => clearInterval(interval);
 	}, []);
-
-	useEffect(() => {
-		// Don't auto-scroll on initial mount to prevent unwanted scrolling on mobile dashboard
-		if (isInitialMount.current) {
-			isInitialMount.current = false;
-			return;
-		}
-
-		// Only auto-scroll to bottom if user is already near bottom of chat
-		if (chatContainerRef.current) {
-			const { scrollTop, scrollHeight, clientHeight } = chatContainerRef.current;
-			const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
-
-			if (isNearBottom) {
-				scrollToBottom();
-			}
-		}
-	}, [messages]);
 
 	const fetchCurrentUser = async () => {
 		try {
@@ -223,7 +197,6 @@ export default function PlatoonChat() {
 						</div>
 					))
 				)}
-				<div ref={messagesEndRef} />
 			</div>
 
 			<form className="chat-input-form" onSubmit={handleSendMessage}>

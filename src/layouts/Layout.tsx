@@ -71,7 +71,7 @@ export default function Layout({ children }: LayoutProps) {
 	const [theme, setTheme] = useState<'light' | 'dark'>(
 		(typeof document !== 'undefined' &&
 			(document.documentElement.dataset.theme as 'light' | 'dark')) ||
-			'light'
+			'light',
 	);
 	const toggleTheme = () => {
 		const next = theme === 'light' ? 'dark' : 'light';
@@ -113,12 +113,23 @@ export default function Layout({ children }: LayoutProps) {
 						}}
 					>
 						{!sidebarCollapsed && (
-							<div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+							<div
+								style={{
+									display: 'flex',
+									flexDirection: 'column',
+									alignItems: 'center',
+									gap: 10,
+									flex: 1,
+									minWidth: 0,
+								}}
+							>
 								<div
 									style={{
-										width: 28, height: 28,
+										width: 28,
+										height: 28,
 										background: 'var(--olive)',
-										display: 'grid', placeItems: 'center',
+										display: 'grid',
+										placeItems: 'center',
 										flexShrink: 0,
 										borderRadius: 2,
 									}}
@@ -230,20 +241,23 @@ export default function Layout({ children }: LayoutProps) {
 								<div className="mobile-menu-user-section">
 									<div
 										style={{
-											fontSize: '11px',
-											color: 'var(--olive-dark)',
+											fontSize: '10px',
+											color: 'var(--muted)',
 											marginBottom: '4px',
-											fontWeight: '500',
+											fontWeight: 600,
+											letterSpacing: '0.08em',
+											textTransform: 'uppercase',
+											fontFamily: "'IBM Plex Mono', monospace",
 										}}
 									>
 										{t('auth.loggedInAs')}
 									</div>
 									<div
 										style={{
-											fontWeight: 'bold',
+											fontWeight: 700,
 											marginBottom: '12px',
 											fontSize: '15px',
-											color: 'var(--text-dark)',
+											color: 'var(--text)',
 										}}
 									>
 										{user.firstName} {user.lastName}
@@ -266,17 +280,20 @@ export default function Layout({ children }: LayoutProps) {
 										style={{
 											width: '100%',
 											padding: '10px 16px',
-											background: 'rgba(212, 175, 55, 0.15)',
-											border: '1px solid rgba(212, 175, 55, 0.4)',
-											borderRadius: '8px',
-											color: '#d4af37',
+											background: 'var(--olive-soft)',
+											border: '1px solid var(--olive)',
+											borderRadius: '3px',
+											color: 'var(--olive)',
 											cursor: 'pointer',
 											display: 'flex',
 											alignItems: 'center',
 											justifyContent: 'center',
 											gap: '8px',
-											fontSize: '14px',
-											fontWeight: '500',
+											fontSize: '13px',
+											fontWeight: 600,
+											letterSpacing: '0.04em',
+											textTransform: 'uppercase',
+											fontFamily: "'IBM Plex Mono', monospace",
 											marginBottom: '8px',
 										}}
 									>
@@ -292,27 +309,33 @@ export default function Layout({ children }: LayoutProps) {
 												alignItems: 'center',
 												gap: '8px',
 												padding: '10px',
-												background: 'rgba(85, 107, 47, 0.08)',
-												borderRadius: '8px',
+												background: 'var(--surface)',
+												border: '1px solid var(--hairline)',
+												borderRadius: '3px',
 												marginBottom: '12px',
 											}}
 										>
 											<div style={{ flex: 1, fontSize: '12px' }}>
 												<div
 													style={{
-														color: 'var(--olive-dark)',
-														marginBottom: '2px',
-														fontWeight: '500',
+														color: 'var(--muted)',
+														marginBottom: '4px',
+														fontWeight: 600,
+														fontSize: '10px',
+														letterSpacing: '0.08em',
+														textTransform: 'uppercase',
+														fontFamily: "'IBM Plex Mono', monospace",
 													}}
 												>
-													Invite Code:
+													Invite Code
 												</div>
 												<div
 													style={{
-														fontWeight: 'bold',
+														fontWeight: 700,
 														fontSize: '16px',
 														letterSpacing: '2px',
-														color: 'var(--text-dark)',
+														color: 'var(--text)',
+														fontFamily: "'IBM Plex Mono', monospace",
 													}}
 												>
 													{currentPlatoon.inviteCode}
@@ -323,12 +346,13 @@ export default function Layout({ children }: LayoutProps) {
 												style={{
 													padding: '8px',
 													cursor: 'pointer',
-													borderRadius: '6px',
+													borderRadius: '3px',
 													background: inviteCodeCopied
-														? 'rgba(74, 222, 128, 0.15)'
-														: 'rgba(85, 107, 47, 0.15)',
-													color: inviteCodeCopied ? '#16a34a' : 'var(--olive-dark)',
-													transition: 'all 0.2s ease',
+														? 'var(--olive-soft)'
+														: 'var(--surface-2)',
+													border: `1px solid ${inviteCodeCopied ? 'var(--olive)' : 'var(--hairline)'}`,
+													color: inviteCodeCopied ? 'var(--olive)' : 'var(--text-2)',
+													transition: 'all 0.15s ease',
 												}}
 											>
 												{inviteCodeCopied ? <Check size={18} /> : <Copy size={18} />}
@@ -338,7 +362,7 @@ export default function Layout({ children }: LayoutProps) {
 
 									<div
 										style={{
-											borderTop: '1px solid rgba(85, 107, 47, 0.2)',
+											borderTop: '1px solid var(--hairline)',
 											paddingTop: '12px',
 											marginBottom: '12px',
 										}}
@@ -370,18 +394,22 @@ export default function Layout({ children }: LayoutProps) {
 									style={{
 										width: '100%',
 										padding: '10px 16px',
-										background: 'rgba(255,0,0,0.1)',
-										border: '1px solid rgba(255,0,0,0.3)',
-										borderRadius: '8px',
-										color: 'var(--error)',
+										background: 'var(--red-soft)',
+										border: '1px solid var(--red)',
+										borderRadius: '3px',
+										color: 'var(--red)',
 										cursor: 'pointer',
 										display: 'flex',
 										alignItems: 'center',
 										justifyContent: 'center',
 										gap: '8px',
-										fontSize: '14px',
-										fontWeight: '500',
+										fontSize: '13px',
+										fontWeight: 600,
+										letterSpacing: '0.04em',
+										textTransform: 'uppercase',
+										fontFamily: "'IBM Plex Mono', monospace",
 										marginTop: '12px',
+										gridColumn: '1 / -1',
 									}}
 								>
 									<LogOut size={16} />
@@ -469,14 +497,25 @@ export default function Layout({ children }: LayoutProps) {
 					{!sidebarCollapsed && user && (
 						<div style={{ marginBottom: '16px' }}>
 							{/* Avatar + name row */}
-							<div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
+							<div
+								style={{
+									display: 'flex',
+									gap: 10,
+									alignItems: 'center',
+									marginBottom: 10,
+								}}
+							>
 								<div
 									style={{
-										width: 32, height: 32, flexShrink: 0,
+										width: 32,
+										height: 32,
+										flexShrink: 0,
 										background: 'var(--surface-2)',
 										border: '1px solid var(--hairline)',
-										display: 'grid', placeItems: 'center',
-										fontWeight: 700, fontSize: 12,
+										display: 'grid',
+										placeItems: 'center',
+										fontWeight: 700,
+										fontSize: 12,
 										color: 'var(--text-2)',
 										fontFamily: "'IBM Plex Mono', monospace",
 									}}
@@ -484,7 +523,16 @@ export default function Layout({ children }: LayoutProps) {
 									{(user.firstName?.[0] ?? '') + (user.lastName?.[0] ?? '')}
 								</div>
 								<div style={{ flex: 1, minWidth: 0 }}>
-									<div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+									<div
+										style={{
+											fontWeight: 600,
+											fontSize: 13,
+											color: 'var(--text)',
+											whiteSpace: 'nowrap',
+											overflow: 'hidden',
+											textOverflow: 'ellipsis',
+										}}
+									>
 										{user.firstName} {user.lastName}
 									</div>
 								</div>

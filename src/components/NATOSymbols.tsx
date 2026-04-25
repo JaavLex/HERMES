@@ -235,7 +235,7 @@ export const NATOSymbol: React.FC<NATOSymbolProps> = ({
 			);
 
 		case 'PEN':
-			// NATO Point d'Entrée (Entry Point) Symbol - pentagon with PEN text, point at bottom
+			// NATO Point encolonnement (Entry Point) Symbol - pentagon with PEN text, point at bottom
 			return (
 				<svg
 					style={baseStyle}
@@ -279,7 +279,7 @@ export const NATOSymbol: React.FC<NATOSymbolProps> = ({
 			);
 
 		case 'PEC':
-			// NATO Point de Contrôle (Exit/Control Point) Symbol - pentagon with PEC text, point at bottom
+			// NATO Point eclatement (Exit/Control Point) Symbol - pentagon with PEC text, point at bottom
 			return (
 				<svg
 					style={baseStyle}
