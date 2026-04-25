@@ -15,18 +15,14 @@ export default function PointsPanel({ points, isMobile = false, onDeletePoint }:
 
 	if (isMobile) {
 		return (
-			<div className="card" style={{ marginBottom: '16px' }}>
-				<div className="card-header">
-					<h2 className="card-title" style={{ fontSize: '16px' }}>
-						{t('map.operationalPointsList')}
-					</h2>
-					<p style={{ fontSize: '12px', margin: 0 }}>
-						{points.length} {t('map.points')}
-					</p>
+			<div className="panel" style={{ marginBottom: '16px' }}>
+				<div className="panel-head">
+					<h3>{t('map.operationalPointsList')}</h3>
+					<span className="cell-muted">{points.length} {t('map.points')}</span>
 				</div>
-				<div style={{ padding: '8px' }}>
+				<div className="panel-body">
 					{points.length === 0 ? (
-						<div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
+						<div className="cell-muted" style={{ textAlign: 'center' }}>
 							{t('map.noPointsLoaded')}
 						</div>
 					) : (
@@ -34,46 +30,20 @@ export default function PointsPanel({ points, isMobile = false, onDeletePoint }:
 							{points.map(point => {
 								const swissCoords = wgs84ToSwiss(point.lat, point.lng);
 								return (
-									<div
-										key={point.id}
-										style={{
-											border: '1px solid #e5e7eb',
-											borderRadius: '8px',
-											padding: '12px',
-											backgroundColor: '#f9fafb',
-										}}
-									>
-										<div
-											style={{
-												display: 'flex',
-												justifyContent: 'space-between',
-												alignItems: 'flex-start',
-												marginBottom: '8px',
-											}}
-										>
-											<div
-												style={{
-													display: 'flex',
-													alignItems: 'center',
-													gap: '8px',
-													flex: 1,
-												}}
-											>
+									<div key={point.id} className="panel" style={{ padding: '12px' }}>
+										<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+											<div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
 												<NATOSymbol type={point.type} size={28} />
 												<div>
-													<strong style={{ fontSize: '14px' }}>{point.name}</strong>
+													<strong>{point.name}</strong>
 													<div>
 														<span
-															className={`status ${
-																point.type === 'EARL'
-																	? 'status-operational'
-																	: point.type === 'LOG_POINT'
-																	? 'status-present'
-																	: point.type === 'ILT'
-																	? 'status-absent'
-																	: 'status-repair'
+															className={`status-badge ${
+																point.type === 'EARL' ? 'is-ok'
+																: point.type === 'LOG_POINT' ? 'is-info'
+																: point.type === 'ILT' ? 'is-warn'
+																: ''
 															}`}
-															style={{ fontSize: '10px', padding: '2px 6px' }}
 														>
 															{point.type}
 														</span>
@@ -81,58 +51,21 @@ export default function PointsPanel({ points, isMobile = false, onDeletePoint }:
 												</div>
 											</div>
 											<button
-												className="btn btn-small btn-danger"
+												className="btn btn-danger btn-icon btn-sm"
 												onClick={() => onDeletePoint(point.id)}
 												title={t('map.deletePoint')}
-												style={{
-													padding: '4px 8px',
-													minWidth: 'unset',
-													width: 'auto',
-													flexShrink: 0,
-													display: 'flex',
-													alignItems: 'center',
-													justifyContent: 'center',
-												}}
 											>
 												<Trash2 size={14} />
 											</button>
 										</div>
-										<div
-											style={{
-												display: 'grid',
-												gridTemplateColumns: '1fr 1fr',
-												gap: '8px',
-												fontSize: '11px',
-												fontFamily: 'monospace',
-												backgroundColor: '#fff',
-												padding: '8px',
-												borderRadius: '4px',
-												border: '1px solid #e5e7eb',
-											}}
-										>
-											<div>
-												<div
-													style={{
-														color: '#6b7280',
-														fontSize: '10px',
-														marginBottom: '2px',
-													}}
-												>
-													WGS84
-												</div>
+										<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+											<div className="mono" style={{ fontSize: '11px' }}>
+												<div className="cell-muted" style={{ fontSize: '10px' }}>WGS84</div>
 												<div>{point.lat.toFixed(5)}</div>
 												<div>{point.lng.toFixed(5)}</div>
 											</div>
-											<div>
-												<div
-													style={{
-														color: '#6b7280',
-														fontSize: '10px',
-														marginBottom: '2px',
-													}}
-												>
-													Swiss LV95
-												</div>
+											<div className="mono" style={{ fontSize: '11px' }}>
+												<div className="cell-muted" style={{ fontSize: '10px' }}>Swiss LV95</div>
 												<div>E: {Math.round(swissCoords.east)}</div>
 												<div>N: {Math.round(swissCoords.north)}</div>
 											</div>
@@ -149,12 +82,12 @@ export default function PointsPanel({ points, isMobile = false, onDeletePoint }:
 
 	// Desktop table layout
 	return (
-		<div className="card" style={{ marginBottom: '16px' }}>
-			<div className="card-header">
-				<h2 className="card-title">{t('map.operationalPointsList')}</h2>
-				<p>{t('map.allPointsDescription')}</p>
+		<div className="panel" style={{ marginBottom: '16px' }}>
+			<div className="panel-head">
+				<h3>{t('map.operationalPointsList')}</h3>
+				<span className="cell-muted">{t('map.allPointsDescription')}</span>
 			</div>
-			<table className="table">
+			<table className="data-table">
 				<thead>
 					<tr>
 						<th>{t('map.symbol')}</th>
@@ -170,7 +103,7 @@ export default function PointsPanel({ points, isMobile = false, onDeletePoint }:
 						const swissCoords = wgs84ToSwiss(point.lat, point.lng);
 						return (
 							<tr key={point.id}>
-								<td style={{ textAlign: 'center', padding: '8px' }}>
+								<td style={{ textAlign: 'center' }}>
 									<NATOSymbol type={point.type} size={32} />
 								</td>
 								<td>
@@ -178,31 +111,24 @@ export default function PointsPanel({ points, isMobile = false, onDeletePoint }:
 								</td>
 								<td>
 									<span
-										className={`status ${
-											point.type === 'EARL'
-												? 'status-operational'
-												: point.type === 'LOG_POINT'
-												? 'status-present'
-												: point.type === 'ILT'
-												? 'status-absent'
-												: 'status-repair'
+										className={`status-badge ${
+											point.type === 'EARL' ? 'is-ok'
+											: point.type === 'LOG_POINT' ? 'is-info'
+											: point.type === 'ILT' ? 'is-warn'
+											: ''
 										}`}
 									>
 										{point.type}
 									</span>
 								</td>
 								<td>
-									<div style={{ fontSize: '12px', fontFamily: 'monospace' }}>
-										<div>
-											{t('map.lat')}: {point.lat.toFixed(6)}°
-										</div>
-										<div>
-											{t('map.lng')}: {point.lng.toFixed(6)}°
-										</div>
+									<div className="mono" style={{ fontSize: '12px' }}>
+										<div>{t('map.lat')}: {point.lat.toFixed(6)}°</div>
+										<div>{t('map.lng')}: {point.lng.toFixed(6)}°</div>
 									</div>
 								</td>
 								<td>
-									<div style={{ fontSize: '12px', fontFamily: 'monospace' }}>
+									<div className="mono" style={{ fontSize: '12px' }}>
 										<div>
 											{t('map.east')}:{' '}
 											{formatSwissCoordinates(swissCoords.east, 0).split(' / ')[0]}
@@ -215,7 +141,7 @@ export default function PointsPanel({ points, isMobile = false, onDeletePoint }:
 								</td>
 								<td>
 									<button
-										className="btn btn-small btn-danger"
+										className="btn btn-danger btn-icon btn-sm"
 										onClick={() => onDeletePoint(point.id)}
 										title={t('map.deletePoint')}
 									>
@@ -228,7 +154,7 @@ export default function PointsPanel({ points, isMobile = false, onDeletePoint }:
 				</tbody>
 			</table>
 			{points.length === 0 && (
-				<div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
+				<div className="panel-body cell-muted" style={{ textAlign: 'center' }}>
 					{t('map.noPointsLoaded')}
 				</div>
 			)}

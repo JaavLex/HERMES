@@ -32,32 +32,17 @@ export default function MapToolbar({
 	const { t } = useTranslation();
 
 	return (
-		<div className="card" style={{ marginTop: '16px', padding: '16px' }}>
-			<div
-				style={{
-					display: 'flex',
-					gap: '12px',
-					alignItems: 'center',
-					flexWrap: 'wrap',
-				}}
-			>
+		<div className="panel" style={{ marginTop: '16px' }}>
+			<div className="panel-body filter-row">
 				<button
-					className="btn btn-secondary"
+					className="btn btn-ghost btn-sm"
 					onClick={() => setShowPointsList(!showPointsList)}
 				>
 					<List size={16} />
 					{showPointsList ? t('map.hidePointsList') : t('map.showPointsList')}
 				</button>
 
-				<div
-					style={{
-						borderLeft: '2px solid #4a5d23',
-						height: '30px',
-						margin: '0 4px',
-					}}
-				/>
-
-				<strong style={{ marginRight: '4px' }}>{t('map.generateRoutes')}:</strong>
+				<span className="uppercase-label">{t('map.generateRoutes')}</span>
 				<select
 					value={selectedLogPoint}
 					onChange={e => setSelectedLogPoint(e.target.value)}
@@ -71,7 +56,7 @@ export default function MapToolbar({
 						</option>
 					))}
 				</select>
-				<span style={{ fontWeight: 'bold' }}>→</span>
+				<span>→</span>
 				<select
 					value={selectedILT}
 					onChange={e => setSelectedILT(e.target.value)}
@@ -86,27 +71,17 @@ export default function MapToolbar({
 					))}
 				</select>
 				<button
-					className="btn btn-success"
+					className="btn btn-primary btn-sm"
 					onClick={onGenerateRoutes}
 					disabled={!selectedLogPoint || !selectedILT || isGeneratingRoutes}
-					style={{ marginLeft: '8px' }}
 				>
 					<Route size={16} />
 					{isGeneratingRoutes ? t('map.generatingRoutes') : t('map.planSmartRoutes')}
 				</button>
 
-				<div
-					style={{
-						borderLeft: '2px solid #4a5d23',
-						height: '30px',
-						margin: '0 16px',
-					}}
-				/>
-
 				<button
 					className="btn btn-primary"
 					onClick={onOpenConvoyPlanner}
-					style={{ backgroundColor: '#1e3a5f', borderColor: '#1e3a5f' }}
 				>
 					<Truck size={16} />
 					{t('map.convoyItineraryPlanner')}

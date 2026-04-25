@@ -16,11 +16,6 @@ interface RoutesPanelProps {
 	onDeleteRoute: (id: string) => Promise<void>;
 }
 
-const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
-	PRIMARY: { bg: '#22c55e', text: 'white' },
-	DECOY: { bg: '#ef4444', text: 'white' },
-	WAITING_LOOP: { bg: '#3b82f6', text: 'white' },
-};
 
 export default function RoutesPanel({
 	routes,
@@ -92,16 +87,16 @@ export default function RoutesPanel({
 	const pairTypeIndexes: Record<string, number> = {};
 
 	return (
-		<div className="card">
-			<div className="card-header">
-				<h2 className="card-title">{t('map.generatedRoutes')}</h2>
-				<p style={{ fontSize: '12px', color: '#666' }}>
-					{routes.length} {t('map.routesCount')} in{' '}
+		<div className="panel">
+			<div className="panel-head">
+				<h3>{t('map.generatedRoutes')}</h3>
+				<span className="cell-muted">
+					{routes.length} {t('map.routesCount')} &middot;{' '}
 					{sortedGroupEntries.length} {t('map.groupsCount')}
-				</p>
+				</span>
 			</div>
 
-			<div style={{ padding: '16px' }}>
+			<div className="panel-body">
 				{sortedGroupEntries.map(([key, group]) => {
 					const ptKey = `${group.fromPoint}→${group.toPoint}|${group.routeType}`;
 					if (!pairTypeIndexes[ptKey]) pairTypeIndexes[ptKey] = 1;
@@ -109,7 +104,6 @@ export default function RoutesPanel({
 
 					const isExpanded = expandedGroups.has(key);
 					const hasDuplicates = group.routes.length > 1;
-					const typeStyle = TYPE_COLORS[group.routeType] ?? { bg: '#6b7280', text: 'white' };
 
 					const typeLabel =
 						group.routeType === 'PRIMARY'
@@ -118,6 +112,11 @@ export default function RoutesPanel({
 							? t('map.routeTypes.DECOY')
 							: t('map.routeTypes.WAITING_LOOP');
 
+					const typeBadgeClass =
+						group.routeType === 'PRIMARY' ? 'is-ok'
+						: group.routeType === 'DECOY' ? 'is-danger'
+						: 'is-info';
+
 					const displayName = `${group.fromPoint} → ${group.toPoint}${
 						pairTypeCounts[ptKey] > 1 ? ` #${currentIndex}` : ''
 					}`;
@@ -125,61 +124,22 @@ export default function RoutesPanel({
 					return (
 						<div
 							key={key}
-							style={{
-								marginBottom: '12px',
-								border: '1px solid #d1d5db',
-								borderRadius: '8px',
-								overflow: 'hidden',
-							}}
+							className="panel"
+							style={{ marginBottom: '12px', overflow: 'hidden' }}
 						>
 							<div
 								onClick={() => toggleGroup(key)}
-								style={{
-									display: 'flex',
-									alignItems: 'center',
-									gap: '8px',
-									padding: isMobile ? '10px 12px' : '12px 16px',
-									backgroundColor: '#f9fafb',
-									cursor: 'pointer',
-									userSelect: 'none',
-									borderBottom: isExpanded ? '1px solid #d1d5db' : 'none',
-									flexWrap: 'wrap',
-								}}
+								className="panel-head"
+								style={{ cursor: 'pointer', userSelect: 'none', flexWrap: 'wrap' }}
 							>
 								{isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-								<span
-									style={{
-										backgroundColor: typeStyle.bg,
-										color: typeStyle.text,
-										padding: '2px 8px',
-										borderRadius: '4px',
-										fontSize: '11px',
-										fontWeight: 'bold',
-										flexShrink: 0,
-									}}
-								>
+								<span className={`status-badge ${typeBadgeClass}`} style={{ flexShrink: 0 }}>
 									{typeLabel}
 								</span>
-								<strong
-									style={{
-										flex: 1,
-										minWidth: isMobile ? '100px' : 'auto',
-										wordBreak: 'break-word',
-										fontSize: isMobile ? '14px' : 'inherit',
-									}}
-								>
+								<strong style={{ flex: 1, minWidth: isMobile ? '100px' : 'auto', wordBreak: 'break-word' }}>
 									{displayName}
 								</strong>
-								<span
-									style={{
-										backgroundColor: '#4b5320',
-										color: 'white',
-										padding: '2px 8px',
-										borderRadius: '12px',
-										fontSize: '12px',
-										flexShrink: 0,
-									}}
-								>
+								<span className="chip" style={{ flexShrink: 0 }}>
 									{group.routes.length}{' '}
 									{group.routes.length === 1
 										? t('map.routeSingular')
@@ -188,47 +148,37 @@ export default function RoutesPanel({
 							</div>
 
 							{isExpanded && (
-								<div style={{ padding: '8px', overflowX: 'auto' }}>
+								<div style={{ overflowX: 'auto' }}>
 									{isMobile ? (
-										<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+										<div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
 											{group.routes.map((route, idx) => (
-												<div
-													key={route.id}
-													style={{
-														padding: '12px',
-														backgroundColor: 'white',
-														borderRadius: '6px',
-														border: '1px solid #e5e7eb',
-													}}
-												>
-													<div style={{ fontWeight: 'bold', marginBottom: '4px' }}>
-														{route.name}
-														{hasDuplicates && (
-															<span style={{ color: '#666', marginLeft: '4px' }}>
-																#{idx + 1}
-															</span>
-														)}
+												<div key={route.id} className="panel">
+													<div className="panel-head">
+														<strong>
+															{route.name}
+															{hasDuplicates && (
+																<span className="cell-muted" style={{ marginLeft: '4px' }}>
+																	#{idx + 1}
+																</span>
+															)}
+														</strong>
+														<span className="cell-muted">{formatRouteDate(route.createdAt)}</span>
 													</div>
-													<div
-														style={{ fontSize: '12px', color: '#666', marginBottom: '8px' }}
-													>
-														{formatRouteDate(route.createdAt)}
-													</div>
-													<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+													<div className="panel-body filter-row">
 														<button
-															className="btn btn-small btn-primary"
+															className="btn btn-primary btn-sm"
 															onClick={() => printRouteUtil(route, t)}
 														>
 															<Printer size={12} /> {t('common.print')}
 														</button>
 														<button
-															className="btn btn-small btn-secondary"
+															className="btn btn-ghost btn-sm"
 															onClick={() => exportRoute(route.id, 'geojson')}
 														>
 															<Download size={12} /> GeoJSON
 														</button>
 														<button
-															className="btn btn-small btn-secondary"
+															className="btn btn-ghost btn-sm"
 															onClick={() => exportRoute(route.id, 'gpx')}
 														>
 															<Download size={12} /> GPX
@@ -238,7 +188,7 @@ export default function RoutesPanel({
 											))}
 										</div>
 									) : (
-										<table className="table" style={{ marginBottom: 0 }}>
+										<table className="data-table">
 											<thead>
 												<tr>
 													<th>{t('map.routeName')}</th>
@@ -253,56 +203,48 @@ export default function RoutesPanel({
 														<td>
 															{route.name}
 															{hasDuplicates && (
-																<span style={{ color: '#666', marginLeft: '4px' }}>
+																<span className="cell-muted" style={{ marginLeft: '4px' }}>
 																	#{idx + 1}
 																</span>
 															)}
 														</td>
 														<td>
 															<span
-																className={`status ${
-																	route.type === 'PRIMARY'
-																		? 'status-operational'
-																		: route.type === 'DECOY'
-																		? 'status-repair'
-																		: 'status-present'
+																className={`status-badge ${
+																	route.type === 'PRIMARY' ? 'is-ok'
+																	: route.type === 'DECOY' ? 'is-danger'
+																	: 'is-info'
 																}`}
 															>
 																{route.type}
 															</span>
 														</td>
-														<td style={{ fontSize: '12px', color: '#666' }}>
+														<td className="cell-muted">
 															{formatRouteDate(route.createdAt)}
 														</td>
 														<td>
-															<div
-																style={{
-																	display: 'flex',
-																	gap: '8px',
-																	flexWrap: 'wrap',
-																}}
-															>
+															<div className="filter-row">
 																<button
-																	className="btn btn-small btn-primary"
+																	className="btn btn-primary btn-sm"
 																	onClick={() => onViewRoute(route)}
 																	title={t('map.view')}
 																>
 																	<Eye size={12} /> {t('map.view')}
 																</button>
 																<button
-																	className="btn btn-small btn-secondary"
+																	className="btn btn-ghost btn-sm"
 																	onClick={() => exportRoute(route.id, 'geojson')}
 																>
 																	<Download size={12} /> GeoJSON
 																</button>
 																<button
-																	className="btn btn-small btn-secondary"
+																	className="btn btn-ghost btn-sm"
 																	onClick={() => exportRoute(route.id, 'gpx')}
 																>
 																	<Download size={12} /> GPX
 																</button>
 																<button
-																	className="btn btn-small btn-danger"
+																	className="btn btn-danger btn-icon btn-sm"
 																	onClick={() => handleDeleteRoute(route.id)}
 																>
 																	<Trash2 size={12} />

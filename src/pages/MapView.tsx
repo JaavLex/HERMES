@@ -57,21 +57,12 @@ export default function MapView() {
 	};
 
 	return (
-		<div>
+		<div className="page-container">
 			<div className="page-header">
-				<h1>{t('map.title')}</h1>
-				<p>{t('map.subtitle')}</p>
-				{!isMobile && (
-					<>
-						<p style={{ color: 'blue', fontSize: '12px' }}>
-							Debug: {t('map.debugPointsLoaded')}: {points.length},{' '}
-							{t('map.debugRoutesLoaded')}: {routes.length}
-						</p>
-						<p style={{ color: 'green', fontSize: '12px', fontStyle: 'italic' }}>
-							{t('map.routesUseRealRoadData')}
-						</p>
-					</>
-				)}
+				<div>
+					<h1>{t('map.title')}</h1>
+					<p className="cell-muted">{t('map.subtitle')}</p>
+				</div>
 			</div>
 
 			{isMobile && (
@@ -93,9 +84,6 @@ export default function MapView() {
 					style={{
 						height: isMobile ? '50vh' : 'clamp(300px, 50vh, 600px)',
 						marginBottom: '20px',
-						borderRadius: '8px',
-						overflow: 'hidden',
-						border: '2px solid #4b5320',
 					}}
 				>
 					<LeafletMap
@@ -163,14 +151,16 @@ export default function MapView() {
 			/>
 
 			{!isMobile && pointMgmt.isAddingPoint && !pointMgmt.useSwissCoords && (
-				<div className="card">
-					<div className="card-header">
-						<h2 className="card-title">{t('map.addNewPoint')}</h2>
+				<div className="panel">
+					<div className="panel-head">
+						<h3>{t('map.addNewPoint')}</h3>
 					</div>
-					<p>
-						{t('map.clickMapToPlace')} {t(`map.pointTypes.${pointMgmt.newPointType}`)}{' '}
-						{t('map.pointNamed')} "{pointMgmt.newPointName}"
-					</p>
+					<div className="panel-body">
+						<p>
+							{t('map.clickMapToPlace')} {t(`map.pointTypes.${pointMgmt.newPointType}`)}{' '}
+							{t('map.pointNamed')} "{pointMgmt.newPointName}"
+						</p>
+					</div>
 				</div>
 			)}
 

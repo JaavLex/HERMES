@@ -19,52 +19,30 @@ export default function MobileHeader({
 	return (
 		<>
 			{/* Mobile Disclaimer */}
-			<div
-				className="card"
-				style={{
-					backgroundColor: '#fef3c7',
-					borderColor: '#f59e0b',
-					marginBottom: '16px',
-				}}
-			>
-				<div
-					style={{
-						display: 'flex',
-						gap: '12px',
-						alignItems: 'flex-start',
-						padding: '12px 16px',
-					}}
-				>
-					<AlertTriangle size={24} style={{ color: '#d97706', flexShrink: 0 }} />
-					<div>
-						<strong style={{ color: '#92400e' }}>
-							{t('map.mobileDisclaimer.title')}
-						</strong>
-						<p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#78350f' }}>
-							{t('map.mobileDisclaimer.message')}
-						</p>
-					</div>
+			<div className="alert-strip is-warn" style={{ marginBottom: '16px' }}>
+				<AlertTriangle size={16} style={{ flexShrink: 0 }} />
+				<div>
+					<strong>{t('map.mobileDisclaimer.title')}</strong>
+					<p style={{ margin: '4px 0 0 0', fontSize: '13px' }}>
+						{t('map.mobileDisclaimer.message')}
+					</p>
 				</div>
 			</div>
 
-			{/* Map toggle */}
-			<div style={{ marginBottom: '16px' }}>
+			{/* Map + Points toggles */}
+			<div className="filter-row" style={{ marginBottom: '16px' }}>
 				<button
-					className={`btn ${showMap ? 'btn-warning' : 'btn-primary'}`}
+					className={`btn ${showMap ? 'btn-ghost' : 'btn-primary'} btn-sm`}
 					onClick={() => setShowMap(!showMap)}
-					style={{ width: '100%', justifyContent: 'center' }}
+					style={{ flex: 1, justifyContent: 'center' }}
 				>
 					<Map size={16} />
 					{showMap ? t('map.hideMap') : t('map.showMap')}
 				</button>
-			</div>
-
-			{/* Points list toggle */}
-			<div style={{ marginBottom: '16px' }}>
 				<button
-					className={`btn ${showPointsList ? 'btn-warning' : 'btn-secondary'}`}
+					className={`btn ${showPointsList ? 'btn-ghost' : 'btn-ghost'} btn-sm`}
 					onClick={() => setShowPointsList(!showPointsList)}
-					style={{ width: '100%', justifyContent: 'center' }}
+					style={{ flex: 1, justifyContent: 'center' }}
 				>
 					<List size={16} />
 					{showPointsList ? t('map.hidePointsList') : t('map.showPointsList')}

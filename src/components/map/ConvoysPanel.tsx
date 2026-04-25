@@ -22,74 +22,37 @@ export default function ConvoysPanel({
 	if (convoys.length === 0) return null;
 
 	return (
-		<div className="card">
-			<div className="card-header">
-				<h2 className="card-title">
-					<Truck size={20} style={{ marginRight: '8px' }} />
-					{t('map.savedConvoyItineraries')}
-				</h2>
-				<p style={{ fontSize: '12px', color: '#666' }}>
-					{convoys.length} {t('map.convoyItinerariesCount')}
-				</p>
+		<div className="panel">
+			<div className="panel-head">
+				<h3><Truck size={16} style={{ marginRight: '6px' }} />{t('map.savedConvoyItineraries')}</h3>
+				<span className="cell-muted">{convoys.length} {t('map.convoyItinerariesCount')}</span>
 			</div>
 
-			<div style={{ padding: '16px' }}>
+			<div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
 				{convoys.map(convoy => (
-					<div
-						key={convoy.id}
-						style={{
-							backgroundColor: '#f8fafc',
-							border: '1px solid #e2e8f0',
-							borderRadius: '8px',
-							padding: isMobile ? '12px' : '16px',
-							marginBottom: '12px',
-						}}
-					>
-						<div
-							style={{
-								display: 'flex',
-								flexDirection: isMobile ? 'column' : 'row',
-								justifyContent: 'space-between',
-								alignItems: 'flex-start',
-								gap: isMobile ? '12px' : '0',
-								marginBottom: '12px',
-							}}
-						>
+					<div key={convoy.id} className="panel">
+						<div className="panel-head" style={{ flexWrap: isMobile ? 'wrap' : 'nowrap', gap: isMobile ? '12px' : undefined }}>
 							<div style={{ flex: 1, minWidth: 0 }}>
-								<h3
-									style={{
-										margin: 0,
-										fontSize: '16px',
-										fontWeight: 'bold',
-										wordBreak: 'break-word',
-									}}
-								>
+								<strong style={{ wordBreak: 'break-word' }}>
 									{convoy.name || t('map.unnamedConvoy')}
-								</h3>
-								<p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#666' }}>
+								</strong>
+								<div className="cell-muted" style={{ fontSize: '12px', marginTop: '2px' }}>
 									{t('map.createdDate')}:{' '}
 									{typeof convoy.createdAt === 'string'
 										? format(new Date(convoy.createdAt), 'dd MMM yyyy HH:mm')
 										: format(convoy.createdAt as Date, 'dd MMM yyyy HH:mm')}
-								</p>
+								</div>
 							</div>
-							<div
-								style={{
-									display: 'flex',
-									gap: '8px',
-									flexWrap: 'wrap',
-									flexShrink: 0,
-								}}
-							>
+							<div className="filter-row" style={{ flexShrink: 0 }}>
 								<button
-									className="btn btn-small btn-primary"
+									className="btn btn-primary btn-sm"
 									onClick={() => printConvoyUtil(convoy, t)}
 								>
 									<Printer size={12} /> {t('common.print')}
 								</button>
 								{!isMobile && (
 									<button
-										className="btn btn-small btn-primary"
+										className="btn btn-ghost btn-sm"
 										onClick={() => onViewConvoy(convoy)}
 									>
 										<Eye size={12} /> {t('map.view')}
@@ -97,7 +60,7 @@ export default function ConvoysPanel({
 								)}
 								{!isMobile && (
 									<button
-										className="btn btn-small btn-danger"
+										className="btn btn-danger btn-icon btn-sm"
 										onClick={() => onDeleteConvoy(convoy.id)}
 									>
 										<Trash2 size={12} />
@@ -106,80 +69,26 @@ export default function ConvoysPanel({
 							</div>
 						</div>
 
-						<div
-							style={{
-								display: 'flex',
-								flexDirection: isMobile ? 'column' : 'row',
-								gap: isMobile ? '8px' : '24px',
-								fontSize: '13px',
-							}}
-						>
+						<div className="panel-body" style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? '8px' : '24px', fontSize: '13px' }}>
 							<div>
-								<span style={{ color: '#16a34a', fontWeight: 'bold' }}>
-									{t('map.pen')}:
-								</span>{' '}
-								{convoy.pen.lat.toFixed(4)}, {convoy.pen.lng.toFixed(4)}
+								<span className="status-badge is-ok">{t('map.pen')}</span>{' '}
+								<span className="mono">{convoy.pen.lat.toFixed(4)}, {convoy.pen.lng.toFixed(4)}</span>
 							</div>
 							<div>
-								<span style={{ color: '#dc2626', fontWeight: 'bold' }}>
-									{t('map.pec')}:
-								</span>{' '}
-								{convoy.pec.lat.toFixed(4)}, {convoy.pec.lng.toFixed(4)}
+								<span className="status-badge is-danger">{t('map.pec')}</span>{' '}
+								<span className="mono">{convoy.pec.lat.toFixed(4)}, {convoy.pec.lng.toFixed(4)}</span>
 							</div>
 							<div>
-								<span style={{ fontWeight: 'bold' }}>{t('map.distance')}:</span>{' '}
+								<strong>{t('map.distance')}:</strong>{' '}
 								{convoy.totalDistance.toFixed(1)} km
 							</div>
-						</div>
-
-						<div
-							style={{
-								display: 'flex',
-								flexDirection: isMobile ? 'column' : 'row',
-								gap: isMobile ? '8px' : '16px',
-								marginTop: '8px',
-								fontSize: '12px',
-								color: '#666',
-							}}
-						>
-							<span style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-								<span
-									style={{
-										backgroundColor: '#2563eb',
-										color: 'white',
-										padding: '2px 6px',
-										borderRadius: '3px',
-									}}
-								>
-									ALPHA
-								</span>
-								<span
-									style={{
-										backgroundColor: '#ec4899',
-										color: 'white',
-										padding: '2px 6px',
-										borderRadius: '3px',
-									}}
-								>
-									BRAVO
-								</span>
-								<span
-									style={{
-										backgroundColor: '#8b5cf6',
-										color: 'white',
-										padding: '2px 6px',
-										borderRadius: '3px',
-									}}
-								>
-									CHARLIE
-								</span>
-							</span>
-							<span>
-								• {convoy.phaseLines.length} {t('map.phaseLines')}
-							</span>
-							<span>
-								• {convoy.rallyPoints.length} {t('map.rallyPoints')}
-							</span>
+							<div className="filter-row cell-muted" style={{ fontSize: '12px', flexWrap: 'wrap' }}>
+								<span className="status-badge is-info">ALPHA</span>
+								<span className="status-badge is-info">BRAVO</span>
+								<span className="status-badge is-info">CHARLIE</span>
+								<span>&middot; {convoy.phaseLines.length} {t('map.phaseLines')}</span>
+								<span>&middot; {convoy.rallyPoints.length} {t('map.rallyPoints')}</span>
+							</div>
 						</div>
 					</div>
 				))}
