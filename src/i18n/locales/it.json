@@ -17,6 +17,19 @@
 		"logout": "Disconnetti",
 		"intro": "Accedi per gestire logistica, personale e operazioni della tua unità."
 	},
+	"vault": {
+		"title": "Canale cifrato",
+		"lede": "Inserisci la passphrase del caveau del plotone per leggere e inviare messaggi cifrati. Il server non può leggere questi contenuti.",
+		"passphrase": "Passphrase del caveau",
+		"unlock": "Sblocca",
+		"unlocking": "Sblocco…",
+		"hint": "La passphrase viene condivisa verbalmente tra i membri del plotone e non viene mai inviata al server. Si blocca automaticamente dopo 15 minuti di inattività.",
+		"locked": "Caveau bloccato",
+		"unlocked": "Caveau sbloccato",
+		"lock": "Blocca",
+		"openPrompt": "Sblocca caveau",
+		"messageLocked": "🔒 Cifrato — sblocca caveau per leggere"
+	},
 	"admin": {
 		"title": "Admin"
 	},

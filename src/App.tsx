@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LookupsProvider } from './contexts/LookupsContext';
+import { VaultProvider, useVault } from './contexts/VaultContext';
 import { AdminGuard } from './components/admin/AdminGuard';
 import AdminLayout from './layouts/AdminLayout';
 import { SplashScreen } from './components/SplashScreen';
@@ -42,6 +43,7 @@ function App() {
 
 	return (
 		<AuthProvider>
+			<VaultProvider>
 			<LookupsProvider>
 				<AuthGuard>
 					<Router>
@@ -91,6 +93,7 @@ function App() {
 					</Router>
 				</AuthGuard>
 			</LookupsProvider>
+			</VaultProvider>
 		</AuthProvider>
 	);
 }
@@ -98,6 +101,10 @@ function App() {
 // Auth guard to show login if not authenticated
 function AuthGuard({ children }: { children: React.ReactNode }) {
 	const { user, currentPlatoon, loading } = useAuth();
+	const { bindPlatoon } = useVault();
+	useEffect(() => {
+		bindPlatoon(currentPlatoon?.id ?? null);
+	}, [currentPlatoon?.id, bindPlatoon]);
 
 	if (loading) {
 		return (

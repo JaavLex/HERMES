@@ -574,7 +574,14 @@ model ChatMessage {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userName  String // Cached name for display
+  // Content: when encVersion=0 this is plaintext; when encVersion>=1 this
+  // is the base64-encoded XChaCha20-Poly1305 ciphertext + tag.
   message   String
+  // 0 = plaintext (legacy), 1 = libsodium XChaCha20-Poly1305 with platoon
+  // key derived from the vault passphrase (Argon2id, in-browser).
+  encVersion Int     @default(0)
+  // Base64-encoded 24-byte nonce. NULL when encVersion=0.
+  encNonce   String?
   createdAt DateTime @default(now())
 
   @@index([platoonId])

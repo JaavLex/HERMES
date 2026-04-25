@@ -17,6 +17,19 @@
 		"logout": "Déconnexion",
 		"intro": "Connectez-vous pour gérer la logistique, le personnel et les opérations de votre unité."
 	},
+	"vault": {
+		"title": "Canal chiffré",
+		"lede": "Entrez la phrase secrète du coffre de la section pour lire et envoyer des messages chiffrés. Le serveur ne peut pas lire ce contenu.",
+		"passphrase": "Phrase secrète",
+		"unlock": "Déverrouiller",
+		"unlocking": "Déverrouillage…",
+		"hint": "La phrase secrète est partagée verbalement entre les membres et n'est jamais envoyée au serveur. Verrouillage automatique après 15 minutes d'inactivité.",
+		"locked": "Coffre verrouillé",
+		"unlocked": "Coffre déverrouillé",
+		"lock": "Verrouiller",
+		"openPrompt": "Déverrouiller le coffre",
+		"messageLocked": "🔒 Chiffré — déverrouiller le coffre pour lire"
+	},
 	"admin": {
 		"title": "Admin"
 	},

@@ -17,6 +17,19 @@
 		"logout": "Log Out",
 		"intro": "Sign in to manage logistics, personnel, and field operations for your unit."
 	},
+	"vault": {
+		"title": "Encrypted channel",
+		"lede": "Enter the platoon vault passphrase to read and send encrypted messages. The server cannot read this content.",
+		"passphrase": "Vault passphrase",
+		"unlock": "Unlock",
+		"unlocking": "Unlocking…",
+		"hint": "Passphrase is shared verbally among platoon members and never sent to the server. Auto-locks after 15 minutes idle.",
+		"locked": "Vault locked",
+		"unlocked": "Vault unlocked",
+		"lock": "Lock",
+		"openPrompt": "Unlock vault",
+		"messageLocked": "🔒 Encrypted — unlock vault to read"
+	},
 	"admin": {
 		"title": "Admin"
 	},

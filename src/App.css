@@ -8068,3 +8068,151 @@ textarea::-moz-placeholder {
 :root[data-theme='light'] .hms-watermark { mix-blend-mode: multiply; }
 :root[data-theme='light'] .hms-watermark__inner { opacity: 0.06; }
 .hms-watermark__cell { line-height: 1; }
+
+/* ======================================================================
+   Vault unlock prompt — modal for entering the platoon passphrase.
+   Restrained, matches dark/light design system.
+   ====================================================================== */
+.vault-prompt {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	background: rgba(0, 0, 0, 0.55);
+	display: grid;
+	place-items: center;
+	padding: 16px;
+}
+.vault-prompt__panel {
+	background: var(--surface);
+	border: 1px solid var(--hairline-strong);
+	width: min(420px, 100%);
+	padding: 24px;
+	box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+}
+.vault-prompt__head {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--olive);
+	margin-bottom: 10px;
+}
+.vault-prompt__lede {
+	margin: 0 0 16px;
+	color: var(--text-2);
+	font-size: 13px;
+	line-height: 1.5;
+}
+.vault-prompt__error {
+	margin-bottom: 12px;
+	padding: 8px 10px;
+	background: var(--red-soft);
+	border-left: 2px solid var(--red);
+	color: var(--red);
+	font-size: 12px;
+}
+.vault-prompt__form {
+	display: grid;
+	gap: 12px;
+}
+.vault-prompt__label {
+	display: grid;
+	gap: 6px;
+	font-size: 12px;
+	color: var(--text-2);
+	font-weight: 500;
+}
+.vault-prompt__input {
+	width: 100%;
+	padding: 10px 12px;
+	background: var(--bg) !important;
+	border: 1px solid var(--hairline-strong) !important;
+	border-radius: 4px;
+	color: var(--text) !important;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 14px;
+	outline: none;
+}
+.vault-prompt__input:focus {
+	border-color: var(--olive) !important;
+	box-shadow: 0 0 0 3px var(--olive-soft);
+}
+.vault-prompt__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 4px;
+}
+.vault-prompt__btn-primary,
+.vault-prompt__btn-secondary {
+	padding: 9px 14px;
+	border-radius: 4px;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	border: 1px solid transparent;
+}
+.vault-prompt__btn-primary {
+	background: var(--olive);
+	color: var(--olive-ink);
+	border-color: var(--olive);
+}
+.vault-prompt__btn-primary:hover:not(:disabled) {
+	background: var(--olive-2);
+}
+.vault-prompt__btn-primary:disabled {
+	opacity: 0.55;
+	cursor: progress;
+}
+.vault-prompt__btn-secondary {
+	background: transparent;
+	color: var(--text-2);
+	border-color: var(--hairline-strong);
+}
+.vault-prompt__btn-secondary:hover:not(:disabled) {
+	background: var(--surface-hover);
+}
+.vault-prompt__hint {
+	margin: 14px 0 0;
+	font-size: 11px;
+	color: var(--muted);
+	line-height: 1.5;
+}
+
+/* Encrypted-message indicator inside chat */
+.chat-msg__locked {
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 12px;
+	color: var(--muted);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.chat-vault-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--hairline);
+	background: var(--surface-2);
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.chat-vault-bar.is-locked { color: var(--amber); }
+.chat-vault-bar.is-unlocked { color: var(--olive); }
+.chat-vault-bar button {
+	margin-left: auto;
+	background: transparent;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	color: inherit;
+	padding: 3px 8px;
+	font: inherit;
+	cursor: pointer;
+}

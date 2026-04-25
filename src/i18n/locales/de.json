@@ -17,6 +17,19 @@
 		"logout": "Abmelden",
 		"intro": "Melden Sie sich an, um Logistik, Personal und Einsätze Ihrer Einheit zu verwalten."
 	},
+	"vault": {
+		"title": "Verschlüsselter Kanal",
+		"lede": "Geben Sie die Zug-Vault-Passphrase ein, um verschlüsselte Nachrichten zu lesen und zu senden. Der Server kann diese Inhalte nicht lesen.",
+		"passphrase": "Vault-Passphrase",
+		"unlock": "Entsperren",
+		"unlocking": "Entsperren…",
+		"hint": "Die Passphrase wird mündlich zwischen Zugmitgliedern geteilt und nie an den Server gesendet. Sperrt automatisch nach 15 Minuten Inaktivität.",
+		"locked": "Vault gesperrt",
+		"unlocked": "Vault entsperrt",
+		"lock": "Sperren",
+		"openPrompt": "Vault entsperren",
+		"messageLocked": "🔒 Verschlüsselt — Vault zum Lesen entsperren"
+	},
 	"admin": {
 		"title": "Admin"
 	},
