@@ -21,13 +21,59 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  // E2EE keypair (per-member wrapping vault).
+  // - publicKey: base64 X25519 public key. Anyone can wrap content keys to it.
+  // - encryptedPrivateKey: base64 ciphertext of the X25519 private key,
+  //   encrypted client-side with a key derived from the user's password
+  //   via Argon2id(password, vaultSalt). Server cannot decrypt.
+  // - encPrivateKeyNonce: base64 24-byte XChaCha20-Poly1305 nonce.
+  // - vaultSalt: base64 16-byte salt for the password→vaultKey KDF.
+  //   Per-user random; required to make the same password yield different
+  //   vault keys per account.
+  // - encPrivateKeyVersion: schema version for future KDF/algorithm migrations.
+  publicKey            String?
+  encryptedPrivateKey  String?
+  encPrivateKeyNonce   String?
+  vaultSalt            String?
+  encPrivateKeyVersion Int      @default(0)
+
   // Many-to-many relationship with platoons
   memberships  PlatoonMembership[]
   chatMessages ChatMessage[]
   activityLogs ActivityLog[]
   webauthnCredentials WebAuthnCredential[]
+  platoonKeyShares    PlatoonKeyShare[]
 
   @@index([email])
+}
+
+// One row per (platoon, user, keyVersion). Stores the platoon master key
+// wrapped to a specific user's X25519 public key via crypto_box_seal. Only
+// that user (with the corresponding private key) can unwrap it.
+//
+// Membership change flow (deferred to a later iteration):
+//   - On member add: existing member wraps current platoon key for the
+//     newcomer's pubkey, INSERTs a new row.
+//   - On member remove: any remaining member generates a new platoon key,
+//     re-wraps for all remaining members at keyVersion+1, DELETEs all
+//     rows for the removed user across versions.
+model PlatoonKeyShare {
+  id          String   @id @default(cuid())
+  platoonId   String
+  platoon     Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Monotonic per-platoon counter. Matches Platoon.currentKeyVersion at
+  // the time this share was minted.
+  keyVersion  Int
+  // base64-encoded crypto_box_seal output: the platoon master key wrapped
+  // to this user's X25519 public key.
+  wrappedKey  String
+  createdAt   DateTime @default(now())
+
+  @@unique([platoonId, userId, keyVersion])
+  @@index([platoonId, keyVersion])
+  @@index([userId])
 }
 
 // FIDO2 / WebAuthn credentials. Each row binds one hardware key (or
@@ -75,6 +121,9 @@ model Platoon {
   name           String // e.g., "Log Platoon 1"
   inviteCode     String   @unique // 6-character code for joining
   invitesEnabled Boolean  @default(true) // Can new members join?
+  // E2EE: monotonic counter incremented every time the platoon master key
+  // is rotated (e.g. on member removal). 0 means E2EE not yet initialized.
+  currentKeyVersion Int   @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -98,6 +147,7 @@ model Platoon {
   convoyItineraries ConvoyItinerary[]
   chatMessages      ChatMessage[]
   reconReports      ReconReport[]
+  keyShares         PlatoonKeyShare[]
 }
 
 model MapPoint {
@@ -342,6 +392,7 @@ model JournalEntry {
   encPayload               String?
   encVersion               Int      @default(0)
   encNonce                 String?
+  keyVersion               Int      @default(0)
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 
@@ -610,11 +661,16 @@ model ChatMessage {
   // Content: when encVersion=0 this is plaintext; when encVersion>=1 this
   // is the base64-encoded XChaCha20-Poly1305 ciphertext + tag.
   message   String
-  // 0 = plaintext (legacy), 1 = libsodium XChaCha20-Poly1305 with platoon
-  // key derived from the vault passphrase (Argon2id, in-browser).
+  // Encryption envelope version:
+  //   0 = plaintext (legacy)
+  //   1 = passphrase-derived shared platoon key (vault v1)
+  //   2 = per-member-wrapped platoon master key (vault v2)
   encVersion Int     @default(0)
   // Base64-encoded 24-byte nonce. NULL when encVersion=0.
   encNonce   String?
+  // Which Platoon.currentKeyVersion was active when this row was encrypted.
+  // 0 for legacy / passphrase rows. >=1 for per-member-wrapped rows.
+  keyVersion Int     @default(0)
   createdAt DateTime @default(now())
 
   @@index([platoonId])

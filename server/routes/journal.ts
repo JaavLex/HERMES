@@ -62,6 +62,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			encPayload,
 			encVersion,
 			encNonce,
+			keyVersion,
 		} = req.body;
 
 		const isEncrypted = (encVersion ?? 0) >= 1;
@@ -69,6 +70,9 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			return res
 				.status(400)
 				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
+		}
+		if ((encVersion ?? 0) >= 2 && !(keyVersion >= 1)) {
+			return res.status(400).json({ error: 'keyVersion required when encVersion >= 2' });
 		}
 
 		const entry = await prisma.journalEntry.create({
@@ -87,6 +91,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				encPayload: isEncrypted ? encPayload : null,
 				encVersion: encVersion ?? 0,
 				encNonce: isEncrypted ? encNonce : null,
+				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion : 0,
 			},
 		});
 
@@ -129,6 +134,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			encPayload,
 			encVersion,
 			encNonce,
+			keyVersion,
 		} = req.body;
 
 		const isEncrypted = (encVersion ?? 0) >= 1;
@@ -136,6 +142,9 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			return res
 				.status(400)
 				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
+		}
+		if ((encVersion ?? 0) >= 2 && !(keyVersion >= 1)) {
+			return res.status(400).json({ error: 'keyVersion required when encVersion >= 2' });
 		}
 
 		const entry = await prisma.journalEntry.update({
@@ -154,6 +163,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 				encPayload: isEncrypted ? encPayload : null,
 				encVersion: encVersion ?? 0,
 				encNonce: isEncrypted ? encNonce : null,
+				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion : 0,
 			},
 		});
 

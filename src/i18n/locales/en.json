@@ -39,6 +39,18 @@
 		"openPrompt": "Unlock vault",
 		"messageLocked": "🔒 Encrypted — unlock vault to read"
 	},
+	"e2eeInit": {
+		"title": "End-to-end encryption",
+		"notInitialized": "This platoon's secure channel is not initialized. The owner must enable it before encrypted content can be created.",
+		"initialized": "Vault active at version {{version}}.",
+		"actionInitialize": "Initialize secure channel",
+		"actionRotate": "Rotate platoon key",
+		"inProgress": "Working…",
+		"success": "Done.",
+		"ownerOnly": "Only the platoon owner can initialize or rotate the key.",
+		"skippedHint": "{{count}} member(s) skipped because they have not registered a keypair yet — they will be unable to read new content until they log in once.",
+		"skippedMembers": "Skipped {{count}} member(s) without a keypair: {{names}}"
+	},
 	"admin": {
 		"title": "Admin"
 	},

@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LookupsProvider } from './contexts/LookupsContext';
-import { VaultProvider, useVault } from './contexts/VaultContext';
+import {
+	MemberVaultProvider,
+	useMemberVault,
+} from './contexts/MemberVaultContext';
 import { AdminGuard } from './components/admin/AdminGuard';
 import AdminLayout from './layouts/AdminLayout';
 import { SplashScreen } from './components/SplashScreen';
@@ -42,8 +45,8 @@ function App() {
 	}
 
 	return (
+		<MemberVaultProvider>
 		<AuthProvider>
-			<VaultProvider>
 			<LookupsProvider>
 				<AuthGuard>
 					<Router>
@@ -93,18 +96,28 @@ function App() {
 					</Router>
 				</AuthGuard>
 			</LookupsProvider>
-			</VaultProvider>
 		</AuthProvider>
+		</MemberVaultProvider>
 	);
 }
 
 // Auth guard to show login if not authenticated
 function AuthGuard({ children }: { children: React.ReactNode }) {
 	const { user, currentPlatoon, loading } = useAuth();
-	const { bindPlatoon } = useVault();
+	const vault = useMemberVault();
 	useEffect(() => {
-		bindPlatoon(currentPlatoon?.id ?? null);
-	}, [currentPlatoon?.id, bindPlatoon]);
+		// Whenever the active platoon changes (from /verify on mount, or
+		// switchPlatoon, or join), re-bind the member vault so
+		// `useMemberVault().platoonKey` reflects the current platoon's
+		// master key. If the keypair isn't unlocked yet (page reload after
+		// session-cookie auth), bind will resolve to 'locked' and the user
+		// will be prompted to unlock when they touch encrypted content.
+		(async () => {
+			await vault.bindPlatoon(currentPlatoon?.id ?? null);
+		})();
+		// vault.bindPlatoon is stable (useCallback); referenced via vault.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [currentPlatoon?.id]);
 
 	if (loading) {
 		return (

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '../config/api';
+import { useMemberVault } from './MemberVaultContext';
 
 interface Platoon {
 	id: string;
@@ -47,6 +48,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const [currentPlatoon, setCurrentPlatoon] = useState<Platoon | null>(null);
 	const [platoons, setPlatoons] = useState<Platoon[]>([]);
 	const [loading, setLoading] = useState(true);
+	// Keep a reference to the member vault so login can bootstrap or
+	// unlock the user's keypair using the password they just entered.
+	const vault = useMemberVault();
 
 	// Verify token on mount
 	useEffect(() => {
@@ -89,6 +93,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		setUser({ ...data.user, role: data.user.role ?? 'USER' });
 		setCurrentPlatoon(data.currentPlatoon);
 		setPlatoons(data.platoons);
+
+		// Bootstrap or unlock the per-member E2EE keypair using the same
+		// password. Failure here is non-fatal — user can still use the
+		// app for non-encrypted features and retry by re-logging.
+		try {
+			await vault.unlockWithPassword(password);
+			if (data.currentPlatoon?.id) {
+				await vault.bindPlatoon(data.currentPlatoon.id);
+			}
+		} catch (e) {
+			console.warn('Vault unlock failed:', e);
+		}
 	};
 
 	const register = async (registerData: RegisterData) => {
@@ -125,6 +141,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 		const data = await response.json();
 		setCurrentPlatoon(data.currentPlatoon);
+		// Re-bind the vault to the newly active platoon. The page reload
+		// below will rerun this anyway, but we update state in case the
+		// reload is suppressed.
+		try {
+			await vault.bindPlatoon(platoonId);
+		} catch {
+			/* non-fatal */
+		}
 
 		// Refresh page to load new platoon data
 		window.location.reload();
@@ -180,6 +204,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			method: 'POST',
 			credentials: 'include',
 		});
+		// Wipe in-memory key material before clearing user state.
+		vault.lock();
 		setUser(null);
 		setCurrentPlatoon(null);
 		setPlatoons([]);

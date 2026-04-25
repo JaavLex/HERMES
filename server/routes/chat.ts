@@ -15,12 +15,19 @@ const sendMessageSchema = z
 		message: z.string().min(1).max(4096),
 		encVersion: z.number().int().min(0).max(255).optional(),
 		encNonce: z.string().max(64).nullable().optional(),
+		// keyVersion only meaningful for encVersion>=2 (per-member-wrapped).
+		// 0 for plaintext or passphrase-vault rows.
+		keyVersion: z.number().int().min(0).max(2147483647).optional(),
 	})
 	.strict()
 	.refine(
 		v =>
 			!v.encVersion || v.encVersion === 0 || (v.encNonce && v.encNonce.length > 0),
 		{ message: 'encNonce required when encVersion >= 1' },
+	)
+	.refine(
+		v => !(v.encVersion && v.encVersion >= 2) || (v.keyVersion && v.keyVersion >= 1),
+		{ message: 'keyVersion required when encVersion >= 2' },
 	);
 
 // GET /api/chat - Get all chat messages for the platoon
@@ -53,7 +60,7 @@ router.post(
 		try {
 			const platoonId = getPlatoonId(req);
 			const userId = getUserId(req);
-			const { message, encVersion, encNonce } = req.body as z.infer<
+			const { message, encVersion, encNonce, keyVersion } = req.body as z.infer<
 				typeof sendMessageSchema
 			>;
 
@@ -73,6 +80,7 @@ router.post(
 					message: encVersion ? message : message.trim(),
 					encVersion: encVersion ?? 0,
 					encNonce: encNonce ?? null,
+					keyVersion: keyVersion ?? 0,
 				},
 			});
 

@@ -4,12 +4,11 @@ import { getDateFnsLocale } from '../i18n';
 import { Plus, Edit2, Trash2, Calendar, FileText, Lock } from 'lucide-react';
 import { format, startOfDay } from 'date-fns';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { useVault } from '../contexts/VaultContext';
+import { useMemberVault } from '../contexts/MemberVaultContext';
 import {
 	encryptJournalFields,
 	decryptJournalEntry,
 } from '../utils/journalCrypto';
-import VaultUnlockPrompt from '../components/VaultUnlockPrompt';
 
 interface JournalEntry {
 	id: string;
@@ -33,7 +32,7 @@ interface JournalEntry {
 
 export default function JournalManager() {
 	const { t } = useTranslation();
-	const vault = useVault();
+	const vault = useMemberVault();
 
 	const isMobile = useMediaQuery('(max-width: 768px)');
 
@@ -41,7 +40,6 @@ export default function JournalManager() {
 	const [isAddingEntry, setIsAddingEntry] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
 	const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
-	const [showVaultPrompt, setShowVaultPrompt] = useState(false);
 
 	const [formData, setFormData] = useState<Partial<JournalEntry>>({
 		date: format(new Date(), 'yyyy-MM-dd'),
@@ -67,7 +65,7 @@ export default function JournalManager() {
 				entries.map(async e => {
 					const { viewable, locked } = await decryptJournalEntry(
 						e,
-						vault.key,
+						vault.platoonKey,
 					);
 					return { ...(viewable as JournalEntry), __locked: locked };
 				}),
@@ -81,9 +79,9 @@ export default function JournalManager() {
 				return same ? prev : decrypted;
 			});
 		})();
-		// We intentionally watch only vault.key; entry refetches handle list changes.
+		// Watch the platoon master key; entry refetches handle list changes.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [vault.key]);
+	}, [vault.platoonKey]);
 
 	const fetchEntries = async () => {
 		try {
@@ -155,11 +153,11 @@ export default function JournalManager() {
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 
-		// Sensitive content must always be written encrypted. If the vault is
-		// locked, prompt for the passphrase rather than silently regressing
-		// to plaintext storage.
-		if (vault.state !== 'unlocked' || !vault.key) {
-			setShowVaultPrompt(true);
+		// Sensitive content must always be written encrypted. If the active
+		// platoon's vault is not initialized, refuse the write — the owner
+		// must run the E2EE init flow first.
+		if (vault.state !== 'unlocked' || !vault.platoonKey) {
+			alert(t('vault.locked'));
 			return;
 		}
 
@@ -179,7 +177,8 @@ export default function JournalManager() {
 					perspectiveLogistics: formData.perspectiveLogistics,
 					perspectiveConduct: formData.perspectiveConduct,
 				},
-				vault.key,
+				vault.platoonKey,
+				vault.keyVersion,
 			);
 
 			const response = await fetch(url, {
@@ -1102,15 +1101,9 @@ export default function JournalManager() {
 						))}
 					</div>
 				)}
-			{showVaultPrompt && (
-				<VaultUnlockPrompt onCancel={() => setShowVaultPrompt(false)} />
-			)}
 			{vault.state !== 'unlocked' && entries.some(e => e.__locked) && (
 				<div className="journal-vault-banner">
-					<Lock size={14} /> {t('vault.locked')} —{' '}
-					<button onClick={() => setShowVaultPrompt(true)}>
-						{t('vault.openPrompt')}
-					</button>
+					<Lock size={14} /> {t('vault.locked')}
 				</div>
 			)}
 			</div>

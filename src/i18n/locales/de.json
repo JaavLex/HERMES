@@ -39,6 +39,18 @@
 		"openPrompt": "Vault entsperren",
 		"messageLocked": "🔒 Verschlüsselt — Vault zum Lesen entsperren"
 	},
+	"e2eeInit": {
+		"title": "Ende-zu-Ende-Verschlüsselung",
+		"notInitialized": "Der sichere Kanal dieses Zugs ist nicht initialisiert. Der Besitzer muss ihn aktivieren, bevor verschlüsselter Inhalt erstellt werden kann.",
+		"initialized": "Vault aktiv in Version {{version}}.",
+		"actionInitialize": "Sicheren Kanal initialisieren",
+		"actionRotate": "Zugschlüssel rotieren",
+		"inProgress": "Arbeite…",
+		"success": "Erledigt.",
+		"ownerOnly": "Nur der Zugführer kann den Schlüssel initialisieren oder rotieren.",
+		"skippedHint": "{{count}} Mitglied(er) übersprungen, da kein Schlüsselpaar registriert ist — sie können neue Inhalte erst nach erstem Login lesen.",
+		"skippedMembers": "{{count}} Mitglied(er) ohne Schlüsselpaar übersprungen: {{names}}"
+	},
 	"admin": {
 		"title": "Admin"
 	},

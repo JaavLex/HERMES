@@ -3,9 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Send, Trash2, MessageCircle, Lock, LockOpen } from 'lucide-react';
 import { format, isToday, isYesterday } from 'date-fns';
 import { getDateFnsLocale } from '../i18n';
-import { useVault } from '../contexts/VaultContext';
-import { encryptMessage, decryptMessage } from '../utils/vaultCrypto';
-import VaultUnlockPrompt from './VaultUnlockPrompt';
+import { useMemberVault } from '../contexts/MemberVaultContext';
+import { useAuth } from '../contexts/AuthContext';
+import {
+	encryptWithPlatoonKey,
+	decryptWithPlatoonKey,
+} from '../utils/memberVault';
+import PlatoonE2EEInit from './PlatoonE2EEInit';
 
 interface ChatMessage {
 	id: string;
@@ -23,13 +27,14 @@ interface RenderedMessage extends ChatMessage {
 
 export default function PlatoonChat() {
 	const { t } = useTranslation();
-	const vault = useVault();
+	const vault = useMemberVault();
+	const { currentPlatoon } = useAuth();
+	const isOwner = !!currentPlatoon?.isOwner;
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [rendered, setRendered] = useState<RenderedMessage[]>([]);
 	const [newMessage, setNewMessage] = useState('');
 	const [loading, setLoading] = useState(true);
 	const [sending, setSending] = useState(false);
-	const [showUnlock, setShowUnlock] = useState(false);
 	const [currentUserId, setCurrentUserId] = useState<string>('');
 	const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -47,10 +52,20 @@ export default function PlatoonChat() {
 			const out: RenderedMessage[] = [];
 			for (const m of messages) {
 				const v = m.encVersion ?? 0;
-				const pt =
-					v === 0
-						? m.message
-						: await decryptMessage(m.message, m.encNonce ?? null, v, vault.key);
+				let pt: string | null;
+				if (v === 0) {
+					pt = m.message;
+				} else if (v === 2) {
+					pt = await decryptWithPlatoonKey(
+						m.message,
+						m.encNonce ?? '',
+						vault.platoonKey,
+					);
+				} else {
+					// v=1 (passphrase vault) is no longer supported in this client.
+					// Render as locked to flag it for migration.
+					pt = null;
+				}
 				out.push({ ...m, plaintext: pt });
 			}
 			if (!cancelled) setRendered(out);
@@ -58,7 +73,7 @@ export default function PlatoonChat() {
 		return () => {
 			cancelled = true;
 		};
-	}, [messages, vault.key]);
+	}, [messages, vault.platoonKey]);
 
 	const fetchCurrentUser = async () => {
 		try {
@@ -90,17 +105,21 @@ export default function PlatoonChat() {
 		e.preventDefault();
 		if (!newMessage.trim() || sending) return;
 
-		// If the vault is unlocked, send ciphertext. Otherwise prompt to
-		// unlock first — sending plaintext to a platoon that's already
-		// using E2EE would be a privacy regression.
-		if (vault.state !== 'unlocked' || !vault.key) {
-			setShowUnlock(true);
+		// Only send ciphertext when the vault is unlocked for the active
+		// platoon. If the platoon hasn't been initialized yet, the user
+		// must have it set up by the owner first; we surface that state.
+		if (vault.state !== 'unlocked' || !vault.platoonKey) {
+			alert(t('vault.locked'));
 			return;
 		}
 
 		setSending(true);
 		try {
-			const enc = await encryptMessage(newMessage.trim(), vault.key);
+			const enc = await encryptWithPlatoonKey(
+				newMessage.trim(),
+				vault.platoonKey,
+				vault.keyVersion,
+			);
 			const response = await fetch('/api/chat', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
@@ -109,6 +128,7 @@ export default function PlatoonChat() {
 					message: enc.message,
 					encVersion: enc.encVersion,
 					encNonce: enc.encNonce,
+					keyVersion: enc.keyVersion,
 				}),
 			});
 
@@ -192,18 +212,24 @@ export default function PlatoonChat() {
 				<span className="chat-count">{messages.length}</span>
 			</div>
 
+			{vault.state === 'uninitialized' && isOwner && (
+				<div style={{ padding: '12px' }}>
+					<PlatoonE2EEInit />
+				</div>
+			)}
+
 			{(hasEncrypted || isUnlocked) && (
 				<div
 					className={`chat-vault-bar ${isUnlocked ? 'is-unlocked' : 'is-locked'}`}
 				>
 					{isUnlocked ? <LockOpen size={12} /> : <Lock size={12} />}
-					<span>{isUnlocked ? t('vault.unlocked') : t('vault.locked')}</span>
-					{isUnlocked ? (
+					<span>
+						{isUnlocked
+							? `${t('vault.unlocked')} (v${vault.keyVersion})`
+							: t('vault.locked')}
+					</span>
+					{isUnlocked && (
 						<button onClick={() => vault.lock()}>{t('vault.lock')}</button>
-					) : (
-						<button onClick={() => setShowUnlock(true)}>
-							{t('vault.openPrompt')}
-						</button>
 					)}
 				</div>
 			)}
@@ -276,9 +302,6 @@ export default function PlatoonChat() {
 				</button>
 			</form>
 
-			{showUnlock && (
-				<VaultUnlockPrompt onCancel={() => setShowUnlock(false)} />
-			)}
 		</div>
 	);
 }

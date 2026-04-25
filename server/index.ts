@@ -17,6 +17,7 @@ const __dirname = path.dirname(__filename);
 import authRoutes from './routes/auth.js';
 import passkeyRoutes from './routes/passkey.js';
 import printRoutes from './routes/print.js';
+import vaultKeysRoutes from './routes/vaultKeys.js';
 import mapRoutes from './routes/map.js';
 import personnelRoutes from './routes/personnel.js';
 import vehiclesRoutes from './routes/vehicles.js';
@@ -220,6 +221,7 @@ app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/auth/passkey', passkeyRoutes);
 app.use('/api/print', printRoutes);
+app.use('/api/vault', vaultKeysRoutes);
 
 // Protected routes (require authentication) - we'll add auth middleware later
 app.use('/api/points', mapRoutes);

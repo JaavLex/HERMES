@@ -8255,3 +8255,96 @@ textarea::-moz-placeholder {
 	font: inherit;
 	cursor: pointer;
 }
+
+/* ======================================================================
+   E2EE init panel — owner action to wrap the platoon master key for
+   each member.
+   ====================================================================== */
+.e2ee-init {
+	background: var(--surface);
+	border: 1px solid var(--hairline);
+	padding: 18px;
+	display: grid;
+	gap: 12px;
+}
+.e2ee-init__head {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--olive);
+}
+.e2ee-init__lede {
+	margin: 0;
+	color: var(--text-2);
+	font-size: 13px;
+}
+.e2ee-init__members {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 4px;
+	max-height: 220px;
+	overflow-y: auto;
+	border: 1px solid var(--hairline);
+	padding: 8px 12px;
+}
+.e2ee-init__members li {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-size: 13px;
+	gap: 12px;
+	padding: 4px 0;
+}
+.e2ee-init__members .muted { color: var(--muted); margin-left: 6px; font-size: 12px; }
+.e2ee-init__status .ok {
+	color: var(--olive);
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.06em;
+}
+.e2ee-init__status .warn {
+	color: var(--amber);
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.06em;
+}
+.e2ee-init__btn {
+	padding: 10px 14px;
+	background: var(--olive);
+	color: var(--olive-ink);
+	border: 1px solid var(--olive);
+	border-radius: 4px;
+	font-weight: 600;
+	font-size: 13px;
+	cursor: pointer;
+}
+.e2ee-init__btn:hover:not(:disabled) { background: var(--olive-2); }
+.e2ee-init__btn:disabled { opacity: 0.55; cursor: progress; }
+.e2ee-init__error {
+	padding: 8px 10px;
+	background: var(--amber-soft);
+	border-left: 2px solid var(--amber);
+	color: var(--amber);
+	font-size: 12px;
+}
+.e2ee-init__success {
+	padding: 8px 10px;
+	background: var(--olive-soft);
+	border-left: 2px solid var(--olive);
+	color: var(--olive);
+	font-size: 12px;
+}
+.e2ee-init__hint {
+	margin: 0;
+	font-size: 11px;
+	color: var(--muted);
+}

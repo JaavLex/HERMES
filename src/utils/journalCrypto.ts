@@ -1,14 +1,19 @@
 /**
- * Journal-entry E2EE helpers.
+ * Journal-entry E2EE helpers (vault v2 — per-member-wrapped platoon key).
  *
  * The plaintext sensitive fields are serialized as JSON, encrypted with
- * the platoon vault key (XChaCha20-Poly1305), and stored as opaque
- * encPayload + encNonce. Server cannot decrypt.
+ * the active platoon master key (XChaCha20-Poly1305), and stored as
+ * opaque encPayload + encNonce + keyVersion. Server cannot decrypt.
  *
  * Legacy entries (encVersion=0) keep their plaintext columns and remain
- * readable normally.
+ * readable normally. Vault v1 entries (encVersion=1) are no longer
+ * decryptable in this client and render as locked — surface a migration
+ * notice to the operator.
  */
-import { encryptMessage, decryptMessage } from './vaultCrypto';
+import {
+	encryptWithPlatoonKey,
+	decryptWithPlatoonKey,
+} from './memberVault';
 
 export interface JournalSensitiveFields {
 	notes?: string | null;
@@ -28,6 +33,7 @@ export interface JournalEntryWire extends JournalSensitiveFields {
 	encPayload?: string | null;
 	encVersion?: number;
 	encNonce?: string | null;
+	keyVersion?: number;
 	createdAt?: string;
 	updatedAt?: string;
 }
@@ -45,27 +51,38 @@ const SENSITIVE_KEYS: (keyof JournalSensitiveFields)[] = [
 ];
 
 /**
- * Build the encrypted-write payload from a populated form object plus the
- * vault key. Returns the fields the server route expects: encPayload,
- * encVersion, encNonce, plus all plaintext sensitive columns set to null
- * so legacy storage is not also written.
+ * Build the encrypted-write payload from a populated form object plus
+ * the platoon master key. Returns the fields the server route expects:
+ * encPayload, encVersion=2, encNonce, keyVersion, plus all plaintext
+ * sensitive columns set to null so legacy storage is not also written.
  */
 export async function encryptJournalFields(
 	fields: JournalSensitiveFields,
-	key: Uint8Array,
-): Promise<Pick<JournalEntryWire, 'encPayload' | 'encVersion' | 'encNonce'> &
-	JournalSensitiveFields> {
+	platoonKey: Uint8Array,
+	keyVersion: number,
+): Promise<
+	Pick<JournalEntryWire, 'encPayload' | 'encVersion' | 'encNonce' | 'keyVersion'> &
+		JournalSensitiveFields
+> {
 	const subset: JournalSensitiveFields = {};
 	for (const k of SENSITIVE_KEYS) {
 		const v = fields[k];
 		if (v !== undefined && v !== null && v !== '') subset[k] = v;
 	}
-	const enc = await encryptMessage(JSON.stringify(subset), key);
-	const out: Pick<JournalEntryWire, 'encPayload' | 'encVersion' | 'encNonce'> &
+	const enc = await encryptWithPlatoonKey(
+		JSON.stringify(subset),
+		platoonKey,
+		keyVersion,
+	);
+	const out: Pick<
+		JournalEntryWire,
+		'encPayload' | 'encVersion' | 'encNonce' | 'keyVersion'
+	> &
 		JournalSensitiveFields = {
 		encPayload: enc.message,
 		encVersion: enc.encVersion,
 		encNonce: enc.encNonce,
+		keyVersion: enc.keyVersion,
 	};
 	for (const k of SENSITIVE_KEYS) out[k] = null;
 	return out;
@@ -81,20 +98,21 @@ export async function encryptJournalFields(
  */
 export async function decryptJournalEntry(
 	entry: JournalEntryWire,
-	key: Uint8Array | null,
+	platoonKey: Uint8Array | null,
 ): Promise<{ viewable: JournalEntryWire; locked: boolean }> {
 	const v = entry.encVersion ?? 0;
 	if (v === 0) return { viewable: entry, locked: false };
-
-	const pt = await decryptMessage(
-		entry.encPayload ?? '',
-		entry.encNonce ?? null,
-		v,
-		key,
-	);
-	if (pt === null) {
+	if (v !== 2) {
+		// v=1 (passphrase vault) is no longer supported by this client.
 		return { viewable: entry, locked: true };
 	}
+
+	const pt = await decryptWithPlatoonKey(
+		entry.encPayload ?? '',
+		entry.encNonce ?? '',
+		platoonKey,
+	);
+	if (pt === null) return { viewable: entry, locked: true };
 	try {
 		const parsed = JSON.parse(pt) as JournalSensitiveFields;
 		return { viewable: { ...entry, ...parsed }, locked: false };

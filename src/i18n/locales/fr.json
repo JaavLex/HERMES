@@ -39,6 +39,18 @@
 		"openPrompt": "Déverrouiller le coffre",
 		"messageLocked": "🔒 Chiffré — déverrouiller le coffre pour lire"
 	},
+	"e2eeInit": {
+		"title": "Chiffrement de bout en bout",
+		"notInitialized": "Le canal sécurisé de cette section n'est pas initialisé. Le propriétaire doit l'activer avant de pouvoir créer du contenu chiffré.",
+		"initialized": "Coffre actif à la version {{version}}.",
+		"actionInitialize": "Initialiser le canal sécurisé",
+		"actionRotate": "Faire tourner la clé de section",
+		"inProgress": "En cours…",
+		"success": "Terminé.",
+		"ownerOnly": "Seul le chef de section peut initialiser ou faire tourner la clé.",
+		"skippedHint": "{{count}} membre(s) ignoré(s) car ils n'ont pas encore enregistré de paire de clés — ils ne pourront lire le nouveau contenu qu'après leur première connexion.",
+		"skippedMembers": "{{count}} membre(s) ignoré(s) sans paire de clés : {{names}}"
+	},
 	"admin": {
 		"title": "Admin"
 	},

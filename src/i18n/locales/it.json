@@ -39,6 +39,18 @@
 		"openPrompt": "Sblocca caveau",
 		"messageLocked": "🔒 Cifrato — sblocca caveau per leggere"
 	},
+	"e2eeInit": {
+		"title": "Crittografia end-to-end",
+		"notInitialized": "Il canale sicuro di questo plotone non è inizializzato. Il proprietario deve attivarlo prima di poter creare contenuti cifrati.",
+		"initialized": "Caveau attivo alla versione {{version}}.",
+		"actionInitialize": "Inizializza canale sicuro",
+		"actionRotate": "Ruota la chiave del plotone",
+		"inProgress": "In corso…",
+		"success": "Fatto.",
+		"ownerOnly": "Solo il proprietario del plotone può inizializzare o ruotare la chiave.",
+		"skippedHint": "{{count}} membro/i saltato/i perché non ha registrato una coppia di chiavi — potrà leggere i nuovi contenuti solo dopo il primo accesso.",
+		"skippedMembers": "{{count}} membro/i senza coppia di chiavi saltato/i: {{names}}"
+	},
 	"admin": {
 		"title": "Admin"
 	},
