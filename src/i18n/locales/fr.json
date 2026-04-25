@@ -45,6 +45,8 @@
 		"initialized": "Coffre actif à la version {{version}}.",
 		"actionInitialize": "Initialiser le canal sécurisé",
 		"actionRotate": "Faire tourner la clé de section",
+		"actionAddMissing": "Emballer la clé pour {{count}} nouveau(x) membre(s)",
+		"unlockFirst": "Déverrouillez d'abord le coffre en passant sur cette section pendant que la clé est en cache.",
 		"inProgress": "En cours…",
 		"success": "Terminé.",
 		"ownerOnly": "Seul le chef de section peut initialiser ou faire tourner la clé.",

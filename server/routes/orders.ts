@@ -72,7 +72,17 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			personInChargeName,
 			notes,
 			orderItems,
+			encNotes,
+			encVersion,
+			encNonce,
+			keyVersion,
 		} = req.body;
+		const isEncrypted = (encVersion ?? 0) >= 1;
+		if (isEncrypted && (!encNotes || !encNonce)) {
+			return res
+				.status(400)
+				.json({ error: 'encNotes and encNonce required when encVersion >= 1' });
+		}
 
 		if (!orderDate || !platoon || !company || !personInChargeName) {
 			return res.status(400).json({
@@ -104,8 +114,12 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				company,
 				personInChargeRank,
 				personInChargeName,
-				notes,
+				notes: isEncrypted ? null : notes,
 				orderItems: JSON.stringify(items),
+				encNotes: isEncrypted ? encNotes : null,
+				encVersion: encVersion ?? 0,
+				encNonce: isEncrypted ? encNonce : null,
+				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion ?? 0 : 0,
 			},
 		});
 

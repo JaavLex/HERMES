@@ -257,6 +257,149 @@ router.post(
 	},
 );
 
+// List members who have a public key but no share at the current key
+// version. Used by the owner UI to surface "N new members need keys".
+router.get('/platoons/:id/missing-shares', async (req: AuthRequest, res) => {
+	if (!req.user) return res.status(401).json({ error: 'Not authenticated' });
+
+	const membership = await prisma.platoonMembership.findUnique({
+		where: { userId_platoonId: { userId: req.user.userId, platoonId: req.params.id } },
+	});
+	if (!membership) return res.status(403).json({ error: 'Not a member' });
+
+	const platoon = await prisma.platoon.findUnique({
+		where: { id: req.params.id },
+		select: { currentKeyVersion: true },
+	});
+	if (!platoon) return res.status(404).json({ error: 'Platoon not found' });
+	if (platoon.currentKeyVersion === 0) {
+		return res.json({ currentKeyVersion: 0, missing: [] });
+	}
+
+	const memberships = await prisma.platoonMembership.findMany({
+		where: { platoonId: req.params.id },
+		include: {
+			user: {
+				select: { id: true, email: true, firstName: true, lastName: true, publicKey: true },
+			},
+		},
+	});
+
+	const sharedUserIds = new Set(
+		(
+			await prisma.platoonKeyShare.findMany({
+				where: {
+					platoonId: req.params.id,
+					keyVersion: platoon.currentKeyVersion,
+				},
+				select: { userId: true },
+			})
+		).map(s => s.userId),
+	);
+
+	const missing = memberships
+		.filter(m => m.user.publicKey && !sharedUserIds.has(m.userId))
+		.map(m => ({
+			userId: m.userId,
+			email: m.user.email,
+			firstName: m.user.firstName,
+			lastName: m.user.lastName,
+			publicKey: m.user.publicKey,
+		}));
+
+	res.json({ currentKeyVersion: platoon.currentKeyVersion, missing });
+});
+
+// Add shares at the CURRENT key version (no rotation). Use case: a new
+// member joins after the vault was initialized; an existing member
+// unwraps their own share, re-wraps the same master key for the
+// newcomer's pubkey, and uploads via this endpoint.
+const addSharesSchema = z
+	.object({
+		keyVersion: z.number().int().min(1),
+		shares: z
+			.array(
+				z
+					.object({
+						userId: z.string().min(1).max(64),
+						wrappedKey: z.string().min(20).max(1024),
+					})
+					.strict(),
+			)
+			.min(1)
+			.max(64),
+	})
+	.strict();
+
+router.post(
+	'/platoons/:id/shares',
+	validateBody(addSharesSchema),
+	async (req: AuthRequest, res) => {
+		if (!req.user) return res.status(401).json({ error: 'Not authenticated' });
+		const platoonId = req.params.id;
+		const body = req.body as z.infer<typeof addSharesSchema>;
+
+		// Caller must be a current member (not necessarily owner — anyone
+		// with a valid share can wrap for newcomers).
+		const callerMembership = await prisma.platoonMembership.findUnique({
+			where: { userId_platoonId: { userId: req.user.userId, platoonId } },
+		});
+		if (!callerMembership) return res.status(403).json({ error: 'Not a member' });
+
+		const platoon = await prisma.platoon.findUnique({
+			where: { id: platoonId },
+			select: { currentKeyVersion: true },
+		});
+		if (!platoon) return res.status(404).json({ error: 'Platoon not found' });
+		if (platoon.currentKeyVersion === 0) {
+			return res
+				.status(400)
+				.json({ error: 'Platoon vault not initialized — call /initialize first' });
+		}
+		if (body.keyVersion !== platoon.currentKeyVersion) {
+			return res.status(409).json({
+				error: 'keyVersion does not match current',
+				currentKeyVersion: platoon.currentKeyVersion,
+			});
+		}
+
+		const memberships = await prisma.platoonMembership.findMany({
+			where: { platoonId },
+			select: { userId: true },
+		});
+		const memberIds = new Set(memberships.map(m => m.userId));
+		for (const s of body.shares) {
+			if (!memberIds.has(s.userId)) {
+				return res
+					.status(400)
+					.json({ error: `User ${s.userId} is not a member of this platoon` });
+			}
+		}
+
+		await prisma.$transaction(
+			body.shares.map(s =>
+				prisma.platoonKeyShare.upsert({
+					where: {
+						platoonId_userId_keyVersion: {
+							platoonId,
+							userId: s.userId,
+							keyVersion: body.keyVersion,
+						},
+					},
+					create: {
+						platoonId,
+						userId: s.userId,
+						keyVersion: body.keyVersion,
+						wrappedKey: s.wrappedKey,
+					},
+					update: { wrappedKey: s.wrappedKey },
+				}),
+			),
+		);
+		res.json({ success: true, count: body.shares.length });
+	},
+);
+
 // Fetch a share at a specific older keyVersion (for decrypting old content
 // after a rotation). The caller must be the user the share was minted for.
 router.get(

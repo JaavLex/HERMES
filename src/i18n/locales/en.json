@@ -45,6 +45,8 @@
 		"initialized": "Vault active at version {{version}}.",
 		"actionInitialize": "Initialize secure channel",
 		"actionRotate": "Rotate platoon key",
+		"actionAddMissing": "Wrap key for {{count}} new member(s)",
+		"unlockFirst": "Unlock the vault first by switching to this platoon while the key is cached.",
 		"inProgress": "Working…",
 		"success": "Done.",
 		"ownerOnly": "Only the platoon owner can initialize or rotate the key.",

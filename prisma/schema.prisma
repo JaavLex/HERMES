@@ -410,8 +410,15 @@ model LogisticalOrder {
   personInChargeRank String // Rank of person in charge
   personInChargeName String // Name of person in charge
   status             OrderStatus @default(PENDING)
-  notes              String?
+  notes              String? // plaintext (legacy when encVersion=0); null when encrypted
   orderItems         String // JSON array of OrderItem
+  // E2EE: when encVersion >= 1, sensitive notes are stored ciphertext
+  // here and `notes` is null. Structured fields (status, items quantities)
+  // remain plaintext so server-side aggregation continues to work.
+  encNotes   String?
+  encVersion Int     @default(0)
+  encNonce   String?
+  keyVersion Int     @default(0)
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
 
@@ -737,6 +744,16 @@ model ReconReport {
   overviewImage String? // Vue d'ensemble
   detailImage   String? // Extrait de carte / croquis plan
   mapImage      String? // Photo(s) de la zone observée
+
+  // E2EE: opaque ciphertext of all sensitive narrative columns
+  // (bprDescription, remarks, missionReceived, liaisons, capacityDuration,
+  // approcheFuite, camouflageSurete, logistique, forces, faiblesses,
+  // divers, autre, ownerContact, variantName) packed as JSON.
+  // When encVersion >= 1 the plaintext columns above are stored null.
+  encPayload String?
+  encVersion Int     @default(0)
+  encNonce   String?
+  keyVersion Int     @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

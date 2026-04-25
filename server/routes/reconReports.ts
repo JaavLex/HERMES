@@ -43,7 +43,9 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	}
 });
 
-// POST /api/recon-reports - Create new recon report
+// POST /api/recon-reports - Create new recon report. Sensitive narrative
+// fields are written ciphertext when encVersion >= 1; structured fields
+// (booleans, coordinates, image refs) stay plaintext.
 router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
@@ -74,37 +76,52 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			overviewImage,
 			detailImage,
 			mapImage,
+			encPayload,
+			encVersion,
+			encNonce,
+			keyVersion,
 		} = req.body;
+
+		const isEncrypted = (encVersion ?? 0) >= 1;
+		if (isEncrypted && (!encPayload || !encNonce)) {
+			return res
+				.status(400)
+				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
+		}
 
 		const report = await prisma.reconReport.create({
 			data: {
 				platoonId,
-				variantName,
+				variantName: isEncrypted ? '(encrypted)' : variantName,
 				variantRetained: variantRetained || null,
 				coordinates: coordinates || '',
-				bprDescription,
-				remarks: remarks || '',
-				missionReceived: missionReceived || '',
+				bprDescription: isEncrypted ? '' : bprDescription,
+				remarks: isEncrypted ? '' : remarks || '',
+				missionReceived: isEncrypted ? '' : missionReceived || '',
 				baseExplo: baseExplo ?? false,
 				pcCbtAct: pcCbtAct ?? false,
 				pcLogAct: pcLogAct ?? false,
 				poObs: poObs ?? false,
 				relais: relais ?? false,
 				ptLog: ptLog ?? false,
-				autre: autre || '',
+				autre: isEncrypted ? '' : autre || '',
 				parBpc: parBpc ?? false,
-				liaisons: liaisons || '',
-				capacityDuration: capacityDuration || '',
-				approcheFuite: approcheFuite || '',
-				camouflageSurete: camouflageSurete || '',
-				logistique: logistique || '',
-				forces: forces || '',
-				faiblesses: faiblesses || '',
-				divers: divers || '',
-				ownerContact: ownerContact || '',
+				liaisons: isEncrypted ? '' : liaisons || '',
+				capacityDuration: isEncrypted ? '' : capacityDuration || '',
+				approcheFuite: isEncrypted ? '' : approcheFuite || '',
+				camouflageSurete: isEncrypted ? '' : camouflageSurete || '',
+				logistique: isEncrypted ? '' : logistique || '',
+				forces: isEncrypted ? '' : forces || '',
+				faiblesses: isEncrypted ? '' : faiblesses || '',
+				divers: isEncrypted ? '' : divers || '',
+				ownerContact: isEncrypted ? '' : ownerContact || '',
 				overviewImage,
 				detailImage,
 				mapImage,
+				encPayload: isEncrypted ? encPayload : null,
+				encVersion: encVersion ?? 0,
+				encNonce: isEncrypted ? encNonce : null,
+				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion ?? 0 : 0,
 			},
 		});
 
@@ -169,37 +186,52 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			overviewImage,
 			detailImage,
 			mapImage,
+			encPayload,
+			encVersion,
+			encNonce,
+			keyVersion,
 		} = req.body;
+
+		const isEncrypted = (encVersion ?? 0) >= 1;
+		if (isEncrypted && (!encPayload || !encNonce)) {
+			return res
+				.status(400)
+				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
+		}
 
 		const report = await prisma.reconReport.update({
 			where: { id },
 			data: {
-				variantName,
+				variantName: isEncrypted ? '(encrypted)' : variantName,
 				variantRetained: variantRetained || null,
 				coordinates,
-				bprDescription,
-				remarks,
-				missionReceived,
+				bprDescription: isEncrypted ? '' : bprDescription,
+				remarks: isEncrypted ? '' : remarks,
+				missionReceived: isEncrypted ? '' : missionReceived,
 				baseExplo,
 				pcCbtAct,
 				pcLogAct,
 				poObs,
 				relais,
 				ptLog,
-				autre,
+				autre: isEncrypted ? '' : autre,
 				parBpc,
-				liaisons,
-				capacityDuration,
-				approcheFuite,
-				camouflageSurete,
-				logistique,
-				forces,
-				faiblesses,
-				divers,
-				ownerContact,
+				liaisons: isEncrypted ? '' : liaisons,
+				capacityDuration: isEncrypted ? '' : capacityDuration,
+				approcheFuite: isEncrypted ? '' : approcheFuite,
+				camouflageSurete: isEncrypted ? '' : camouflageSurete,
+				logistique: isEncrypted ? '' : logistique,
+				forces: isEncrypted ? '' : forces,
+				faiblesses: isEncrypted ? '' : faiblesses,
+				divers: isEncrypted ? '' : divers,
+				ownerContact: isEncrypted ? '' : ownerContact,
 				overviewImage,
 				detailImage,
 				mapImage,
+				encPayload: isEncrypted ? encPayload : null,
+				encVersion: encVersion ?? 0,
+				encNonce: isEncrypted ? encNonce : null,
+				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion ?? 0 : 0,
 			},
 		});
 

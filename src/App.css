@@ -8348,3 +8348,17 @@ textarea::-moz-placeholder {
 	font-size: 11px;
 	color: var(--muted);
 }
+
+.e2ee-init__btn--secondary {
+	background: transparent;
+	color: var(--text-2);
+	border: 1px solid var(--hairline-strong);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.e2ee-init__btn--secondary:hover:not(:disabled) {
+	background: var(--surface-hover);
+	border-color: var(--olive);
+	color: var(--text);
+}

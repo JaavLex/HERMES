@@ -45,6 +45,8 @@
 		"initialized": "Caveau attivo alla versione {{version}}.",
 		"actionInitialize": "Inizializza canale sicuro",
 		"actionRotate": "Ruota la chiave del plotone",
+		"actionAddMissing": "Avvolgi la chiave per {{count}} nuovo/i membro/i",
+		"unlockFirst": "Sblocca prima il caveau passando a questo plotone mentre la chiave è in cache.",
 		"inProgress": "In corso…",
 		"success": "Fatto.",
 		"ownerOnly": "Solo il proprietario del plotone può inizializzare o ruotare la chiave.",

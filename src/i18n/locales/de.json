@@ -45,6 +45,8 @@
 		"initialized": "Vault aktiv in Version {{version}}.",
 		"actionInitialize": "Sicheren Kanal initialisieren",
 		"actionRotate": "Zugschlüssel rotieren",
+		"actionAddMissing": "Schlüssel für {{count}} neue(s) Mitglied(er) verpacken",
+		"unlockFirst": "Vault zuerst entsperren, indem Sie zu diesem Zug wechseln, während der Schlüssel gecacht ist.",
 		"inProgress": "Arbeite…",
 		"success": "Erledigt.",
 		"ownerOnly": "Nur der Zugführer kann den Schlüssel initialisieren oder rotieren.",

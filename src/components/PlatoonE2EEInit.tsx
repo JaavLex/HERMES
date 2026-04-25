@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock, Shield } from 'lucide-react';
+import { Lock, Shield, UserPlus } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useMemberVault } from '../contexts/MemberVaultContext';
 import {
@@ -33,6 +33,7 @@ export default function PlatoonE2EEInit() {
 	const vault = useMemberVault();
 	const [members, setMembers] = useState<Member[]>([]);
 	const [version, setVersion] = useState<number>(0);
+	const [missing, setMissing] = useState<Member[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -43,21 +44,77 @@ export default function PlatoonE2EEInit() {
 		(async () => {
 			setLoading(true);
 			try {
-				const [mResp, vResp] = await Promise.all([
+				const [mResp, vResp, msResp] = await Promise.all([
 					fetch(`/api/vault/platoons/${currentPlatoon.id}/members`, {
 						credentials: 'include',
 					}),
 					fetch(`/api/vault/platoons/${currentPlatoon.id}/version`, {
 						credentials: 'include',
 					}),
+					fetch(
+						`/api/vault/platoons/${currentPlatoon.id}/missing-shares`,
+						{ credentials: 'include' },
+					),
 				]);
 				if (mResp.ok) setMembers(await mResp.json());
 				if (vResp.ok) setVersion((await vResp.json()).currentKeyVersion);
+				if (msResp.ok) {
+					const data = await msResp.json();
+					setMissing(
+						(data.missing as Member[]).map(m => ({ ...m, isOwner: false })),
+					);
+				}
 			} finally {
 				setLoading(false);
 			}
 		})();
-	}, [currentPlatoon?.id]);
+	}, [currentPlatoon?.id, success]);
+
+	// Wrap the existing master key for members who joined after the
+	// platoon was initialized. Does NOT rotate the key — existing rows
+	// stay decryptable for everyone who already has a share.
+	const handleAddMissingShares = async () => {
+		if (!currentPlatoon?.id) return;
+		if (!vault.platoonKey) {
+			setError(t('e2eeInit.unlockFirst'));
+			return;
+		}
+		setBusy(true);
+		setError(null);
+		setSuccess(false);
+		try {
+			const shares = await Promise.all(
+				missing.map(async m => ({
+					userId: m.userId,
+					wrappedKey: await wrapForMember(
+						vault.platoonKey as Uint8Array,
+						m.publicKey as string,
+					),
+				})),
+			);
+			const r = await fetch(
+				`/api/vault/platoons/${currentPlatoon.id}/shares`,
+				{
+					method: 'POST',
+					credentials: 'include',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						keyVersion: vault.keyVersion,
+						shares,
+					}),
+				},
+			);
+			if (!r.ok) {
+				const e = await r.json().catch(() => ({}));
+				throw new Error(e.error || 'Failed to add shares');
+			}
+			setSuccess(true);
+		} catch (e) {
+			setError((e as Error).message);
+		} finally {
+			setBusy(false);
+		}
+	};
 
 	const handleInitialize = async () => {
 		if (!currentPlatoon?.id) return;
@@ -153,17 +210,29 @@ export default function PlatoonE2EEInit() {
 			{success && <div className="e2ee-init__success">{t('e2eeInit.success')}</div>}
 
 			{isOwner ? (
-				<button
-					onClick={handleInitialize}
-					disabled={busy || eligibleCount === 0}
-					className="e2ee-init__btn"
-				>
-					{busy
-						? t('e2eeInit.inProgress')
-						: version === 0
-							? t('e2eeInit.actionInitialize')
-							: t('e2eeInit.actionRotate')}
-				</button>
+				<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+					<button
+						onClick={handleInitialize}
+						disabled={busy || eligibleCount === 0}
+						className="e2ee-init__btn"
+					>
+						{busy
+							? t('e2eeInit.inProgress')
+							: version === 0
+								? t('e2eeInit.actionInitialize')
+								: t('e2eeInit.actionRotate')}
+					</button>
+					{version > 0 && missing.length > 0 && vault.platoonKey && (
+						<button
+							onClick={handleAddMissingShares}
+							disabled={busy}
+							className="e2ee-init__btn e2ee-init__btn--secondary"
+						>
+							<UserPlus size={14} />{' '}
+							{t('e2eeInit.actionAddMissing', { count: missing.length })}
+						</button>
+					)}
+				</div>
 			) : (
 				<p className="e2ee-init__hint">{t('e2eeInit.ownerOnly')}</p>
 			)}
