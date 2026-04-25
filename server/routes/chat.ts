@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticateToken, getPlatoonId, getUserId, type AuthRequest } from '../utils/auth.js';
 import { prisma } from '../utils/prisma.js';
 import { validateBody } from '../utils/validate.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -30,17 +31,22 @@ const sendMessageSchema = z
 		{ message: 'keyVersion required when encVersion >= 2' },
 	);
 
-// GET /api/chat - Get all chat messages for the platoon
+// GET /api/chat - Get all chat messages for the platoon. Runs inside a
+// platoon-scoped Postgres transaction so RLS enforces tenant isolation
+// at the DB layer; the explicit `where: { platoonId }` clause is kept as
+// belt-and-braces and to use the index.
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
 		const limit = parseInt(req.query.limit as string) || 50;
 
-		const messages = await prisma.chatMessage.findMany({
-			where: { platoonId },
-			orderBy: { createdAt: 'desc' },
-			take: limit,
-		});
+		const messages = await withPlatoonContext(req, tx =>
+			tx.chatMessage.findMany({
+				where: { platoonId },
+				orderBy: { createdAt: 'desc' },
+				take: limit,
+			}),
+		);
 
 		// Reverse to show oldest first
 		res.json(messages.reverse());

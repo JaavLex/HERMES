@@ -53,6 +53,18 @@
 		"skippedHint": "{{count}} membro/i saltato/i perché non ha registrato una coppia di chiavi — potrà leggere i nuovi contenuti solo dopo il primo accesso.",
 		"skippedMembers": "{{count}} membro/i senza coppia di chiavi saltato/i: {{names}}"
 	},
+	"escrow": {
+		"title": "Recupero caveau",
+		"lede": "Genera frammenti Shamir. Distribuiscili a custodi fidati; se dimentichi la password, T su N custodi possono combinare i loro frammenti per recuperare la tua chiave privata.",
+		"threshold": "Richiesti (T)",
+		"shardCount": "Totale (N)",
+		"action": "Genera frammenti",
+		"inProgress": "Generazione…",
+		"unlockFirst": "Sblocca prima il caveau accedendo.",
+		"shownOnce": "Mostrati una sola volta. Distribuisci questi {{count}} frammenti. Bastano {{threshold}} per recuperare la tua chiave.",
+		"copyAll": "Copia tutto",
+		"done": "Fatto"
+	},
 	"admin": {
 		"title": "Admin"
 	},

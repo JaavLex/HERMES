@@ -422,6 +422,7 @@ Then log in and use `/admindash/users` to invite further accounts.
 | `npm run dev:db:up`   | Start local PostgreSQL container (Docker Compose)   |
 | `npm run dev:db:down` | Stop local PostgreSQL container                     |
 | `npm run dev:db:reset`| Wipe volume, re-push schema, and reseed             |
+| `npm run db:enable-rls` | Apply Postgres row-level-security policies (idempotent; run once after schema changes) |
 
 ---
 

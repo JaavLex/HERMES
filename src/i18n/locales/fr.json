@@ -53,6 +53,18 @@
 		"skippedHint": "{{count}} membre(s) ignoré(s) car ils n'ont pas encore enregistré de paire de clés — ils ne pourront lire le nouveau contenu qu'après leur première connexion.",
 		"skippedMembers": "{{count}} membre(s) ignoré(s) sans paire de clés : {{names}}"
 	},
+	"escrow": {
+		"title": "Récupération du coffre",
+		"lede": "Génère des parts de secret de Shamir. Distribuez-les à des dépositaires de confiance ; en cas de perte de mot de passe, T sur N dépositaires peuvent combiner leurs parts pour récupérer votre clé privée.",
+		"threshold": "Requis (T)",
+		"shardCount": "Total (N)",
+		"action": "Générer les parts",
+		"inProgress": "Génération…",
+		"unlockFirst": "Déverrouillez d'abord le coffre en vous connectant.",
+		"shownOnce": "Affichées une seule fois. Distribuez ces {{count}} parts. {{threshold}} suffisent pour récupérer votre clé.",
+		"copyAll": "Tout copier",
+		"done": "Terminé"
+	},
 	"admin": {
 		"title": "Admin"
 	},

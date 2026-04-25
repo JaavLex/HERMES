@@ -428,6 +428,53 @@ router.get(
 	},
 );
 
+// --- Shamir-escrow recovery -----------------------------------------------
+
+const setupEscrowSchema = z
+	.object({
+		recoveryBlob: z.string().min(20).max(2048),
+		recoveryNonce: z.string().min(20).max(64),
+		threshold: z.number().int().min(2).max(8),
+		shardCount: z.number().int().min(2).max(16),
+	})
+	.strict()
+	.refine(v => v.shardCount >= v.threshold, {
+		message: 'shardCount must be >= threshold',
+	});
+
+router.post(
+	'/me/escrow',
+	validateBody(setupEscrowSchema),
+	async (req: AuthRequest, res) => {
+		if (!req.user) return res.status(401).json({ error: 'Not authenticated' });
+		const body = req.body as z.infer<typeof setupEscrowSchema>;
+		await prisma.user.update({
+			where: { id: req.user.userId },
+			data: {
+				recoveryBlob: body.recoveryBlob,
+				recoveryNonce: body.recoveryNonce,
+				recoveryThreshold: body.threshold,
+				recoveryShardCount: body.shardCount,
+			},
+		});
+		res.json({ success: true });
+	},
+);
+
+router.delete('/me/escrow', async (req: AuthRequest, res) => {
+	if (!req.user) return res.status(401).json({ error: 'Not authenticated' });
+	await prisma.user.update({
+		where: { id: req.user.userId },
+		data: {
+			recoveryBlob: null,
+			recoveryNonce: null,
+			recoveryThreshold: null,
+			recoveryShardCount: null,
+		},
+	});
+	res.json({ success: true });
+});
+
 // Suppress lint: getPlatoonId/getUserId imported intentionally for future
 // use by member-add and revoke endpoints.
 void getPlatoonId;

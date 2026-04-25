@@ -37,6 +37,15 @@ model User {
   vaultSalt            String?
   encPrivateKeyVersion Int      @default(0)
 
+  // Optional Shamir-escrow recovery package. The recovery key is split
+  // T-of-N client-side; shards go to trusted custodians out-of-band. If
+  // the user forgets their password, T custodians can pool their shards
+  // to reconstruct the recovery key and decrypt this blob.
+  recoveryBlob         String?
+  recoveryNonce        String?
+  recoveryThreshold    Int?
+  recoveryShardCount   Int?
+
   // Many-to-many relationship with platoons
   memberships  PlatoonMembership[]
   chatMessages ChatMessage[]

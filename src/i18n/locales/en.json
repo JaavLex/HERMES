@@ -53,6 +53,18 @@
 		"skippedHint": "{{count}} member(s) skipped because they have not registered a keypair yet — they will be unable to read new content until they log in once.",
 		"skippedMembers": "Skipped {{count}} member(s) without a keypair: {{names}}"
 	},
+	"escrow": {
+		"title": "Vault recovery",
+		"lede": "Generate Shamir secret-sharing shards. Distribute shards to trusted custodians; if you forget your password, T of N custodians can pool their shards to recover your private key.",
+		"threshold": "Required (T)",
+		"shardCount": "Total shards (N)",
+		"action": "Generate shards",
+		"inProgress": "Generating…",
+		"unlockFirst": "Unlock the vault first by logging in.",
+		"shownOnce": "Shown once. Distribute these {{count}} shards. Any {{threshold}} can recover your key.",
+		"copyAll": "Copy all",
+		"done": "Done"
+	},
 	"admin": {
 		"title": "Admin"
 	},

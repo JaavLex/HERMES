@@ -53,6 +53,18 @@
 		"skippedHint": "{{count}} Mitglied(er) übersprungen, da kein Schlüsselpaar registriert ist — sie können neue Inhalte erst nach erstem Login lesen.",
 		"skippedMembers": "{{count}} Mitglied(er) ohne Schlüsselpaar übersprungen: {{names}}"
 	},
+	"escrow": {
+		"title": "Vault-Wiederherstellung",
+		"lede": "Erzeugt Shamir-Secret-Sharing-Anteile. Verteilen Sie sie an vertrauenswürdige Verwahrer; bei Passwortverlust können T von N Verwahrer ihre Anteile zur Wiederherstellung Ihres privaten Schlüssels kombinieren.",
+		"threshold": "Erforderlich (T)",
+		"shardCount": "Gesamt (N)",
+		"action": "Anteile erzeugen",
+		"inProgress": "Erzeuge…",
+		"unlockFirst": "Vault zuerst durch Anmeldung entsperren.",
+		"shownOnce": "Einmal angezeigt. Verteilen Sie diese {{count}} Anteile. Beliebige {{threshold}} können Ihren Schlüssel wiederherstellen.",
+		"copyAll": "Alle kopieren",
+		"done": "Fertig"
+	},
 	"admin": {
 		"title": "Admin"
 	},

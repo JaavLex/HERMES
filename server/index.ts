@@ -18,6 +18,7 @@ import authRoutes from './routes/auth.js';
 import passkeyRoutes from './routes/passkey.js';
 import printRoutes from './routes/print.js';
 import vaultKeysRoutes from './routes/vaultKeys.js';
+import vaultRecoveryRoutes from './routes/vaultRecovery.js';
 import mapRoutes from './routes/map.js';
 import personnelRoutes from './routes/personnel.js';
 import vehiclesRoutes from './routes/vehicles.js';
@@ -222,6 +223,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/auth/passkey', passkeyRoutes);
 app.use('/api/print', printRoutes);
 app.use('/api/vault', vaultKeysRoutes);
+app.use('/api/vault-recovery', vaultRecoveryRoutes);
 
 // Protected routes (require authentication) - we'll add auth middleware later
 app.use('/api/points', mapRoutes);
