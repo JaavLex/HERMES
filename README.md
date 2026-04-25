@@ -7,9 +7,11 @@
   
   **_Readiness isn't paperwork_**
   
-  ![Version](https://img.shields.io/badge/version-ALPHA--1.0-green)
-  ![Release Date](https://img.shields.io/badge/release-11.12.25-blue)
+  ![Version](https://img.shields.io/badge/version-ALPHA--1.1-green)
+  ![Release Date](https://img.shields.io/badge/release-25.04.26-blue)
   ![License](https://img.shields.io/badge/license-Military%2FGovernment-red)
+  ![Theme](https://img.shields.io/badge/theme-light%20%2F%20dark-lightgrey)
+  ![i18n](https://img.shields.io/badge/i18n-EN%20FR%20DE%20IT-orange)
   
   Created by **Lt Alexandre Javet**
   
@@ -183,9 +185,40 @@ Visual organization chart for platoon structure.
 - Visual rank and function display
 - Print-ready organization charts
 
-### 💬 9. Platoon Chat (Planned)
+### 💬 9. Platoon Chat
 
-Real-time team communication system.
+Real-time intra-platoon messaging panel embedded in the dashboard.
+
+**Features:**
+
+- Per-platoon scoped messages (data-isolated)
+- 5-second polling refresh
+- Author attribution + relative timestamps (just now / X min ago / yesterday HH:mm)
+- Self-delete on own messages
+- 500-character limit per message
+- No auto-scroll on mount or polling — page never jumps under the user
+
+### 🛰️ 9b. Recon Reports
+
+Structured reconnaissance reports for routes, sites, and points of interest.
+
+**Capabilities:**
+
+- Multi-section reports (situation, terrain, threats, recommendations)
+- Attach map points / routes
+- Print-ready military format
+- Per-platoon activity-log entries on create/update/delete
+
+### 🚛 9c. Convoy Planner
+
+Multi-step convoy planning with vehicle/trailer assignment, waypoint sequencing, and crew rosters.
+
+**Features:**
+
+- Stepper UI (route → vehicles → personnel → review)
+- GeoJSON export for tactical GPS
+- Print-ready convoy order sheet
+- Booking integration: locks selected vehicles/trailers for the convoy window
 
 ### 🏷️ 10. Lookups (Admin)
 
@@ -253,23 +286,29 @@ Full internationalization with 4 languages:
 
 - **Framework**: React 18 with TypeScript
 - **Build Tool**: Vite (fast HMR and optimized builds)
-- **Styling**: Custom military-themed CSS
+- **Styling**: Utilitarian military design system — token-based CSS vars, dual light/dark theme (default light, sun/moon toggle, persisted)
+- **Typography**: Inter (body) + IBM Plex Mono (headers / labels / data)
 - **Routing**: React Router DOM v6
 - **Maps**: Leaflet + React-Leaflet
 - **Icons**: Lucide React
 - **Date Handling**: date-fns
 - **i18n**: react-i18next
 - **State Management**: React Hooks + Context API
+- **API Layer**: Thin per-resource wrappers in `src/api/` (vehicles, trailers, bookings, orders, supplies, personnel, events, points, routes, convoys, recon-reports, activity-log)
+- **Type Layer**: Domain types in `src/types/` (transport, logistics, calendar, recon, supplies, route, convoy)
 
 ### Backend
 
 - **Runtime**: Node.js 18+
 - **Framework**: Express.js with TypeScript
 - **Database ORM**: Prisma
-- **Database**: SQLite (dev), PostgreSQL-ready (production)
-- **Authentication**: JWT with HTTP-only cookies
+- **Database**: PostgreSQL (production-ready, multi-tenant via `platoonId`)
+- **Authentication**: JWT in HTTP-only cookies (`SameSite`, `Secure` in prod)
 - **Password Security**: bcryptjs
-- **CORS**: Configured for secure cross-origin requests
+- **Security Middleware**: Helmet (CSP, HSTS), express-rate-limit (general + auth), CORS allowlist
+- **Real-time**: Server-Sent Events for log streaming (compression bypassed for SSE routes)
+- **Compression**: gzip on JSON responses
+- **Logging**: Morgan (combined → file in prod, dev format in development)
 
 ### Development Tools
 
@@ -287,6 +326,7 @@ Full internationalization with 4 languages:
 
 - **Node.js** 18 or higher
 - **npm** 9 or higher
+- **Docker** + **Docker Compose** (runs the local PostgreSQL instance)
 - **Git** for version control
 
 ### Installation
@@ -304,7 +344,22 @@ Full internationalization with 4 languages:
    npm install
    ```
 
-3. **Initialize the database**:
+3. **Configure environment variables**:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Defaults match the dev Docker Compose stack — no edits required for local
+   development. Generate a real `JWT_SECRET` for any shared or remote environment.
+
+4. **Start the local database** (Docker container, port 5432):
+
+   ```bash
+   npm run dev:db:up
+   ```
+
+5. **Initialize the schema**:
 
    ```bash
    # Generate Prisma client
@@ -317,7 +372,10 @@ Full internationalization with 4 languages:
    npm run db:seed
    ```
 
-4. **Start the application**:
+   > Shortcut: `npm run dev:db:reset` recreates the volume and runs push + seed
+   > in one step.
+
+6. **Start the application**:
 
    ```bash
    npm start
@@ -361,73 +419,93 @@ Then log in and use `/admindash/users` to invite further accounts.
 | `npm run db:push`     | Apply schema changes to database                    |
 | `npm run db:studio`   | Open Prisma Studio (visual DB editor)               |
 | `npm run db:seed`     | Populate database with sample data                  |
+| `npm run dev:db:up`   | Start local PostgreSQL container (Docker Compose)   |
+| `npm run dev:db:down` | Stop local PostgreSQL container                     |
+| `npm run dev:db:reset`| Wipe volume, re-push schema, and reseed             |
 
 ---
 
 ## 📁 Project Structure
 
 ```
-MILLOGManager/
-├── src/                          # React frontend application
-│   ├── components/               # React components
-│   │   ├── Dashboard.tsx         # Main dashboard with statistics
-│   │   ├── MapView.tsx          # Switzerland map with route planning
-│   │   ├── PersonnelManager.tsx # Soldier roster management
-│   │   ├── TransportCentral.tsx # Vehicle & booking management
-│   │   ├── SuppliesManager.tsx  # Inventory tracking
-│   │   ├── LogisticalOrders.tsx # Order creation & tracking
-│   │   ├── CalendarView.tsx     # Mission planning calendar
-│   │   ├── JournalManager.tsx   # PILC daily reporting
-│   │   ├── Organigram.tsx       # Organization chart
-│   │   ├── ActivityLogViewer.tsx # Audit trail viewer
-│   │   ├── Layout.tsx           # App shell with navigation
-│   │   ├── AuthPage.tsx         # Login/registration
-│   │   ├── PlatoonSwitcher.tsx  # Multi-platoon navigation
-│   │   ├── LanguageSelector.tsx # i18n language picker
-│   │   └── ...modals & utilities
-│   ├── contexts/                # React Context providers
-│   │   └── AuthContext.tsx      # Authentication state
-│   ├── i18n/                    # Internationalization
-│   │   ├── index.ts            # i18next configuration
-│   │   └── locales/            # Translation files (en, fr, de, it)
-│   ├── utils/                   # Utility functions
-│   │   ├── printUtils.ts       # Print formatting helpers
-│   │   └── natoSymbolsHTML.ts  # NATO military symbols
-│   ├── assets/                  # Static assets
-│   │   └── logo.svg            # HERMES logo (Swiss cross design)
-│   ├── App.tsx                 # Root component with routing
-│   ├── App.css                 # Military-themed global styles
-│   ├── main.tsx                # React entry point
-│   └── version.ts              # App version constants
-├── server/                      # Express.js backend
-│   ├── routes/                 # API route handlers
-│   │   ├── auth.ts            # Authentication endpoints
-│   │   ├── personnel.ts       # Personnel CRUD
-│   │   ├── vehicles.ts        # Vehicle management
-│   │   ├── bookings.ts        # Booking system
-│   │   ├── supplies.ts        # Inventory management
-│   │   ├── orders.ts          # Order management
-│   │   ├── calendar.ts        # Calendar events
-│   │   ├── journal.ts         # PILC journal entries
-│   │   ├── squads.ts          # Organigram squads
-│   │   ├── map.ts             # Map points
-│   │   ├── routeGenerator.ts  # Route generation logic
-│   │   ├── activityLog.ts     # Audit trail
-│   │   └── ...
-│   ├── utils/                  # Backend utilities
-│   │   ├── auth.ts            # JWT middleware
-│   │   └── activityLogger.ts  # Activity logging
-│   └── index.ts               # Express server setup
-├── prisma/                     # Database layer
-│   ├── schema.prisma          # Database schema definition
-│   ├── seed.ts                # Sample data seeder
-│   └── migrations/            # Database migration history
-├── public/                     # Static files served by Vite
-├── package.json               # Dependencies and scripts
-├── tsconfig.json              # TypeScript configuration
-├── vite.config.ts             # Vite bundler config
-├── eslint.config.js           # ESLint rules
-└── README.md                  # This file
+HERMES/
+├── src/                          # React frontend
+│   ├── pages/                    # Top-level route pages (orchestrators only)
+│   │   ├── Dashboard.tsx
+│   │   ├── TransportCentral.tsx  # 8174 → ~444 LOC after split
+│   │   ├── PersonnelManager.tsx
+│   │   ├── SuppliesManager.tsx
+│   │   ├── LogisticalOrders.tsx
+│   │   ├── CalendarView.tsx
+│   │   ├── JournalManager.tsx
+│   │   ├── Organigram.tsx
+│   │   ├── MapView.tsx
+│   │   ├── ReconReports.tsx
+│   │   └── …
+│   ├── components/               # Feature-scoped subdirs
+│   │   ├── transport/            # Vehicle/Trailer forms, tables, tabs, modals
+│   │   ├── calendar/             # Header, view modes, modals, print helpers
+│   │   ├── logistics/            # Order list, form, return, filter
+│   │   ├── personnel/            # Tables, cards (mobile + desktop)
+│   │   ├── supplies/             # Inventory components
+│   │   ├── recon/                # Recon report split
+│   │   ├── org/                  # Command squad cards, organigram pieces
+│   │   ├── convoy/               # Convoy planner steps + viewer
+│   │   ├── route/                # Route planner + viewer
+│   │   ├── PlatoonChat.tsx       # Embedded dashboard chat
+│   │   ├── PlatoonSwitcher.tsx
+│   │   ├── PlatoonManagementModal.tsx
+│   │   └── NATOSymbols.tsx
+│   ├── api/                      # Thin per-resource HTTP wrappers
+│   │   ├── vehicles.ts trailers.ts bookings.ts trailerBookings.ts
+│   │   ├── orders.ts supplies.ts personnel.ts events.ts
+│   │   ├── points.ts routes.ts convoys.ts
+│   │   ├── reconReports.ts activityLog.ts squads.ts
+│   ├── types/                    # Shared domain types
+│   │   ├── transport.ts logistics.ts calendar.ts recon.ts
+│   │   ├── supplies.ts route.ts convoy.ts
+│   ├── hooks/                    # Feature-extracted hooks
+│   ├── contexts/                 # AuthContext, LookupsContext, …
+│   ├── i18n/                     # i18next config + locales (en, fr, de, it)
+│   ├── utils/
+│   │   └── print/                # convoyPrint, routePrint, personnelPrint, ordersPrint, orgPrint
+│   ├── layouts/
+│   │   └── Layout.tsx            # App shell — sidebar (desktop) / bottom bar (mobile) + more-menu popup
+│   ├── assets/                   # Logo + static assets
+│   ├── App.tsx
+│   ├── App.css                   # Token-based design system + light/dark theme
+│   ├── main.tsx
+│   └── version.ts
+├── server/                       # Express backend
+│   ├── routes/
+│   │   ├── auth.ts personnel.ts vehicles.ts trailers.ts
+│   │   ├── bookings.ts trailerBookings.ts supplies.ts
+│   │   ├── orders.ts calendar.ts journal.ts squads.ts
+│   │   ├── map.ts routeGenerator.ts activityLog.ts
+│   │   ├── convoys.ts chat.ts platoon.ts proxy.ts
+│   │   ├── reconReports.ts lookups.ts logStream.ts
+│   │   ├── assets.ts
+│   │   └── admin/                # Admin-only endpoints (users, system)
+│   ├── utils/
+│   │   ├── auth.ts               # JWT + bcrypt + middleware
+│   │   ├── activityLogger.ts     # Per-action audit trail
+│   │   ├── prisma.ts             # Singleton client
+│   │   ├── requireAdmin.ts       # Role gate
+│   │   └── sseRoute.ts           # SSE filter helper (compression bypass)
+│   ├── __tests__/
+│   └── index.ts                  # App bootstrap + middleware chain
+├── prisma/
+│   ├── schema.prisma
+│   ├── seed.ts
+│   └── migrations/
+├── docs/                         # Architecture + planning docs
+├── scripts/                      # backup / restore / security-check
+├── public/
+├── docker-compose.{dev,prod}.yml
+├── Dockerfile
+├── ecosystem.config.cjs          # PM2 config
+├── nginx.conf
+└── README.md
 ```
 
 ---
@@ -807,16 +885,21 @@ GET    /api/activity-log           # Get activity entries
 
 **JWT-Based Authentication**:
 
-- JSON Web Tokens with HTTP-only cookies
+- JSON Web Tokens stored in HTTP-only cookies
 - Secure cookie settings (HttpOnly, SameSite, Secure in production)
-- 24-hour token expiration
-- Refresh token mechanism
+- 7-day token expiration (`JWT_EXPIRES_IN`)
+- `JWT_SECRET` required as env var — server refuses to boot without it
 
 **Password Security**:
 
-- bcryptjs hashing with salt rounds
-- Minimum password requirements enforced
+- bcryptjs hashing (cost factor 10)
 - No plaintext password storage
+
+**Role Model**:
+
+- `USER` — standard platoon member
+- `ADMIN` — platform-wide admin (admin dashboard + lookup management)
+- `PlatoonMembership.isOwner` — flags the platoon creator
 
 ### Multi-Platoon Architecture
 
@@ -846,18 +929,31 @@ GET    /api/activity-log           # Get activity entries
 
 - SQL injection prevention (Prisma ORM)
 - XSS protection (React's built-in escaping)
-- CORS configuration
-- Input validation
-- Error message sanitization
+- Helmet security headers (CSP, HSTS, X-Content-Type, etc.)
+- CORS allowlist — env-configured origins, credentials enabled
+- Rate limiting — 1000 req/15min general, 20 req/15min on `/api/auth` (success-skipping)
+- HTTP-only / Secure / SameSite cookies (prod)
+- Per-platoon data isolation enforced at every route via `getPlatoonId(req)`
+- Activity log on data-mutating actions
+- Error message sanitization (no stack traces in prod responses)
+- Graceful shutdown (SIGTERM/SIGINT)
 
-**Recommended for Production**:
+**Roadmap (recommended hardening before public SaaS)**:
 
-- HTTPS/TLS enforcement
-- Rate limiting on authentication endpoints
-- IP whitelisting for sensitive operations
-- Audit log monitoring
-- Regular security updates
-- Database encryption at rest
+- Drop CSP `'unsafe-inline'` + `'unsafe-eval'` (use nonces)
+- CSRF double-submit token (cookie-auth requires it)
+- Account lockout after N failed logins (per-email, independent of IP)
+- Strict per-IP limiter on `/api/platoon/join` (invite-code brute-force defense)
+- JWT refresh-token rotation + `jti` revocation list
+- Bump bcrypt cost to 12 or migrate to argon2id
+- Optional TOTP 2FA (mandatory for ADMIN)
+- Email verification on signup
+- Lower `express.json` global limit to 1 MB; raise per-route only where needed (convoy GeoJSON)
+- File upload magic-byte MIME check + size cap + randomized filenames
+- Dependency scanning (Dependabot + `npm audit` in CI)
+- Secrets scanning pre-commit (`gitleaks`)
+- Backup encryption at rest (GPG-encrypted SQL dumps)
+- HIBP password breach check on registration / change
 
 ---
 
@@ -1114,15 +1210,16 @@ datasource db {
 
 ✅ **Production-Ready Security:**
 
-- **Helmet.js**: Security headers (CSP, XSS, HSTS)
-- **Rate Limiting**: 100 req/15min (API), 5 req/15min (auth)
-- **CORS**: Environment-aware origins
-- **JWT Authentication**: HTTP-only secure cookies
-- **Password Hashing**: bcryptjs with salt rounds
-- **Request Compression**: gzip for responses
-- **HTTP Logging**: Morgan (console dev, file production)
+- **Helmet.js**: Security headers (CSP, HSTS, etc.)
+- **Rate Limiting**: 1000 req/15min (general), 20 req/15min (auth, success-skipping) — both env-tunable
+- **CORS**: Environment-aware origin allowlist with credentials
+- **JWT Authentication**: HTTP-only secure cookies, 7-day expiration
+- **Password Hashing**: bcryptjs (cost 10)
+- **Request Compression**: gzip on JSON; SSE routes bypassed for real-time flush
+- **HTTP Logging**: Morgan (console dev, file production via `LOG_FILE_PATH`)
 - **Error Handling**: Hidden details in production
 - **Graceful Shutdown**: SIGTERM/SIGINT handling
+- **Audit Trail**: per-platoon ActivityLog on data-mutating operations
 
 **Pre-deployment audit:** `bash scripts/security-check.sh`
 
@@ -1215,6 +1312,69 @@ npm run restore                       # Restore database
 # Security
 bash scripts/security-check.sh        # Run security audit
 ```
+
+---
+
+## 🎨 Design System & Theming
+
+Token-based military design system with dual-theme support.
+
+**Tokens** (CSS variables — `App.css`):
+- Surface stack: `--bg`, `--surface`, `--surface-2`, `--surface-hover`
+- Hairlines: `--hairline`, `--hairline-strong` (subtle 1px borders, no heavy shadows)
+- Text: `--text`, `--text-2`, `--muted`
+- Hi-vis signal: `--olive` (#A8D60E dark / #4D7C0F light), `--olive-soft`
+- Status: `--amber`, `--red`, `--blue` + soft variants
+
+**Theme**:
+- Default: light
+- Toggle: sun/moon button in sidebar footer
+- Persisted to `localStorage` under `hermes-theme`
+- Applied via `data-theme` on `<html>`
+
+**Mobile Layout**:
+- Sidebar collapses to a fixed bottom command bar at ≤768px
+- Active item indicated by a 24×2px olive top-tick "signal lamp" + olive icon + soft tint (no loud gold gradients)
+- "More" menu opens a sharp-cornered popup styled with surface tokens, monospace uppercase labels, full dark-mode parity
+- Safe-area inset padding respected (`env(safe-area-inset-bottom)`)
+
+---
+
+## 📜 Changelog
+
+### ALPHA-1.1 (25.04.26)
+
+**Architecture / Refactor**:
+- TransportCentral split: 8174 LOC → ~444 LOC orchestrator + extracted hooks, tabs, modals, forms, tables
+- All major pages split into hooks + components: Calendar, Orders, Map, Convoy, Route (planner + viewer), Organigram, Recon, Personnel, Supplies
+- New `src/api/*` layer — thin per-resource HTTP wrappers replacing scattered `fetch` calls
+- New `src/types/*` layer — extracted shared domain types (transport, logistics, calendar, recon, supplies, route, convoy)
+- Print system split: `convoyPrint` + `routePrint` extracted from monolithic `printUtils`
+
+**Design**:
+- Utilitarian military design system applied across all pages (Dashboard, Map, Transport, Logistics, Calendar, Personnel, Supplies, Recon)
+- Default light theme + sun/moon toggle (`feat(design): default to light theme`)
+- Sidebar logo: `logo.svg` instead of letter "H"
+- Mobile bottom navbar redesigned to design-system tokens: surface BG, hairline borders, olive signal-lamp active state (replaced legacy `#2c3e2d`/gold-gradient look)
+- Mobile more-menu popup rebuilt with surface tokens, sharp 4px corners, monospace uppercase labels, full dark-mode parity
+- Dashboard sections row stacks to 2-col @1024px, 1-col @768px (was forced 3-col on mobile)
+- Transport tabs scrollable + smaller targets on mobile
+- Calendar nav controls usable on mobile (dropped 280px min-width forcing overflow)
+- Command Squad card readable in light theme (was white-on-white due to legacy `--olive-dark` mapping to `--surface`)
+
+**Features**:
+- Platoon Chat: live (was "planned"). Per-platoon, 5s polling, no auto-scroll
+- Recon Reports module
+- Convoy Planner (multi-step) + viewer
+- Activity log expanded coverage
+- Lookups admin (per-platoon enum management)
+- Log streaming (SSE) with compression bypass
+
+**Fixes**:
+- PlatoonChat no longer scrolls the whole page on mount/poll (`scrollIntoView` removed; container-scoped only — disabled per UX request)
+
+### ALPHA-1.0 (11.12.25)
+- Initial release
 
 ---
 

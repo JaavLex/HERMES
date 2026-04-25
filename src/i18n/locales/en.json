@@ -2,6 +2,7 @@
 	"app": {
 		"name": "HERMES",
 		"motto": "Readiness isn't paperwork",
+		"tagline": "Platoon logistics & operations",
 		"version": "Logistics Management System v1.0"
 	},
 	"auth": {
@@ -13,7 +14,8 @@
 		"inviteCode": "Invite Code",
 		"inviteCodeHelper": "6-character code",
 		"loggedInAs": "Logged in as",
-		"logout": "Log Out"
+		"logout": "Log Out",
+		"intro": "Sign in to manage logistics, personnel, and field operations for your unit."
 	},
 	"admin": {
 		"title": "Admin"
@@ -118,7 +120,8 @@
 		"items": "items",
 		"check": "Check",
 		"to": "to",
-		"from": "From"
+		"from": "From",
+		"done": "Done"
 	},
 	"dashboard": {
 		"title": "HERMES Command Center",
@@ -460,7 +463,8 @@
 			"encounteredErrors": "Route generation encountered errors",
 			"complete": "Route generation complete!",
 			"generating": "Generating routes...",
-			"waiting": "Waiting for route generation to start..."
+			"waiting": "Waiting for route generation to start...",
+			"done": "Done"
 		}
 	},
 	"personnel": {

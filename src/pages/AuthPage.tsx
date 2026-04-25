@@ -3,14 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import LanguageSelector from '../components/LanguageSelector';
 import logoSrc from '../assets/logo.svg';
+import { APP_VERSION } from '../version';
 
 export function AuthPage() {
 	const { t } = useTranslation();
 	const { login } = useAuth();
 	const [error, setError] = useState('');
 	const [loading, setLoading] = useState(false);
-
-	// Form fields
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 
@@ -18,7 +17,6 @@ export function AuthPage() {
 		e.preventDefault();
 		setError('');
 		setLoading(true);
-
 		try {
 			await login(email, password);
 		} catch (err: unknown) {
@@ -29,136 +27,75 @@ export function AuthPage() {
 	};
 
 	return (
-		<div
-			style={{
-				background: 'linear-gradient(135deg, #4a5f4a 0%, #6b7c5e 100%)',
-				width: '100%',
-				padding: '40px 20px',
-				minHeight: '100vh',
-				display: 'flex',
-				alignItems: 'center',
-				justifyContent: 'center',
-			}}
-		>
-			<div style={{ maxWidth: '500px', width: '100%' }}>
-				{/* Language Selector */}
-				<div
-					style={{
-						display: 'flex',
-						justifyContent: 'flex-end',
-						marginBottom: '16px',
-					}}
-				>
+		<div className="hermes-auth">
+			<header className="hermes-auth__masthead">
+				<div className="hermes-auth__brand">
+					<img src={logoSrc} alt="" className="hermes-auth__logo" aria-hidden />
+					<span className="hermes-auth__wordmark">{t('app.name')}</span>
+				</div>
+				<div className="hermes-auth__masthead-right">
 					<LanguageSelector />
 				</div>
+			</header>
 
-				{/* HERMES Header */}
-				<div style={{ textAlign: 'center', marginBottom: '30px' }}>
-					<img
-						src={logoSrc}
-						alt="HERMES Logo"
-						style={{
-							width: '80px',
-							height: '80px',
-							marginBottom: '16px',
-						}}
-					/>
-					<h1
-						style={{
-							fontSize: '48px',
-							fontWeight: 'bold',
-							color: 'var(--military-olive)',
-							marginBottom: '8px',
-							letterSpacing: '4px',
-						}}
-					>
-						{t('app.name')}
-					</h1>
-					<p style={{ color: 'rgba(255, 255, 255, 0.8)', fontStyle: 'italic' }}>
-						{t('app.motto')}
-					</p>
-				</div>
+			<main className="hermes-auth__main">
+				<section className="hermes-auth__intro">
+					<p className="hermes-auth__eyebrow">{t('app.tagline')}</p>
+					<h1 className="hermes-auth__title">{t('app.motto')}</h1>
+					<p className="hermes-auth__lede">{t('auth.intro')}</p>
+				</section>
 
-				{error && (
-					<div
-						style={{
-							padding: '12px',
-							background: 'rgba(255, 0, 0, 0.1)',
-							border: '1px solid var(--danger)',
-							borderRadius: '8px',
-							color: 'var(--danger)',
-							marginBottom: '20px',
-							fontSize: '14px',
-						}}
-					>
-						{error}
-					</div>
-				)}
+				<section className="hermes-auth__panel">
+					<h2 className="hermes-auth__panel-title">{t('auth.login')}</h2>
 
-				{/* Login Form */}
-				<form onSubmit={handleLogin}>
-					<div style={{ marginBottom: '16px' }}>
-						<label
-							style={{
-								display: 'block',
-								marginBottom: '6px',
-								fontWeight: '500',
-								color: 'white',
-							}}
-						>
-							{t('auth.email')}
+					{error && (
+						<div className="hermes-auth__error" role="alert">
+							{error}
+						</div>
+					)}
+
+					<form className="hermes-auth__form" onSubmit={handleLogin}>
+						<label className="hermes-auth__field">
+							<span className="hermes-auth__label">{t('auth.email')}</span>
+							<input
+								type="email"
+								value={email}
+								onChange={e => setEmail(e.target.value)}
+								required
+								autoComplete="email"
+								className="hermes-auth__input"
+							/>
 						</label>
-						<input
-							type="email"
-							value={email}
-							onChange={e => setEmail(e.target.value)}
-							required
-							style={{
-								width: '100%',
-								padding: '12px',
-								border: '1px solid var(--border-color)',
-								borderRadius: '8px',
-								fontSize: '14px',
-							}}
-						/>
-					</div>
 
-					<div style={{ marginBottom: '24px' }}>
-						<label
-							style={{
-								display: 'block',
-								marginBottom: '6px',
-								fontWeight: '500',
-								color: 'white',
-							}}
-						>
-							{t('auth.password')}
+						<label className="hermes-auth__field">
+							<span className="hermes-auth__label">{t('auth.password')}</span>
+							<input
+								type="password"
+								value={password}
+								onChange={e => setPassword(e.target.value)}
+								required
+								autoComplete="current-password"
+								className="hermes-auth__input"
+							/>
 						</label>
-						<input
-							type="password"
-							value={password}
-							onChange={e => setPassword(e.target.value)}
-							required
-							style={{
-								width: '100%',
-								padding: '12px',
-								border: '1px solid var(--border-color)',
-								borderRadius: '8px',
-								fontSize: '14px',
-							}}
-						/>
-					</div>
 
-					<button
-						type="submit"
-						disabled={loading}
-						className="btn btn-primary"
-						style={{ width: '100%', padding: '14px', fontSize: '16px' }}
-					>
-						{loading ? t('auth.loggingIn') : t('auth.loginButton')}
-					</button>
-				</form>
-			</div>
+						<button
+							type="submit"
+							disabled={loading}
+							className="hermes-auth__submit"
+						>
+							{loading ? t('auth.loggingIn') : t('auth.loginButton')}
+						</button>
+					</form>
+				</section>
+			</main>
+
+			<footer className="hermes-auth__foot">
+				<span>
+					{t('app.name')} · {APP_VERSION}
+				</span>
+				<span>{t('app.motto')}</span>
+			</footer>
 		</div>
 	);
 }

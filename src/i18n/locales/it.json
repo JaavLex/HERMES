@@ -2,6 +2,7 @@
 	"app": {
 		"name": "HERMES",
 		"motto": "La prontezza non è burocrazia",
+		"tagline": "Logistica e operazioni di plotone",
 		"version": "Sistema di gestione logistica v1.0"
 	},
 	"auth": {
@@ -13,7 +14,8 @@
 		"inviteCode": "Codice di Invito",
 		"inviteCodeHelper": "Codice a 6 caratteri",
 		"loggedInAs": "Connesso come",
-		"logout": "Disconnetti"
+		"logout": "Disconnetti",
+		"intro": "Accedi per gestire logistica, personale e operazioni della tua unità."
 	},
 	"admin": {
 		"title": "Admin"
@@ -118,7 +120,8 @@
 		"items": "articoli",
 		"check": "Verifica",
 		"to": "al",
-		"from": "Da"
+		"from": "Da",
+		"done": "Fatto"
 	},
 	"dashboard": {
 		"title": "Centro di comando HERMES",

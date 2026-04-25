@@ -2,6 +2,7 @@
 	"app": {
 		"name": "HERMES",
 		"motto": "Engagement sans paperasse",
+		"tagline": "Logistique et opérations de section",
 		"version": "Système de gestion logistique v1.0"
 	},
 	"auth": {
@@ -13,7 +14,8 @@
 		"inviteCode": "Code d'Invitation",
 		"inviteCodeHelper": "Code à 6 caractères",
 		"loggedInAs": "Connecté en tant que",
-		"logout": "Déconnexion"
+		"logout": "Déconnexion",
+		"intro": "Connectez-vous pour gérer la logistique, le personnel et les opérations de votre unité."
 	},
 	"admin": {
 		"title": "Admin"
@@ -118,7 +120,8 @@
 		"items": "articles",
 		"check": "Vérifier",
 		"to": "au",
-		"from": "De"
+		"from": "De",
+		"done": "Terminé"
 	},
 	"dashboard": {
 		"title": "Centre de commandement HERMES",

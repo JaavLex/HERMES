@@ -2,6 +2,7 @@
 	"app": {
 		"name": "HERMES",
 		"motto": "Bereitschaft ist kein Papierkram",
+		"tagline": "Zuglogistik & Einsatzführung",
 		"version": "Logistik-Managementsystem v1.0"
 	},
 	"auth": {
@@ -13,7 +14,8 @@
 		"inviteCode": "Einladungscode",
 		"inviteCodeHelper": "6-stelliger Code",
 		"loggedInAs": "Angemeldet als",
-		"logout": "Abmelden"
+		"logout": "Abmelden",
+		"intro": "Melden Sie sich an, um Logistik, Personal und Einsätze Ihrer Einheit zu verwalten."
 	},
 	"admin": {
 		"title": "Admin"
@@ -118,7 +120,8 @@
 		"items": "Artikel",
 		"check": "Prüfen",
 		"to": "bis",
-		"from": "Von"
+		"from": "Von",
+		"done": "Vertig"
 	},
 	"dashboard": {
 		"title": "HERMES Kommandozentrale",
