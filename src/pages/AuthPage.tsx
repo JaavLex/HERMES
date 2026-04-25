@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../contexts/AuthContext';
+import LanguageSelector from '../components/LanguageSelector';
+import logoSrc from '../assets/logo.svg';
+import { APP_VERSION } from '../version';
+
+export function AuthPage() {
+	const { t } = useTranslation();
+	const { login } = useAuth();
+	const [error, setError] = useState('');
+	const [loading, setLoading] = useState(false);
+	const [email, setEmail] = useState('');
+	const [password, setPassword] = useState('');
+
+	const handleLogin = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setError('');
+		setLoading(true);
+		try {
+			await login(email, password);
+		} catch (err: unknown) {
+			setError((err as Error).message);
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	return (
+		<div className="hermes-auth">
+			<header className="hermes-auth__masthead">
+				<div className="hermes-auth__brand">
+					<img src={logoSrc} alt="" className="hermes-auth__logo" aria-hidden />
+					<span className="hermes-auth__wordmark">{t('app.name')}</span>
+				</div>
+				<div className="hermes-auth__masthead-right">
+					<LanguageSelector />
+				</div>
+			</header>
+
+			<main className="hermes-auth__main">
+				<section className="hermes-auth__intro">
+					<p className="hermes-auth__eyebrow">{t('app.tagline')}</p>
+					<h1 className="hermes-auth__title">{t('app.motto')}</h1>
+					<p className="hermes-auth__lede">{t('auth.intro')}</p>
+				</section>
+
+				<section className="hermes-auth__panel">
+					<h2 className="hermes-auth__panel-title">{t('auth.login')}</h2>
+
+					{error && (
+						<div className="hermes-auth__error" role="alert">
+							{error}
+						</div>
+					)}
+
+					<form className="hermes-auth__form" onSubmit={handleLogin}>
+						<label className="hermes-auth__field">
+							<span className="hermes-auth__label">{t('auth.email')}</span>
+							<input
+								type="email"
+								value={email}
+								onChange={e => setEmail(e.target.value)}
+								required
+								autoComplete="email"
+								className="hermes-auth__input"
+							/>
+						</label>
+
+						<label className="hermes-auth__field">
+							<span className="hermes-auth__label">{t('auth.password')}</span>
+							<input
+								type="password"
+								value={password}
+								onChange={e => setPassword(e.target.value)}
+								required
+								autoComplete="current-password"
+								className="hermes-auth__input"
+							/>
+						</label>
+
+						<button
+							type="submit"
+							disabled={loading}
+							className="hermes-auth__submit"
+						>
+							{loading ? t('auth.loggingIn') : t('auth.loginButton')}
+						</button>
+					</form>
+				</section>
+			</main>
+
+			<footer className="hermes-auth__foot">
+				<span>
+					{t('app.name')} · {APP_VERSION}
+				</span>
+				<span>{t('app.motto')}</span>
+			</footer>
+		</div>
+	);
+}

@@ -1,6 +1,5 @@
-// API Configuration
-// In production (Heroku), use relative URLs to hit the same domain
-// In development, use localhost:3001
+// In production, use relative URLs so the frontend hits the same origin
+// it was served from. In dev, point at the backend on :3001.
 
 const isDevelopment = import.meta.env.DEV;
 
@@ -23,4 +22,5 @@ export const API_ENDPOINTS = {
     osrm: `${API_BASE_URL}/api/proxy/osrm`,
     overpass: `${API_BASE_URL}/api/proxy/overpass`,
   },
+  lookups: `${API_BASE_URL}/api/lookups`,
 };

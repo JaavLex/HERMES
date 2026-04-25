@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { apiFetch } from '../hooks/useApi';
 import { useTranslation } from 'react-i18next';
 import { getCurrentLocale } from '../i18n';
 import {
@@ -105,12 +106,8 @@ export default function ActivityLogViewer({
 				params.set('action', selectedAction);
 			}
 			params.set('limit', String(limit));
-
-			const response = await fetch(`/api/activity-log?${params}`);
-			if (response.ok) {
-				const data = await response.json();
-				setLogs(data);
-			}
+			const data = await apiFetch<ActivityLog[]>(`/api/activity-log?${params}`);
+			setLogs(data);
 		} catch (error) {
 			console.error('Failed to fetch activity logs:', error);
 		} finally {

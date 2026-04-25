@@ -2,28 +2,23 @@
 	"app": {
 		"name": "HERMES",
 		"motto": "La prontezza non è burocrazia",
+		"tagline": "Logistica e operazioni di plotone",
 		"version": "Sistema di gestione logistica v1.0"
 	},
 	"auth": {
 		"login": "Accedi",
-		"register": "Registrati",
 		"email": "Email",
 		"password": "Password",
-		"firstName": "Nome",
-		"lastName": "Cognome",
 		"loginButton": "Accedi",
-		"registerButton": "Crea Account",
 		"loggingIn": "Accesso in corso...",
-		"registering": "Creazione account...",
-		"switchToRegister": "Non hai un account? Registrati",
-		"switchToLogin": "Hai già un account? Accedi",
-		"createPlatoon": "Crea Nuovo Plotone",
-		"joinPlatoon": "Unisciti a un Plotone Esistente",
-		"platoonName": "Nome del Plotone",
 		"inviteCode": "Codice di Invito",
 		"inviteCodeHelper": "Codice a 6 caratteri",
 		"loggedInAs": "Connesso come",
-		"logout": "Disconnetti"
+		"logout": "Disconnetti",
+		"intro": "Accedi per gestire logistica, personale e operazioni della tua unità."
+	},
+	"admin": {
+		"title": "Admin"
 	},
 	"noPlatoon": {
 		"title": "Benvenuto su HERMES",
@@ -125,7 +120,8 @@
 		"items": "articoli",
 		"check": "Verifica",
 		"to": "al",
-		"from": "Da"
+		"from": "Da",
+		"done": "Fatto"
 	},
 	"dashboard": {
 		"title": "Centro di comando HERMES",
@@ -500,25 +496,6 @@
 			"medical": "Medico",
 			"noService": "Inabile al servizio"
 		},
-		"ranks": {
-			"soldier": "Soldato",
-			"corporal": "Appuntato",
-			"sergeant": "Sergente",
-			"staffSergeant": "Sergente capo",
-			"lieutenant": "Tenente"
-		},
-		"functions": {
-			"logisticsHandler": "Addetto logistica",
-			"heavyVehicleDriver": "Autista mezzi pesanti"
-		},
-		"licenseTypes": {
-			"car": "Auto",
-			"duro": "Duro",
-			"truck": "Camion",
-			"CAR": "Auto",
-			"DURO": "Duro",
-			"TRUCK": "Camion"
-		},
 		"groupBy": "Raggruppa per",
 		"byPerson": "Per persona",
 		"byGroup": "Per gruppo",
@@ -675,13 +652,6 @@
 		"updateTrailer": "Aggiorna rimorchio",
 		"trailerName": "Nome rimorchio",
 		"trailerType": "Tipo rimorchio",
-		"trailerTypes": {
-			"FUEL_TANKER": "Cisterna carburante",
-			"CARGO": "Rimorchio cargo",
-			"KITCHEN": "Cucina da campo",
-			"GENERATOR": "Generatore",
-			"OTHER": "Altro"
-		},
 		"trailerNamePlaceholder": "Cisterna carburante Alpha",
 		"customType": "Tipo personalizzato",
 		"customTypePlaceholder": "es. Cisterna acqua, Generatore, ecc.",

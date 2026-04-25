@@ -41,8 +41,18 @@ router.post('/release-expired', authenticateToken, async (req: AuthRequest, res)
 			bookingId: string;
 		}> = [];
 
+		const assignedDriverIds = expiredBookings
+			.map(b => b.trailer.assignedToId)
+			.filter((id): id is string => !!id);
+		const drivers = assignedDriverIds.length
+			? await prisma.personnel.findMany({
+					where: { id: { in: assignedDriverIds } },
+					select: { id: true, firstName: true, lastName: true },
+				})
+			: [];
+		const driverById = new Map(drivers.map(d => [d.id, d]));
+
 		for (const booking of expiredBookings) {
-			// Check if trailer is currently assigned (check TRAILER, not booking)
 			const trailer = booking.trailer;
 			if (trailer.assignedToId || trailer.customDriverName) {
 				await prisma.trailer.update({
@@ -55,12 +65,9 @@ router.post('/release-expired', authenticateToken, async (req: AuthRequest, res)
 					},
 				});
 
-				// Log the automatic release - get driver name
 				let previousAssignee = trailer.customDriverName || 'Unknown';
 				if (trailer.assignedToId) {
-					const driver = await prisma.personnel.findUnique({
-						where: { id: trailer.assignedToId },
-					});
+					const driver = driverById.get(trailer.assignedToId);
 					if (driver) {
 						previousAssignee = `${driver.firstName} ${driver.lastName}`;
 					}
@@ -216,7 +223,6 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			customDriverCompany,
 		} = req.body;
 
-		// Validate required fields
 		if (
 			!trailerId ||
 			!customName ||
@@ -227,8 +233,21 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 		) {
 			return res.status(400).json({ error: 'Missing required fields' });
 		}
+		const start = new Date(startDate);
+		const end = new Date(endDate);
+		if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+			return res.status(400).json({ error: 'Invalid startDate or endDate' });
+		}
+		if (end < start) {
+			return res.status(400).json({ error: 'endDate must be on or after startDate' });
+		}
+		const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+		if (!timeRe.test(startTime) || !timeRe.test(endTime)) {
+			return res
+				.status(400)
+				.json({ error: 'startTime/endTime must be HH:MM 24h format' });
+		}
 
-		// Get trailer info for logging
 		const trailer = await prisma.trailer.findUnique({ where: { id: trailerId } });
 		if (!trailer) {
 			return res.status(404).json({ error: 'Trailer not found' });
@@ -240,8 +259,8 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				trailerId,
 				customName,
 				customUnit,
-				startDate: new Date(startDate),
-				endDate: new Date(endDate),
+				startDate: start,
+				endDate: end,
 				startTime,
 				endTime,
 				purpose,

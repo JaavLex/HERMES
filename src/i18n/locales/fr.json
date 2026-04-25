@@ -2,28 +2,23 @@
 	"app": {
 		"name": "HERMES",
 		"motto": "Engagement sans paperasse",
+		"tagline": "Logistique et opérations de section",
 		"version": "Système de gestion logistique v1.0"
 	},
 	"auth": {
 		"login": "Connexion",
-		"register": "Inscription",
 		"email": "Email",
 		"password": "Mot de passe",
-		"firstName": "Prénom",
-		"lastName": "Nom",
 		"loginButton": "Se connecter",
-		"registerButton": "Créer un compte",
 		"loggingIn": "Connexion en cours...",
-		"registering": "Création du compte...",
-		"switchToRegister": "Pas de compte ? Inscrivez-vous",
-		"switchToLogin": "Déjà un compte ? Connectez-vous",
-		"createPlatoon": "Créer une Nouvelle Section",
-		"joinPlatoon": "Rejoindre une Section Existante",
-		"platoonName": "Nom de la section",
 		"inviteCode": "Code d'Invitation",
 		"inviteCodeHelper": "Code à 6 caractères",
 		"loggedInAs": "Connecté en tant que",
-		"logout": "Déconnexion"
+		"logout": "Déconnexion",
+		"intro": "Connectez-vous pour gérer la logistique, le personnel et les opérations de votre unité."
+	},
+	"admin": {
+		"title": "Admin"
 	},
 	"noPlatoon": {
 		"title": "Bienvenue sur HERMES",
@@ -125,7 +120,8 @@
 		"items": "articles",
 		"check": "Vérifier",
 		"to": "au",
-		"from": "De"
+		"from": "De",
+		"done": "Terminé"
 	},
 	"dashboard": {
 		"title": "Centre de commandement HERMES",
@@ -500,25 +496,6 @@
 			"medical": "Médical",
 			"noService": "Inapte au service"
 		},
-		"ranks": {
-			"soldier": "Soldat",
-			"corporal": "Appointé",
-			"sergeant": "Sergent",
-			"staffSergeant": "Sergent-Chef",
-			"lieutenant": "Lieutenant"
-		},
-		"functions": {
-			"logisticsHandler": "Logisticien",
-			"heavyVehicleDriver": "Conducteur poids lourd"
-		},
-		"licenseTypes": {
-			"car": "Voiture",
-			"duro": "Duro",
-			"truck": "Camion",
-			"CAR": "Voiture",
-			"DURO": "Duro",
-			"TRUCK": "Camion"
-		},
 		"groupBy": "Grouper par",
 		"byPerson": "Par personne",
 		"byGroup": "Par groupe",
@@ -675,13 +652,6 @@
 		"updateTrailer": "Mettre à jour la remorque",
 		"trailerName": "Nom de la remorque",
 		"trailerType": "Type de remorque",
-		"trailerTypes": {
-			"FUEL_TANKER": "Citerne carburant",
-			"CARGO": "Remorque cargo",
-			"KITCHEN": "Cuisine de campagne",
-			"GENERATOR": "Générateur",
-			"OTHER": "Autre"
-		},
 		"trailerNamePlaceholder": "Citerne carburant Alpha",
 		"customType": "Type personnalisé",
 		"customTypePlaceholder": "ex. Citerne eau, Générateur, etc.",

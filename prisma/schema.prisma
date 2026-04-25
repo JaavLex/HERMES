@@ -15,6 +15,7 @@ model User {
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
+  role         Role     @default(USER)
   firstName    String
   lastName     String
   createdAt    DateTime @default(now())
@@ -119,9 +120,9 @@ model Personnel {
   platoon           Platoon   @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   firstName         String
   lastName          String
-  rank              Rank
-  function          Function
-  licenses          String // JSON array of License enum values
+  rank              String
+  function          String
+  licenses          String // JSON array of LicenseDef keys
   weaponRestriction Boolean   @default(false)
   presence          Boolean   @default(true)
   medicalExemption  Boolean   @default(false)
@@ -213,7 +214,7 @@ model Trailer {
   platoon             Platoon     @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   licensePlate        String
   name                String
-  trailerType         TrailerType
+  trailerType         String
   customTrailerType   String? // Custom type when trailerType is OTHER
   isFunctional        Boolean     @default(true)
   fuelCapacity        Float? // Liters (only for FUEL_TANKER)
@@ -464,48 +465,9 @@ enum RouteType {
   DECOY
 }
 
-enum Rank {
-  SOLDIER
-  CORPORAL
-  SERGEANT
-  STAFF_SERGEANT
-  LIEUTENANT
-}
-
-enum Function {
-  LOGISTICS_HANDLER
-  HEAVY_VEHICLE_DRIVER
-}
-
-enum License {
-  CAR
-  DURO
-  TRUCK
-}
-
 enum Readiness {
   AVAILABLE
   BUSY
-}
-
-enum VehicleType {
-  DURO
-  DURO_GMTF
-  PIRANHA
-  EAGLE
-  MOWAG
-  STEYR
-  CAR
-  FORKLIFT
-  OTHER
-}
-
-enum TrailerType {
-  FUEL_TANKER
-  CARGO
-  KITCHEN
-  GENERATOR
-  OTHER
 }
 
 enum NATOSupplyClass {
@@ -519,6 +481,11 @@ enum NATOSupplyClass {
   CLASS_VIII // Medical supplies
   CLASS_IX // Repair parts and components
   CLASS_X // Miscellaneous/nonmilitary programs
+}
+
+enum Role {
+  USER
+  ADMIN
 }
 
 // Activity Log for tracking all system changes
@@ -667,4 +634,80 @@ model ReconReport {
   updatedAt DateTime @updatedAt
 
   @@index([platoonId])
+}
+
+// ============ LOOKUP TABLES (admin-managed) ============
+// These replace the former Rank/Function/License/VehicleType/TrailerType enums
+// so admins can CRUD them at runtime. Personnel.rank/function and
+// Trailer.trailerType (plus the existing Vehicle.vehicleType, Personnel.licenses)
+// store the `key` of the corresponding Def row as a String. No DB-level FK is
+// enforced; validation lives in the API layer.
+//
+// All 5 *Def models share the same field set (id/key/label/labelFr/labelDe/labelIt/
+// order/archived/timestamps). If you add a field here, add it to the other 4 to
+// keep the admin UI's generic table renderer working.
+
+model RankDef {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  labelFr   String?
+  labelDe   String?
+  labelIt   String?
+  order     Int
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FunctionDef {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  labelFr   String?
+  labelDe   String?
+  labelIt   String?
+  order     Int
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model LicenseDef {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  labelFr   String?
+  labelDe   String?
+  labelIt   String?
+  order     Int
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VehicleTypeDef {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  labelFr   String?
+  labelDe   String?
+  labelIt   String?
+  order     Int
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TrailerTypeDef {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  labelFr   String?
+  labelDe   String?
+  labelIt   String?
+  order     Int
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

@@ -1,202 +1,91 @@
 import express from 'express';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import { z } from 'zod';
 import { prisma } from '../utils/prisma.js';
 import {
 	generateInviteCode,
-	hashPassword,
 	verifyPassword,
 	generateToken,
 	authenticateToken,
 	type AuthRequest,
 } from '../utils/auth.js';
+import { validateBody } from '../utils/validate.js';
 
 const router = express.Router();
 
-// Register: Create account (can create or join platoon)
-router.post('/register', async (req, res) => {
-	try {
-		const { email, password, firstName, lastName, mode, platoonName, inviteCode } =
-			req.body;
+const loginSchema = z
+	.object({
+		email: z.string().trim().toLowerCase().email().max(254),
+		password: z.string().min(1).max(256),
+	})
+	.strict();
 
-		// Validation
-		if (!email || !password || !firstName || !lastName || !mode) {
-			return res.status(400).json({ error: 'All fields are required' });
-		}
+const switchPlatoonSchema = z
+	.object({
+		platoonId: z.string().min(1).max(64),
+	})
+	.strict();
 
-		if (mode !== 'create' && mode !== 'join') {
-			return res.status(400).json({ error: 'Invalid mode' });
-		}
+const joinPlatoonSchema = z
+	.object({
+		inviteCode: z.string().trim().min(4).max(32),
+	})
+	.strict();
 
-		// Check if user already exists
-		const existingUser = await prisma.user.findUnique({ where: { email } });
-		if (existingUser) {
-			return res.status(400).json({ error: 'Email already registered' });
-		}
+const createPlatoonSchema = z
+	.object({
+		platoonName: z.string().trim().min(1).max(120),
+	})
+	.strict();
 
-		const passwordHash = await hashPassword(password);
+// Per-email + per-IP login lockout. Failed logins count toward the cap;
+// successful logins reset the counter (skipSuccessfulRequests). Defends
+// against credential-stuffing and single-account brute force regardless of
+// the attacker's IP rotation strategy.
+const loginLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 5,
+	standardHeaders: true,
+	legacyHeaders: false,
+	skipSuccessfulRequests: true,
+	keyGenerator: req => {
+		const email =
+			typeof req.body?.email === 'string' ? req.body.email.toLowerCase() : '';
+		const ip = ipKeyGenerator(req.ip ?? '');
+		return `${email}|${ip}`;
+	},
+	message: { error: 'Too many failed login attempts. Try again in 15 minutes.' },
+});
 
-		if (mode === 'create') {
-			// Create new platoon
-			if (!platoonName) {
-				return res.status(400).json({ error: 'Platoon name is required' });
-			}
+// Strict per-IP limiter on invite-code-based platoon join. Without this the
+// 6-char invite code (~10^9 combinations) is brute-forceable.
+const joinLimiter = rateLimit({
+	windowMs: 15 * 60 * 1000,
+	max: 10,
+	standardHeaders: true,
+	legacyHeaders: false,
+	skipSuccessfulRequests: true,
+	message: { error: 'Too many invite-code attempts. Try again in 15 minutes.' },
+});
 
-			const newInviteCode = generateInviteCode();
+const COOKIE_OPTIONS = {
+	httpOnly: true,
+	secure: process.env.NODE_ENV === 'production',
+	sameSite: 'strict' as const,
+	maxAge: 24 * 60 * 60 * 1000,
+};
 
-			// Create platoon, user, and membership in transaction
-			const result = await prisma.$transaction(async tx => {
-				const platoon = await tx.platoon.create({
-					data: {
-						name: platoonName,
-						inviteCode: newInviteCode,
-					},
-				});
-
-				const user = await tx.user.create({
-					data: {
-						email,
-						passwordHash,
-						firstName,
-						lastName,
-					},
-				});
-
-				const membership = await tx.platoonMembership.create({
-					data: {
-						userId: user.id,
-						platoonId: platoon.id,
-						isOwner: true,
-					},
-				});
-
-				return { user, platoon, membership };
-			});
-
-			// Generate token with first platoon
-			const token = generateToken({
-				userId: result.user.id,
-				platoonId: result.platoon.id,
-				email: result.user.email,
-			});
-
-			// Set cookie
-			res.cookie('token', token, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-			});
-
-			return res.json({
-				success: true,
-				user: {
-					id: result.user.id,
-					email: result.user.email,
-					firstName: result.user.firstName,
-					lastName: result.user.lastName,
-				},
-				currentPlatoon: {
-					id: result.platoon.id,
-					name: result.platoon.name,
-					inviteCode: result.platoon.inviteCode,
-					isOwner: true,
-				},
-				platoons: [
-					{
-						id: result.platoon.id,
-						name: result.platoon.name,
-						inviteCode: result.platoon.inviteCode,
-						isOwner: true,
-					},
-				],
-				token,
-			});
-		} else {
-			// Join existing platoon
-			if (!inviteCode) {
-				return res.status(400).json({ error: 'Invite code is required' });
-			}
-
-			const platoon = await prisma.platoon.findUnique({
-				where: { inviteCode: inviteCode.toUpperCase() },
-			});
-
-			if (!platoon) {
-				return res.status(404).json({ error: 'Invalid invite code' });
-			}
-
-			const result = await prisma.$transaction(async tx => {
-				const user = await tx.user.create({
-					data: {
-						email,
-						passwordHash,
-						firstName,
-						lastName,
-					},
-				});
-
-				const membership = await tx.platoonMembership.create({
-					data: {
-						userId: user.id,
-						platoonId: platoon.id,
-						isOwner: false,
-					},
-				});
-
-				return { user, membership };
-			});
-
-			// Generate token
-			const token = generateToken({
-				userId: result.user.id,
-				platoonId: platoon.id,
-				email: result.user.email,
-			});
-
-			// Set cookie
-			res.cookie('token', token, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-			});
-
-			return res.json({
-				success: true,
-				user: {
-					id: result.user.id,
-					email: result.user.email,
-					firstName: result.user.firstName,
-					lastName: result.user.lastName,
-				},
-				currentPlatoon: {
-					id: platoon.id,
-					name: platoon.name,
-					inviteCode: platoon.inviteCode,
-					isOwner: false,
-				},
-				platoons: [
-					{
-						id: platoon.id,
-						name: platoon.name,
-						inviteCode: platoon.inviteCode,
-						isOwner: false,
-					},
-				],
-				token,
-			});
-		}
-	} catch (error) {
-		console.error('Registration error:', error);
-		return res.status(500).json({ error: 'Registration failed' });
-	}
+// Register: disabled — accounts are created by an administrator
+router.post('/register', (_req, res) => {
+	res.status(410).json({
+		error: 'Public registration is disabled. Contact your administrator for an account.',
+	});
 });
 
 // Login: Returns user and all their platoons
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, validateBody(loginSchema), async (req, res) => {
 	try {
-		const { email, password } = req.body;
-
-		if (!email || !password) {
-			return res.status(400).json({ error: 'Email and password are required' });
-		}
+		const { email, password } = req.body as z.infer<typeof loginSchema>;
 
 		// Find user with all platoon memberships
 		const user = await prisma.user.findUnique({
@@ -227,14 +116,10 @@ router.post('/login', async (req, res) => {
 				userId: user.id,
 				platoonId: '', // Empty platoonId for users with no platoon
 				email: user.email,
+				role: user.role,
 			});
 
-			// Set cookie
-			res.cookie('token', token, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-			});
+			res.cookie('token', token, COOKIE_OPTIONS);
 
 			return res.json({
 				success: true,
@@ -243,28 +128,23 @@ router.post('/login', async (req, res) => {
 					email: user.email,
 					firstName: user.firstName,
 					lastName: user.lastName,
+					role: user.role,
 				},
 				currentPlatoon: null,
 				platoons: [],
 			});
 		}
 
-		// Use first platoon as default
 		const firstMembership = user.memberships[0];
 
-		// Generate token with first platoon
 		const token = generateToken({
 			userId: user.id,
 			platoonId: firstMembership.platoonId,
 			email: user.email,
+			role: user.role,
 		});
 
-		// Set cookie
-		res.cookie('token', token, {
-			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production',
-			maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-		});
+		res.cookie('token', token, COOKIE_OPTIONS);
 
 		return res.json({
 			success: true,
@@ -273,6 +153,7 @@ router.post('/login', async (req, res) => {
 				email: user.email,
 				firstName: user.firstName,
 				lastName: user.lastName,
+				role: user.role,
 			},
 			currentPlatoon: {
 				id: firstMembership.platoon.id,
@@ -295,17 +176,17 @@ router.post('/login', async (req, res) => {
 });
 
 // Switch platoon: Change active platoon for user
-router.post('/switch-platoon', authenticateToken, async (req: AuthRequest, res) => {
+router.post(
+	'/switch-platoon',
+	authenticateToken,
+	validateBody(switchPlatoonSchema),
+	async (req: AuthRequest, res) => {
 	try {
 		if (!req.user) {
 			return res.status(401).json({ error: 'Not authenticated' });
 		}
 
-		const { platoonId } = req.body;
-
-		if (!platoonId) {
-			return res.status(400).json({ error: 'Platoon ID is required' });
-		}
+		const { platoonId } = req.body as z.infer<typeof switchPlatoonSchema>;
 
 		// Verify user has access to this platoon
 		const membership = await prisma.platoonMembership.findUnique({
@@ -324,19 +205,22 @@ router.post('/switch-platoon', authenticateToken, async (req: AuthRequest, res) 
 			return res.status(403).json({ error: 'Access denied to this platoon' });
 		}
 
+		// Fetch current role from DB (JWT payload only carries what was present at last login)
+		const userRecord = await prisma.user.findUnique({
+			where: { id: req.user.userId },
+			select: { role: true },
+		});
+		if (!userRecord) return res.status(401).json({ error: 'User not found' });
+
 		// Generate new token with selected platoon
 		const token = generateToken({
 			userId: req.user.userId,
 			platoonId,
 			email: req.user.email,
+			role: userRecord.role,
 		});
 
-		// Set new cookie
-		res.cookie('token', token, {
-			httpOnly: true,
-			secure: process.env.NODE_ENV === 'production',
-			maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-		});
+		res.cookie('token', token, COOKIE_OPTIONS);
 
 		return res.json({
 			success: true,
@@ -355,17 +239,18 @@ router.post('/switch-platoon', authenticateToken, async (req: AuthRequest, res) 
 });
 
 // Join additional platoon (for existing users)
-router.post('/join-platoon', authenticateToken, async (req: AuthRequest, res) => {
+router.post(
+	'/join-platoon',
+	joinLimiter,
+	authenticateToken,
+	validateBody(joinPlatoonSchema),
+	async (req: AuthRequest, res) => {
 	try {
 		if (!req.user) {
 			return res.status(401).json({ error: 'Not authenticated' });
 		}
 
-		const { inviteCode } = req.body;
-
-		if (!inviteCode) {
-			return res.status(400).json({ error: 'Invite code is required' });
-		}
+		const { inviteCode } = req.body as z.infer<typeof joinPlatoonSchema>;
 
 		const platoon = await prisma.platoon.findUnique({
 			where: { inviteCode: inviteCode.toUpperCase() },
@@ -421,17 +306,17 @@ router.post('/join-platoon', authenticateToken, async (req: AuthRequest, res) =>
 });
 
 // Create additional platoon (for existing users)
-router.post('/create-platoon', authenticateToken, async (req: AuthRequest, res) => {
+router.post(
+	'/create-platoon',
+	authenticateToken,
+	validateBody(createPlatoonSchema),
+	async (req: AuthRequest, res) => {
 	try {
 		if (!req.user) {
 			return res.status(401).json({ error: 'Not authenticated' });
 		}
 
-		const { platoonName } = req.body;
-
-		if (!platoonName) {
-			return res.status(400).json({ error: 'Platoon name is required' });
-		}
+		const { platoonName } = req.body as z.infer<typeof createPlatoonSchema>;
 
 		const newInviteCode = generateInviteCode();
 
@@ -499,7 +384,11 @@ router.get('/platoons', authenticateToken, async (req: AuthRequest, res) => {
 
 // Logout
 router.post('/logout', (_req, res) => {
-	res.clearCookie('token');
+	res.clearCookie('token', {
+		httpOnly: COOKIE_OPTIONS.httpOnly,
+		secure: COOKIE_OPTIONS.secure,
+		sameSite: COOKIE_OPTIONS.sameSite,
+	});
 	return res.json({ success: true });
 });
 
@@ -535,6 +424,7 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 					email: user.email,
 					firstName: user.firstName,
 					lastName: user.lastName,
+					role: user.role,
 				},
 				currentPlatoon: null,
 				platoons: [],
@@ -555,13 +445,10 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 				userId: user.id,
 				platoonId: firstMembership.platoonId,
 				email: user.email,
+				role: user.role,
 			});
 
-			res.cookie('token', token, {
-				httpOnly: true,
-				secure: process.env.NODE_ENV === 'production',
-				maxAge: 7 * 24 * 60 * 60 * 1000,
-			});
+			res.cookie('token', token, COOKIE_OPTIONS);
 
 			return res.json({
 				success: true,
@@ -570,6 +457,7 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 					email: user.email,
 					firstName: user.firstName,
 					lastName: user.lastName,
+					role: user.role,
 				},
 				currentPlatoon: {
 					id: firstMembership.platoon.id,
@@ -593,6 +481,7 @@ router.get('/verify', authenticateToken, async (req: AuthRequest, res) => {
 				email: user.email,
 				firstName: user.firstName,
 				lastName: user.lastName,
+				role: user.role,
 			},
 			currentPlatoon: {
 				id: currentMembership.platoon.id,

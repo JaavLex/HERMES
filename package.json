@@ -7,6 +7,8 @@
   "releaseDate": "11.12.25",
   "type": "module",
   "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
     "dev": "vite --host",
     "build": "vite build",
     "build:server": "tsc --project tsconfig.server.json",
@@ -22,14 +24,16 @@
     "db:migrate": "npx prisma migrate deploy",
     "db:studio": "npx prisma studio",
     "db:seed": "tsx prisma/seed.ts",
+    "admin:bootstrap": "tsx prisma/bootstrap-admin.ts",
+    "dev:db:up": "docker-compose -f docker-compose.dev.yml up -d",
+    "dev:db:down": "docker-compose -f docker-compose.dev.yml down",
+    "dev:db:reset": "docker-compose -f docker-compose.dev.yml down -v && docker-compose -f docker-compose.dev.yml up -d && sleep 3 && npm run db:push && npm run db:seed",
     "docker:build": "docker-compose -f docker-compose.prod.yml build",
     "docker:up": "docker-compose -f docker-compose.prod.yml up -d",
     "docker:down": "docker-compose -f docker-compose.prod.yml down",
     "docker:logs": "docker-compose -f docker-compose.prod.yml logs -f",
     "backup": "bash scripts/backup.sh",
-    "restore": "bash scripts/restore.sh",
-    "heroku-postbuild": "npm run build && npx prisma generate",
-    "heroku:backup": "bash scripts/heroku-backup.sh"
+    "restore": "bash scripts/restore.sh"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
@@ -58,7 +62,7 @@
     "react-i18next": "^16.4.0",
     "react-leaflet": "^4.2.1",
     "react-router-dom": "^7.0.2",
-    "tsx": "^4.19.2"
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
@@ -68,15 +72,17 @@
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
+    "@types/supertest": "^6.0.2",
     "@vitejs/plugin-react": "^5.1.1",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
-    "nodemon": "^3.1.9",
+    "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
-    "vite": "^7.2.4"
+    "vite": "^7.2.4",
+    "vitest": "^2.1.0"
   }
 }

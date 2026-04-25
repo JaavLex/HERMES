@@ -102,8 +102,18 @@ router.post('/release-expired', authenticateToken, async (req: AuthRequest, res)
 			bookingId: string;
 		}> = [];
 
+		const assignedDriverIds = expiredBookings
+			.map(b => b.vehicle.assignedToId)
+			.filter((id): id is string => !!id);
+		const drivers = assignedDriverIds.length
+			? await prisma.personnel.findMany({
+					where: { id: { in: assignedDriverIds } },
+					select: { id: true, firstName: true, lastName: true },
+				})
+			: [];
+		const driverById = new Map(drivers.map(d => [d.id, d]));
+
 		for (const booking of expiredBookings) {
-			// Check if vehicle is currently assigned (check VEHICLE, not booking)
 			const vehicle = booking.vehicle;
 			if (vehicle.assignedToId || vehicle.customDriverName) {
 				await prisma.vehicle.update({
@@ -116,12 +126,9 @@ router.post('/release-expired', authenticateToken, async (req: AuthRequest, res)
 					},
 				});
 
-				// Log the automatic release - get driver name
 				let previousAssignee = vehicle.customDriverName || 'Unknown';
 				if (vehicle.assignedToId) {
-					const driver = await prisma.personnel.findUnique({
-						where: { id: vehicle.assignedToId },
-					});
+					const driver = driverById.get(vehicle.assignedToId);
 					if (driver) {
 						previousAssignee = `${driver.firstName} ${driver.lastName}`;
 					}
@@ -328,19 +335,39 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			customDriverCompany,
 		} = req.body;
 
-		// Validate required fields
-		if (!customName) {
+		if (!vehicleId || typeof vehicleId !== 'string') {
+			return res.status(400).json({ error: 'vehicleId is required' });
+		}
+		if (!customName || typeof customName !== 'string') {
 			return res
 				.status(400)
 				.json({ error: 'External unit name (customName) is required' });
 		}
+		if (!startDate || !endDate || !startTime || !endTime) {
+			return res
+				.status(400)
+				.json({ error: 'startDate, endDate, startTime, endTime are required' });
+		}
+		const start = new Date(startDate);
+		const end = new Date(endDate);
+		if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+			return res.status(400).json({ error: 'Invalid startDate or endDate' });
+		}
+		if (end < start) {
+			return res.status(400).json({ error: 'endDate must be on or after startDate' });
+		}
+		const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+		if (!timeRe.test(startTime) || !timeRe.test(endTime)) {
+			return res
+				.status(400)
+				.json({ error: 'startTime/endTime must be HH:MM 24h format' });
+		}
 
-		// Check for conflicts first
 		const conflictCheck = await checkBookingConflicts(
 			vehicleId,
 			platoonId,
-			new Date(startDate),
-			new Date(endDate),
+			start,
+			end,
 			startTime,
 			endTime
 		);
@@ -358,8 +385,8 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				vehicleId,
 				customName,
 				customUnit: customUnit || null,
-				startDate: new Date(startDate),
-				endDate: new Date(endDate),
+				startDate: start,
+				endDate: end,
 				startTime,
 				endTime,
 				purpose: purpose || null,

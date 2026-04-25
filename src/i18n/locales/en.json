@@ -2,28 +2,23 @@
 	"app": {
 		"name": "HERMES",
 		"motto": "Readiness isn't paperwork",
+		"tagline": "Platoon logistics & operations",
 		"version": "Logistics Management System v1.0"
 	},
 	"auth": {
 		"login": "Log In",
-		"register": "Sign Up",
 		"email": "Email",
 		"password": "Password",
-		"firstName": "First Name",
-		"lastName": "Last Name",
 		"loginButton": "Log In",
-		"registerButton": "Create Account",
 		"loggingIn": "Logging in...",
-		"registering": "Creating account...",
-		"switchToRegister": "Don't have an account? Sign up",
-		"switchToLogin": "Already have an account? Log in",
-		"createPlatoon": "Create New Platoon",
-		"joinPlatoon": "Join Existing Platoon",
-		"platoonName": "Platoon Name",
 		"inviteCode": "Invite Code",
 		"inviteCodeHelper": "6-character code",
 		"loggedInAs": "Logged in as",
-		"logout": "Log Out"
+		"logout": "Log Out",
+		"intro": "Sign in to manage logistics, personnel, and field operations for your unit."
+	},
+	"admin": {
+		"title": "Admin"
 	},
 	"noPlatoon": {
 		"title": "Welcome to HERMES",
@@ -125,7 +120,8 @@
 		"items": "items",
 		"check": "Check",
 		"to": "to",
-		"from": "From"
+		"from": "From",
+		"done": "Done"
 	},
 	"dashboard": {
 		"title": "HERMES Command Center",
@@ -467,7 +463,8 @@
 			"encounteredErrors": "Route generation encountered errors",
 			"complete": "Route generation complete!",
 			"generating": "Generating routes...",
-			"waiting": "Waiting for route generation to start..."
+			"waiting": "Waiting for route generation to start...",
+			"done": "Done"
 		}
 	},
 	"personnel": {
@@ -502,25 +499,6 @@
 			"weapon": "Weapon",
 			"medical": "Medical",
 			"noService": "Unfit for service"
-		},
-		"ranks": {
-			"soldier": "Soldier",
-			"corporal": "Corporal",
-			"sergeant": "Sergeant",
-			"staffSergeant": "Staff Sergeant",
-			"lieutenant": "Lieutenant"
-		},
-		"functions": {
-			"logisticsHandler": "Logistics Handler",
-			"heavyVehicleDriver": "Heavy Vehicle Driver"
-		},
-		"licenseTypes": {
-			"car": "Car",
-			"duro": "Duro",
-			"truck": "Truck",
-			"CAR": "Car",
-			"DURO": "Duro",
-			"TRUCK": "Truck"
 		},
 		"platoonLeader": "Plt Ldr",
 		"squadLeader": "Sqd Ldr",
@@ -673,13 +651,6 @@
 		"updateTrailer": "Update Trailer",
 		"trailerName": "Trailer Name",
 		"trailerType": "Trailer Type",
-		"trailerTypes": {
-			"FUEL_TANKER": "Fuel Tanker",
-			"CARGO": "Cargo Trailer",
-			"KITCHEN": "Field Kitchen",
-			"GENERATOR": "Generator",
-			"OTHER": "Other"
-		},
 		"trailerNamePlaceholder": "Fuel Tanker Alpha",
 		"customType": "Custom Type",
 		"customTypePlaceholder": "e.g., Water Tank, Generator, etc.",

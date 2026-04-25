@@ -1,14 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 
-// Singleton PrismaClient instance with connection pooling
-// This prevents "too many connections" errors on Heroku
+// Singleton PrismaClient with connection pooling to avoid exhausting the DB.
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
-// Configure connection pool based on environment
-// Heroku Essential-0 allows 20 connections max
-const connectionLimit = process.env.DATABASE_CONNECTION_LIMIT 
-  ? parseInt(process.env.DATABASE_CONNECTION_LIMIT) 
-  : 5; // Conservative limit for Heroku
+const connectionLimit = process.env.DATABASE_CONNECTION_LIMIT
+  ? parseInt(process.env.DATABASE_CONNECTION_LIMIT)
+  : 5;
 
 // Build connection URL with pooling parameters
 const getDatabaseUrl = () => {
