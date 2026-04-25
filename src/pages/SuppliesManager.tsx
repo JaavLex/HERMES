@@ -97,12 +97,12 @@ export default function SuppliesManager() {
 		});
 
 	return (
-		<div>
-			<div className="page-header" style={isMobile ? { padding: '16px' } : {}}>
-				<h1 style={isMobile ? { fontSize: '1.25rem' } : {}}>
-					{t('supplies.title')}
-				</h1>
-				{!isMobile && <p>{t('supplies.subtitle')}</p>}
+		<div className="page-container">
+			<div className="page-header">
+				<div>
+					<h1>{t('supplies.title')}</h1>
+					<p className="cell-muted">{t('supplies.subtitle')}</p>
+				</div>
 			</div>
 
 			<SuppliesStats

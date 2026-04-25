@@ -25,26 +25,9 @@ export default function SuppliesControls({
 	const { t } = useTranslation();
 
 	return (
-		<div
-			style={
-				isMobile
-					? {
-							display: 'flex',
-							flexDirection: 'column',
-							gap: '12px',
-							marginBottom: '20px',
-							padding: '0 16px',
-					  }
-					: {
-							display: 'flex',
-							gap: '16px',
-							marginBottom: '20px',
-							alignItems: 'center',
-					  }
-			}
-		>
+		<div className="filter-row" style={{ marginBottom: '20px', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
 			<button
-				className="btn btn-primary"
+				className="btn btn-primary btn-sm"
 				onClick={onAddClick}
 				style={isMobile ? { width: '100%', justifyContent: 'center' } : {}}
 			>
@@ -54,7 +37,7 @@ export default function SuppliesControls({
 				className="form-select"
 				value={filterClass}
 				onChange={e => onFilterChange(e.target.value as NATOSupplyClass | 'ALL')}
-				style={isMobile ? { width: '100%', fontSize: '16px' } : { width: '250px' }}
+				style={isMobile ? { width: '100%' } : { width: '250px' }}
 			>
 				<option value="ALL">{t('supplies.allClasses')}</option>
 				{NATO_CLASSES.map(cls => (
@@ -63,34 +46,14 @@ export default function SuppliesControls({
 					</option>
 				))}
 			</select>
-			<div
-				style={
-					isMobile
-						? { display: 'flex', gap: '8px', width: '100%' }
-						: { display: 'flex', gap: '16px', flex: 1 }
-				}
-			>
-				<button
-					className="btn btn-secondary"
-					onClick={onExpandAll}
-					style={isMobile ? { flex: 1, fontSize: '0.85rem', padding: '8px' } : {}}
-				>
-					{t('common.expandAll')}
-				</button>
-				<button
-					className="btn btn-secondary"
-					onClick={onCollapseAll}
-					style={isMobile ? { flex: 1, fontSize: '0.85rem', padding: '8px' } : {}}
-				>
-					{t('common.collapseAll')}
-				</button>
-			</div>
+			<button className="btn btn-ghost btn-sm" onClick={onExpandAll}>
+				{t('common.expandAll')}
+			</button>
+			<button className="btn btn-ghost btn-sm" onClick={onCollapseAll}>
+				{t('common.collapseAll')}
+			</button>
 			{!isMobile && (
-				<button
-					className="btn btn-secondary"
-					onClick={onPrint}
-					style={{ marginLeft: 'auto' }}
-				>
+				<button className="btn btn-ghost btn-sm" onClick={onPrint} style={{ marginLeft: 'auto' }}>
 					<Printer size={16} /> {t('supplies.printInventory')}
 				</button>
 			)}

@@ -29,41 +29,16 @@ export default function SupplyRowDesktop({
 	const inRepair = linkedSourceInRepair(supply, trailers, vehicles);
 
 	return (
-		<tr
-			style={{
-				backgroundColor: below
-					? 'rgba(255, 152, 0, 0.1)'
-					: linked
-					? inRepair
-						? 'rgba(255, 0, 0, 0.05)'
-						: 'rgba(76, 175, 80, 0.05)'
-					: undefined,
-				opacity: inRepair ? 0.6 : 1,
-			}}
-		>
+		<tr style={{ opacity: inRepair ? 0.6 : 1 }}>
 			<td>
-				<div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+				<div className="filter-row">
 					{below && <AlertTriangle size={14} color="var(--warning)" />}
 					{linked && (
-						<Link
-							size={14}
-							color={inRepair ? 'var(--danger)' : 'var(--success)'}
-						/>
+						<Link size={14} color={inRepair ? 'var(--danger)' : 'var(--success)'} />
 					)}
 					<strong>{supply.name}</strong>
 					{linked && (
-						<span
-							style={{
-								fontSize: '10px',
-								background: inRepair ? 'var(--danger)' : 'var(--success)',
-								color: 'white',
-								padding: '2px 6px',
-								borderRadius: '4px',
-								display: 'flex',
-								alignItems: 'center',
-								gap: '4px',
-							}}
-						>
+						<span className={`status-badge ${inRepair ? 'is-danger' : 'is-ok'}`} style={{ fontSize: '10px', display: 'flex', alignItems: 'center', gap: '4px' }}>
 							{inRepair && <Wrench size={10} />}
 							{inRepair
 								? 'Tanker In Repair'
@@ -75,82 +50,60 @@ export default function SupplyRowDesktop({
 				</div>
 			</td>
 			<td>
-				<span
-					style={{
-						fontWeight: 'bold',
-						color: below ? 'var(--warning)' : undefined,
-					}}
-				>
+				<span className={below ? '' : 'cell-id'} style={{ fontWeight: 'bold', color: below ? 'var(--warning)' : undefined }}>
 					{supply.quantity} {supply.unit}
 				</span>
 			</td>
 			<td>
 				{supply.minLevel ? (
-					<span style={{ opacity: 0.7 }}>
-						{supply.minLevel} {supply.unit}
-					</span>
+					<span className="cell-muted">{supply.minLevel} {supply.unit}</span>
 				) : (
-					<span style={{ opacity: 0.4 }}>-</span>
+					<span className="cell-muted">-</span>
 				)}
 			</td>
 			<td>
 				{supply.description ? (
 					<span style={{ fontSize: '12px' }}>{supply.description}</span>
 				) : (
-					<span style={{ opacity: 0.4 }}>-</span>
+					<span className="cell-muted">-</span>
 				)}
 			</td>
 			<td>
 				{linked ? (
-					<span style={{ fontSize: '12px', opacity: 0.6, fontStyle: 'italic' }}>
+					<span className="cell-muted" style={{ fontSize: '12px', fontStyle: 'italic' }}>
 						Update via Transport Central
 					</span>
 				) : (
-					<div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-						<input
-							type="number"
-							style={{
-								width: '80px',
-								padding: '4px 8px',
-								fontSize: '12px',
-								border: '1px solid var(--border-color)',
-								borderRadius: '4px',
-							}}
-							placeholder="New qty"
-							min="0"
-							onBlur={e => {
-								const value = parseFloat(e.target.value);
-								if (value >= 0) {
-									onQuantityChange(supply.id, value);
-									e.target.value = '';
-								}
-							}}
-							onKeyDown={e => {
-								if (e.key === 'Enter') {
-									e.currentTarget.blur();
-								}
-							}}
-						/>
-					</div>
+					<input
+						type="number"
+						className="form-input"
+						style={{ width: '80px', fontSize: '12px', padding: '4px 8px' }}
+						placeholder="New qty"
+						min="0"
+						onBlur={e => {
+							const value = parseFloat(e.target.value);
+							if (value >= 0) {
+								onQuantityChange(supply.id, value);
+								e.target.value = '';
+							}
+						}}
+						onKeyDown={e => {
+							if (e.key === 'Enter') e.currentTarget.blur();
+						}}
+					/>
 				)}
 			</td>
 			<td>
 				{linked ? (
-					<span style={{ fontSize: '11px', opacity: 0.5 }}>
+					<span className="cell-muted" style={{ fontSize: '11px' }}>
 						Linked to {supply.linkedVehicleId ? 'vehicle' : 'trailer'} tanker
 					</span>
 				) : (
-					<div style={{ display: 'flex', gap: '8px' }}>
-						<button
-							className="btn btn-small btn-secondary"
-							onClick={() => onEdit(supply)}
-						>
+					<div className="filter-row">
+						<button className="btn btn-ghost btn-icon btn-sm" onClick={() => onEdit(supply)}>
 							<Edit2 size={12} />
 						</button>
-						<button
-							className="btn btn-small btn-danger"
-							onClick={() => onDelete(supply.id)}
-						>
+						<button className="btn btn-danger btn-icon btn-sm" onClick={() => onDelete(supply.id)}>
 							<Trash2 size={12} />
 						</button>
 					</div>

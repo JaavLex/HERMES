@@ -32,53 +32,19 @@ export default function SupplyCardMobile({
 
 	return (
 		<div
+			className="panel"
 			style={{
-				backgroundColor: below
-					? 'rgba(255, 152, 0, 0.1)'
-					: linked
-					? inRepair
-						? 'rgba(255, 0, 0, 0.05)'
-						: 'rgba(76, 175, 80, 0.05)'
-					: 'white',
-				opacity: inRepair ? 0.6 : 1,
-				border: '1px solid var(--border-color)',
-				borderRadius: '8px',
-				padding: '12px',
 				marginBottom: '12px',
+				padding: '12px',
+				opacity: inRepair ? 0.6 : 1,
+				borderLeft: below ? '3px solid var(--warning)' : undefined,
 			}}
 		>
-			<div
-				style={{
-					marginBottom: '8px',
-					display: 'flex',
-					alignItems: 'flex-start',
-					gap: '8px',
-					flexWrap: 'wrap',
-				}}
-			>
-				{below && (
-					<AlertTriangle
-						size={16}
-						color="var(--warning)"
-						style={{ flexShrink: 0, marginTop: '2px' }}
-					/>
-				)}
-				<strong style={{ fontSize: '14px', flex: 1, minWidth: '150px' }}>
-					{supply.name}
-				</strong>
+			<div className="filter-row" style={{ marginBottom: '8px', flexWrap: 'wrap' }}>
+				{below && <AlertTriangle size={16} color="var(--warning)" style={{ flexShrink: 0 }} />}
+				<strong style={{ flex: 1, minWidth: '150px' }}>{supply.name}</strong>
 				{linked && (
-					<span
-						style={{
-							fontSize: '10px',
-							background: inRepair ? 'var(--danger)' : 'var(--success)',
-							color: 'white',
-							padding: '2px 6px',
-							borderRadius: '4px',
-							display: 'flex',
-							alignItems: 'center',
-							gap: '4px',
-						}}
-					>
+					<span className={`status-badge ${inRepair ? 'is-danger' : 'is-ok'}`} style={{ fontSize: '10px', display: 'flex', alignItems: 'center', gap: '4px' }}>
 						{inRepair && <Wrench size={10} />}
 						{inRepair ? 'In Repair' : supply.linkedVehicleId ? 'Vehicle' : 'Trailer'}
 					</span>
@@ -86,62 +52,36 @@ export default function SupplyCardMobile({
 			</div>
 
 			<div style={{ marginBottom: '8px' }}>
-				<span
-					style={{
-						fontSize: '12px',
-						color: 'var(--text-secondary)',
-						marginRight: '8px',
-					}}
-				>
+				<span className="cell-muted" style={{ fontSize: '12px', marginRight: '8px' }}>
 					{t('supplies.quantity')}:
 				</span>
-				<span
-					style={{
-						fontWeight: 'bold',
-						fontSize: '14px',
-						color: below ? 'var(--warning)' : 'inherit',
-					}}
-				>
+				<strong style={{ fontSize: '14px', color: below ? 'var(--warning)' : undefined }}>
 					{supply.quantity} {supply.unit}
-				</span>
+				</strong>
 				{supply.minLevel && (
-					<span style={{ fontSize: '12px', opacity: 0.7, marginLeft: '8px' }}>
+					<span className="cell-muted" style={{ fontSize: '12px', marginLeft: '8px' }}>
 						(min: {supply.minLevel} {supply.unit})
 					</span>
 				)}
 			</div>
 
 			{supply.description && (
-				<div style={{ marginBottom: '8px', fontSize: '12px', opacity: 0.8 }}>
+				<div className="cell-muted" style={{ marginBottom: '8px', fontSize: '12px' }}>
 					{supply.description}
 				</div>
 			)}
 
-			<div
-				style={{
-					display: 'flex',
-					flexWrap: 'wrap',
-					gap: '8px',
-					marginTop: '12px',
-					paddingTop: '12px',
-					borderTop: '1px solid var(--border-color)',
-				}}
-			>
+			<div className="filter-row" style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
 				{linked ? (
-					<span style={{ fontSize: '11px', opacity: 0.6, fontStyle: 'italic' }}>
+					<span className="cell-muted" style={{ fontSize: '11px', fontStyle: 'italic' }}>
 						Update via Transport Central
 					</span>
 				) : (
 					<>
 						<input
 							type="number"
-							style={{
-								flex: 1,
-								padding: '8px',
-								fontSize: '14px',
-								border: '1px solid var(--border-color)',
-								borderRadius: '4px',
-							}}
+							className="form-input"
+							style={{ flex: 1 }}
 							placeholder="New quantity"
 							min="0"
 							onBlur={e => {
@@ -152,23 +92,13 @@ export default function SupplyCardMobile({
 								}
 							}}
 							onKeyDown={e => {
-								if (e.key === 'Enter') {
-									e.currentTarget.blur();
-								}
+								if (e.key === 'Enter') e.currentTarget.blur();
 							}}
 						/>
-						<button
-							className="btn btn-small btn-secondary"
-							onClick={() => onEdit(supply)}
-							style={{ padding: '8px 12px' }}
-						>
+						<button className="btn btn-ghost btn-icon btn-sm" onClick={() => onEdit(supply)}>
 							<Edit2 size={14} />
 						</button>
-						<button
-							className="btn btn-small btn-danger"
-							onClick={() => onDelete(supply.id)}
-							style={{ padding: '8px 12px' }}
-						>
+						<button className="btn btn-danger btn-icon btn-sm" onClick={() => onDelete(supply.id)}>
 							<Trash2 size={14} />
 						</button>
 					</>

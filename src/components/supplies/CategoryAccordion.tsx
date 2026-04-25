@@ -37,46 +37,31 @@ export default function CategoryAccordion({
 
 	return (
 		<div
-			className="card"
+			className="panel"
 			style={{
 				marginBottom: '12px',
 				borderLeft: hasLowStock ? '4px solid var(--warning)' : undefined,
-				...(isMobile && { margin: '0 16px 12px 16px' }),
 			}}
 		>
 			<div
-				className="card-header"
+				className="panel-head"
 				onClick={onToggle}
-				style={{
-					cursor: 'pointer',
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'space-between',
-				}}
+				style={{ cursor: 'pointer', justifyContent: 'space-between' }}
 			>
-				<div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+				<div className="filter-row">
 					{expanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
 					<span style={{ fontSize: '24px' }}>{NATO_CLASS_ICONS[natoClass]}</span>
 					<div>
-						<h3 className="card-title" style={{ margin: 0 }}>
+						<h3 style={{ margin: 0 }}>
 							{t(`supplies.natoClasses.${natoClass}`)}
 						</h3>
-						<div style={{ fontSize: '12px', opacity: 0.7 }}>
+						<div className="cell-muted" style={{ fontSize: '12px' }}>
 							{t(`supplies.natoClassDescriptions.${natoClass}`)}
 						</div>
 					</div>
 				</div>
-				<div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-					<span
-						style={{
-							background:
-								supplies.length > 0 ? 'var(--olive-dark)' : 'var(--border-color)',
-							color: 'white',
-							padding: '4px 12px',
-							borderRadius: '12px',
-							fontSize: '14px',
-						}}
-					>
+				<div className="filter-row">
+					<span className={`chip ${supplies.length > 0 ? '' : 'cell-muted'}`}>
 						{supplies.length} items
 					</span>
 					{hasLowStock && <AlertTriangle size={18} color="var(--warning)" />}
@@ -86,7 +71,7 @@ export default function CategoryAccordion({
 			{expanded && (
 				<div>
 					{supplies.length === 0 ? (
-						<div style={{ padding: '24px', textAlign: 'center', opacity: 0.6 }}>
+						<div className="cell-muted" style={{ padding: '24px', textAlign: 'center' }}>
 							{t('supplies.noItemsInClass')}
 						</div>
 					) : isMobile ? (
@@ -104,7 +89,7 @@ export default function CategoryAccordion({
 							))}
 						</div>
 					) : (
-						<table className="table" style={{ marginBottom: 0 }}>
+						<table className="data-table" style={{ marginBottom: 0 }}>
 							<thead>
 								<tr>
 									<th>{t('supplies.itemName')}</th>
