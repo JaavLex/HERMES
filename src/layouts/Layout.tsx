@@ -11,6 +11,8 @@ import {
 	Home,
 	Truck,
 	Shield,
+	Sun,
+	Moon,
 	ClipboardList,
 	Calendar,
 	Network,
@@ -65,10 +67,16 @@ export default function Layout({ children }: LayoutProps) {
 
 	const isAdmin = useIsAdmin();
 
+	const [theme, setTheme] = useState<'light' | 'dark'>(
+		(typeof document !== 'undefined' &&
+			(document.documentElement.dataset.theme as 'light' | 'dark')) ||
+			'light'
+	);
 	const toggleTheme = () => {
-		const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+		const next = theme === 'light' ? 'dark' : 'light';
 		document.documentElement.dataset.theme = next;
 		localStorage.setItem('hermes-theme', next);
+		setTheme(next);
 	};
 
 	// Primary nav items for mobile bottom bar (6 items - icons only)
@@ -481,10 +489,10 @@ export default function Layout({ children }: LayoutProps) {
 								<button
 									className="btn-icon"
 									onClick={toggleTheme}
-									title="Toggle theme"
+									title={theme === 'light' ? 'Switch to dark' : 'Switch to light'}
 									style={{ flexShrink: 0 }}
 								>
-									<Shield size={14} />
+									{theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
 								</button>
 							</div>
 							<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
