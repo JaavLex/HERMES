@@ -7,7 +7,6 @@ import {
 	Package,
 	Truck,
 	MapPin,
-	Fuel,
 	AlertTriangle,
 	Droplets,
 	Calendar,
@@ -361,8 +360,6 @@ export default function Dashboard() {
 	// Fleet fuel
 	const totalVehCapacity = vehicles.reduce((s, v) => s + (v.fuelCapacity || 0), 0);
 	const totalVehFuel = vehicles.reduce((s, v) => s + (v.currentFuel || 0), 0);
-	const fleetFuelPct =
-		totalVehCapacity > 0 ? Math.round((totalVehFuel / totalVehCapacity) * 100) : 0;
 
 	// Tanker fuel - ALL CLASS III POL (Petroleum, Oils, Lubricants)
 	// Include trailer fuel tankers
@@ -412,6 +409,10 @@ export default function Dashboard() {
 	const tankerPct =
 		tankerCapacity > 0 ? Math.round((tankerFuel / tankerCapacity) * 100) : 0;
 
+	// Fleet fuel % (used for KPI threshold)
+	const fleetFuelPct =
+		totalVehCapacity > 0 ? Math.round((totalVehFuel / totalVehCapacity) * 100) : 0;
+
 	// Supplies - low stock count
 	const lowStockCount = supplies.filter(
 		s => s.minLevel && s.quantity < s.minLevel
@@ -450,12 +451,6 @@ export default function Dashboard() {
 			e.eventType === 'TRANSPORT'
 	);
 	const priorityEvents = missionEvents.filter(e => e.isPriorityMission);
-	const supplyEvents = missionEvents.filter(
-		e => e.eventType === 'SUPPLY_MISSION' && !e.isPriorityMission
-	);
-	const transportEvents = missionEvents.filter(
-		e => e.eventType === 'TRANSPORT' && !e.isPriorityMission
-	);
 	const activeEvents = missionEvents.filter(e => {
 		const now = format(currentTime, 'HH:mm');
 		return e.startTime <= now && (!e.endTime || e.endTime >= now);
@@ -469,464 +464,567 @@ export default function Dashboard() {
 		return '';
 	};
 
-	const getFuelColor = (pct: number) =>
-		pct > 50 ? '#27ae60' : pct > 25 ? '#f39c12' : '#e74c3c';
+	// KPI threshold helpers
+	const personnelKpiState =
+		presentPersonnel === 0 && personnel.length > 0
+			? 'is-alert'
+			: availablePersonnel < personnel.length * 0.5
+				? 'is-warn'
+				: 'is-ok';
+
+	const vehicleKpiState =
+		operationalVehicles === 0 && vehicles.length > 0
+			? 'is-alert'
+			: operationalVehicles < vehicles.length * 0.6
+				? 'is-warn'
+				: 'is-ok';
+
+	const trailerKpiState =
+		operationalTrailers === 0 && trailers.length > 0
+			? 'is-alert'
+			: operationalTrailers < trailers.length * 0.6
+				? 'is-warn'
+				: 'is-ok';
+
+	const tankerKpiState =
+		tankerPct < 25 ? 'is-alert' : tankerPct < 50 ? 'is-warn' : 'is-ok';
+
+	const fleetFuelKpiState =
+		fleetFuelPct < 25 ? 'is-alert' : fleetFuelPct < 50 ? 'is-warn' : 'is-ok';
+
+	const ammoKpiState = ammoLowStock > 0 ? 'is-warn' : 'is-ok';
+
+	const ordersKpiState = pendingOrders > 5 ? 'is-alert' : pendingOrders > 0 ? 'is-warn' : 'is-ok';
+
+	const transportStatus = getTransportStatusColor();
+	const transportKpiState =
+		transportStatus === 'error' || transportStatus === 'critical'
+			? 'is-alert'
+			: transportStatus === 'warning'
+				? 'is-warn'
+				: 'is-ok';
+
+	// Fuel bar modifier class
+	const fuelBarClass = (pct: number) =>
+		pct < 25 ? 'is-low' : pct < 50 ? 'is-warn' : '';
 
 	return (
-		<div className="dashboard-monitor">
-			{/* Header Bar */}
-			<div className="dash-header">
-				<div className="dash-header-left">
-					<h1>{t('dashboard.title')}</h1>
-					{earl && areaName && (
-						<div className="dash-location">
-							<MapPin size={14} />
-							<span>{areaName}</span>
-						</div>
-					)}
-				</div>
-				<div className="dash-header-right">
-					<div className="dash-time">
-						<Clock size={16} />
-						<span>{format(currentTime, 'HH:mm')}</span>
+		<div className="page-container">
+			{/* Page Header */}
+			<div className="page-header">
+				<div>
+					<div className="crumb">
+						{earl && areaName ? (
+							<><MapPin size={12} /> {areaName} · </>
+						) : null}
+						{format(currentTime, 'EEEE, d MMMM yyyy', { locale: getDateFnsLocale() })}
 					</div>
-					<div className="dash-date">
-						{format(currentTime, 'EEEE, d MMMM yyyy', {
-							locale: getDateFnsLocale(),
-						})}
+					<h1>{t('dashboard.title')}</h1>
+					<p>
+						<Clock size={12} /> {format(currentTime, 'HH:mm')} UTC+0
+					</p>
+				</div>
+				<div className="page-header-actions">
+					<button className="btn btn-ghost btn-sm" onClick={() => navigate('/journal')}>
+						<FileText size={14} />
+						{t('journal.companyJournal')}
+						{journalExists
+							? <CheckCircle size={14} />
+							: <XCircle size={14} />
+						}
+					</button>
+					<button className="btn btn-primary" onClick={() => navigate('/orders')}>
+						<ClipboardList size={14} />
+						{t('nav.orders')}
+					</button>
+				</div>
+			</div>
+
+			{/* Alert strip: low stock warning */}
+			{lowStockCount > 0 && (
+				<div className="alert-strip is-warn" style={{ marginBottom: 16, borderRadius: 2 }}>
+					<AlertTriangle size={14} />
+					{lowStockCount} {t('supplies.lowStock')}
+				</div>
+			)}
+
+			{/* KPI Grid */}
+			<div className="kpi-grid">
+				{/* Personnel */}
+				<div
+					className={`kpi ${personnelKpiState}`}
+					onClick={() => navigate('/personnel')}
+					style={{ cursor: 'pointer' }}
+				>
+					<div className="kpi-label">
+						<Users size={12} /> {t('dashboard.personnel')} {t('dashboard.present')}
+					</div>
+					<div className="kpi-value">
+						{presentPersonnel}<small>/{personnel.length}</small>
+					</div>
+					<div className={`kpi-meta ${availablePersonnel > 0 ? 'is-up' : 'is-warn'}`}>
+						{availablePersonnel} {t('common.available').toLowerCase()}
+						{busyPersonnel > 0 && <> · {busyPersonnel} {t('personnel.busy').replace(' Only', '').toLowerCase()}</>}
+					</div>
+				</div>
+
+				{/* Vehicles */}
+				<div
+					className={`kpi ${vehicleKpiState}`}
+					onClick={() => navigate('/transport')}
+					style={{ cursor: 'pointer' }}
+				>
+					<div className="kpi-label">
+						<Truck size={12} /> {t('dashboard.vehicles')} {t('dashboard.operationalReady')}
+					</div>
+					<div className="kpi-value">
+						{operationalVehicles}<small>/{vehicles.length}</small>
+					</div>
+					<div className={`kpi-meta ${availableVehicles > 0 ? 'is-up' : 'is-warn'}`}>
+						{availableVehicles} {t('common.available').toLowerCase()}
+						{logPlatoonVehicles.length > 0 && (
+							<> · {logPlatoonAvailable}/{logPlatoonVehicles.length} LOG</>
+						)}
+					</div>
+				</div>
+
+				{/* Trailers */}
+				<div
+					className={`kpi ${trailerKpiState}`}
+					onClick={() => navigate('/transport')}
+					style={{ cursor: 'pointer' }}
+				>
+					<div className="kpi-label">
+						<Car size={12} /> {t('transport.trailers')} {t('dashboard.operationalReady')}
+					</div>
+					<div className="kpi-value">
+						{operationalTrailers}<small>/{trailers.length}</small>
+					</div>
+					<div className={`kpi-meta ${availableTrailers > 0 ? 'is-up' : 'is-warn'}`}>
+						{availableTrailers} {t('common.available').toLowerCase()}
+					</div>
+				</div>
+
+				{/* Tanker Supply */}
+				<div className={`kpi ${tankerKpiState}`}>
+					<div className="kpi-label">
+						<Droplets size={12} /> {t('dashboard.fuelSupply')}
+					</div>
+					<div className="kpi-value">
+						{tankerFuel.toLocaleString()}<small>L</small>
+					</div>
+					<div className={`fuel-bar ${fuelBarClass(tankerPct)}`} style={{ marginTop: 8 }}>
+						<div className="track">
+							<div className="fill" style={{ width: `${tankerPct}%` }} />
+						</div>
+						<span className="pct">{tankerPct}%</span>
+					</div>
+				</div>
+
+				{/* Fleet Fuel */}
+				<div className={`kpi ${fleetFuelKpiState}`}>
+					<div className="kpi-label">
+						<Droplets size={12} /> {t('dashboard.vehicles')} — Fuel
+					</div>
+					<div className="kpi-value">
+						{totalVehFuel.toLocaleString()}<small>L</small>
+					</div>
+					<div className={`fuel-bar ${fuelBarClass(fleetFuelPct)}`} style={{ marginTop: 8 }}>
+						<div className="track">
+							<div className="fill" style={{ width: `${fleetFuelPct}%` }} />
+						</div>
+						<span className="pct">{fleetFuelPct}%</span>
+					</div>
+				</div>
+
+				{/* Ammunition (Class V) */}
+				<div
+					className={`kpi ${ammoKpiState}`}
+					onClick={() => navigate('/supplies')}
+					style={{ cursor: 'pointer' }}
+				>
+					<div className="kpi-label">
+						<Target size={12} /> {t('dashboard.ammunition')} (Class V)
+					</div>
+					<div className="kpi-value">
+						{ammoSupplies.length}<small> items</small>
+					</div>
+					<div className={`kpi-meta ${ammoLowStock > 0 ? 'is-warn' : 'is-up'}`}>
+						{ammoLowStock > 0
+							? <><AlertTriangle size={12} /> {ammoLowStock} low stock</>
+							: 'All levels OK'
+						}
+					</div>
+				</div>
+
+				{/* Orders */}
+				<div
+					className={`kpi ${ordersKpiState}`}
+					onClick={() => navigate('/orders')}
+					style={{ cursor: 'pointer' }}
+				>
+					<div className="kpi-label">
+						<ClipboardList size={12} /> {t('nav.orders')}
+					</div>
+					<div className="kpi-value">
+						{pendingOrders}<small> pending</small>
+					</div>
+					<div className="kpi-meta">
+						{inTransitOrders} {t('orders.status.inProgress').toLowerCase()}
+						{' · '}
+						{deliveredOrders} {t('orders.status.completed').toLowerCase()}
+					</div>
+				</div>
+
+				{/* Transport status */}
+				<div
+					className={`kpi ${transportKpiState}`}
+					onClick={() => navigate('/transport')}
+					style={{ cursor: 'pointer' }}
+				>
+					<div className="kpi-label">
+						<Navigation size={12} /> {t('dashboard.transportStatus')}
+					</div>
+					<div className="kpi-value">
+						{vehicles.filter(v => !v.isFunctional).length + trailers.filter(t => !t.isFunctional).length}
+						<small> down</small>
+					</div>
+					<div className="kpi-meta">
+						{vehicles.filter(v => !v.isFunctional).length} {t('dashboard.vehiclesDown').toLowerCase()}
+						{' · '}
+						{trailers.filter(t => !t.isFunctional).length} {t('dashboard.trailersDown').toLowerCase()}
 					</div>
 				</div>
 			</div>
 
-			{/* Main Grid */}
-			<div className="dash-grid">
-				{/* Row 1: Key Metrics */}
-				<div className="dash-section dash-metrics">
-					{/* Personnel */}
-					<div className="dash-metric" onClick={() => navigate('/personnel')}>
-						<div className="dash-metric-icon" style={{ background: '#3498db' }}>
-							<Users size={20} />
-						</div>
-						<div className="dash-metric-content">
-							<div className="dash-metric-value">
-								{presentPersonnel}/{personnel.length}
-							</div>
-							<div className="dash-metric-label">
-								{t('dashboard.personnel')} {t('dashboard.present')}
-							</div>
-							<div className="dash-metric-sub">
-								<span className="available">
-									{availablePersonnel} {t('common.available').toLowerCase()}
-								</span>
-								<span className="busy">
-									{busyPersonnel}{' '}
-									{t('personnel.busy').replace(' Only', '').toLowerCase()}
-								</span>
-							</div>
-						</div>
+			{/* Sections Row: Missions + Orders + Supplies */}
+			<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+				{/* Today's Missions */}
+				<section className="section" style={{ marginTop: 0 }}>
+					<div className="section-head">
+						<h2><Calendar size={14} /> {t('dashboard.todayMissions')}</h2>
+						<button className="btn btn-ghost btn-sm" onClick={() => navigate('/calendar')}>
+							{t('dashboard.moreItems')}
+						</button>
 					</div>
-
-					{/* Vehicles */}
-					<div className="dash-metric" onClick={() => navigate('/transport')}>
-						<div className="dash-metric-icon" style={{ background: '#9b59b6' }}>
-							<Truck size={20} />
-						</div>
-						<div className="dash-metric-content">
-							<div className="dash-metric-value">
-								{operationalVehicles}/{vehicles.length}
-							</div>
-							<div className="dash-metric-label">
-								{t('dashboard.vehicles')} {t('dashboard.operationalReady')}
-							</div>
-							<div className="dash-metric-sub">
-								<span className="available">
-									{availableVehicles} {t('common.available').toLowerCase()}
-								</span>
-								{logPlatoonVehicles.length > 0 && (
-									<span className="info" style={{ color: '#3498db' }}>
-										{logPlatoonAvailable}/{logPlatoonVehicles.length} LOG
-									</span>
-								)}
-							</div>
-						</div>
-					</div>
-
-					{/* Trailers */}
-					<div className="dash-metric" onClick={() => navigate('/transport')}>
-						<div className="dash-metric-icon" style={{ background: '#e67e22' }}>
-							<Car size={20} />
-						</div>
-						<div className="dash-metric-content">
-							<div className="dash-metric-value">
-								{operationalTrailers}/{trailers.length}
-							</div>
-							<div className="dash-metric-label">
-								{t('transport.trailers')} {t('dashboard.operationalReady')}
-							</div>
-							<div className="dash-metric-sub">
-								<span className="available">
-									{availableTrailers} {t('common.available').toLowerCase()}
-								</span>
-							</div>
-						</div>
-					</div>
-
-					{/* Tanker Supply */}
-					<div className="dash-metric">
-						<div
-							className="dash-metric-icon"
-							style={{ background: getFuelColor(tankerPct) }}
-						>
-							<Droplets size={20} />
-						</div>
-						<div className="dash-metric-content">
-							<div
-								className="dash-metric-value"
-								style={{ color: getFuelColor(tankerPct) }}
-							>
-								{tankerFuel.toLocaleString()}L
-							</div>
-							<div className="dash-metric-label">
-								{t('dashboard.fuelSupply')} ({tankerPct}%)
-							</div>
-							<div className="dash-fuel-bar">
-								<div
-									style={{
-										width: `${tankerPct}%`,
-										background: getFuelColor(tankerPct),
-									}}
-								/>
-							</div>
-						</div>
-					</div>
-
-					{/* Ammunition (Class V) */}
-					<div
-						className="dash-metric dash-metric-ammo"
-						onClick={() => navigate('/supplies')}
-					>
-						<div
-							className="dash-metric-icon"
-							style={{ background: ammoLowStock > 0 ? '#e74c3c' : '#27ae60' }}
-						>
-							<Target size={20} />
-						</div>
-						<div className="dash-metric-content">
-							<div className="dash-metric-label">
-								{t('dashboard.ammunition')} (Class V)
-							</div>
-							<div className="dash-ammo-list">
-								{ammoSupplies.slice(0, 3).map(a => (
-									<div
-										key={a.id}
-										className={`dash-ammo-item ${
-											a.minLevel && a.quantity < a.minLevel ? 'low' : ''
-										}`}
-									>
-										<span className="ammo-name">{a.name}</span>
-										<span className="ammo-qty">
-											{a.quantity.toLocaleString()} {a.unit}
-										</span>
-									</div>
-								))}
-								{ammoSupplies.length > 3 && (
-									<div className="dash-ammo-more">
-										+{ammoSupplies.length - 3} {t('dashboard.moreItems')}
-									</div>
-								)}
-								{ammoSupplies.length === 0 && (
-									<div className="dash-ammo-empty">
-										{t('dashboard.noAmmoTracked')}
-									</div>
-								)}
-							</div>
-						</div>
-					</div>
-				</div>
-
-				{/* Row 2: Details Grid */}
-				<div className="dash-section dash-details">
-					{/* Today's Missions */}
-					<div
-						className="dash-card dash-events"
-						onClick={() => navigate('/calendar')}
-					>
-						<div className="dash-card-header">
-							<Calendar size={16} />
-							<span>{t('dashboard.todayMissions')}</span>
-							<span className="dash-badge">{missionEvents.length}</span>
-						</div>
-						<div className="dash-card-body">
-							<div className="dash-mission-summary">
+					<div className="panel">
+						<div className="panel-head">
+							<h3>
+								{missionEvents.length} {t('dashboard.todayMissions').toLowerCase()}
+							</h3>
+							<div className="filter-row">
 								{priorityEvents.length > 0 && (
-									<span className="mission-count priority">
-										<AlertTriangle size={12} /> {priorityEvents.length}{' '}
-										{t('calendar.priority')}
-									</span>
-								)}
-								{supplyEvents.length > 0 && (
-									<span className="mission-count supply">
-										<Package size={12} /> {supplyEvents.length} {t('nav.supplies')}
-									</span>
-								)}
-								{transportEvents.length > 0 && (
-									<span className="mission-count transport">
-										<Truck size={12} /> {transportEvents.length}{' '}
-										{t('nav.transport').split(' ')[0]}
+									<span className="status-badge is-danger">
+										<AlertTriangle size={10} /> {priorityEvents.length} {t('calendar.priority')}
 									</span>
 								)}
 								{activeEvents.length > 0 && (
-									<span className="mission-count active">
-										<Clock size={12} /> {activeEvents.length} {t('common.active')}
+									<span className="status-badge is-info">
+										<Clock size={10} /> {activeEvents.length} {t('common.active')}
 									</span>
 								)}
 							</div>
-							<div className="dash-events-list">
-								{missionEvents.slice(0, 5).map(e => (
-									<div key={e.id} className={`dash-event-item ${getEventColor(e)}`}>
-										<span className="time">{e.startTime}</span>
-										<span className="title">{e.title}</span>
-										<span className="type-badge">
-											{e.eventType.replace('_', ' ')}
-										</span>
-									</div>
-								))}
-								{missionEvents.length > 5 && (
-									<div className="dash-more">
-										+{missionEvents.length - 5} {t('dashboard.moreItems')}
-									</div>
-								)}
-								{missionEvents.length === 0 && (
-									<div className="dash-empty">{t('dashboard.noMissionsToday')}</div>
-								)}
-							</div>
+						</div>
+						<div className="panel-body" style={{ padding: 0 }}>
+							{missionEvents.length === 0 ? (
+								<div className="panel-body" style={{ color: 'var(--muted)', fontSize: 13 }}>
+									{t('dashboard.noMissionsToday')}
+								</div>
+							) : (
+								<table className="data-table">
+									<tbody>
+										{missionEvents.slice(0, 5).map(e => (
+											<tr key={e.id} className={`dash-event-item ${getEventColor(e)}`}>
+												<td className="cell-id">{e.startTime}</td>
+												<td>{e.title}</td>
+												<td>
+													{e.isPriorityMission ? (
+														<span className="status-badge is-danger">Priority</span>
+													) : e.eventType === 'SUPPLY_MISSION' ? (
+														<span className="status-badge is-warn">
+															<Package size={10} /> {t('nav.supplies')}
+														</span>
+													) : e.eventType === 'TRANSPORT' ? (
+														<span className="status-badge is-info">
+															<Truck size={10} /> {t('nav.transport').split(' ')[0]}
+														</span>
+													) : (
+														<span className="status-badge">
+															{e.eventType.replace('_', ' ')}
+														</span>
+													)}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							)}
+							{missionEvents.length > 5 && (
+								<div className="panel-body" style={{ paddingTop: 8, color: 'var(--muted)', fontSize: 12 }}>
+									+{missionEvents.length - 5} {t('dashboard.moreItems')}
+								</div>
+							)}
 						</div>
 					</div>
+				</section>
 
-					{/* Orders Status */}
-					<div className="dash-card dash-orders" onClick={() => navigate('/orders')}>
-						<div className="dash-card-header">
-							<ClipboardList size={16} />
-							<span>{t('nav.orders')}</span>
-							<span className="dash-badge">{orders.length}</span>
-						</div>
-						<div className="dash-card-body">
-							<div className="dash-orders-grid">
-								<div className="dash-order-stat pending">
-									<div className="value">{pendingOrders}</div>
-									<div className="label">{t('orders.status.pending')}</div>
-								</div>
-								<div className="dash-order-stat transit">
-									<div className="value">{inTransitOrders}</div>
-									<div className="label">{t('orders.status.inProgress')}</div>
-								</div>
-								<div className="dash-order-stat delivered">
-									<div className="value">{deliveredOrders}</div>
-									<div className="label">{t('orders.status.completed')}</div>
-								</div>
-							</div>
-						</div>
+				{/* Supplies Inventory */}
+				<section className="section" style={{ marginTop: 0 }}>
+					<div className="section-head">
+						<h2><Package size={14} /> {t('supplies.inventory')}</h2>
+						<button className="btn btn-ghost btn-sm" onClick={() => navigate('/supplies')}>
+							{t('dashboard.moreItems')}
+						</button>
 					</div>
-
-					{/* Supplies Inventory */}
-					<div
-						className="dash-card dash-supplies"
-						onClick={() => navigate('/supplies')}
-					>
-						<div className="dash-card-header">
-							<Package size={16} />
-							<span>{t('supplies.inventory')}</span>
+					<div className="panel">
+						<div className="panel-head">
+							<h3>{supplies.filter(s => s.natoClass !== 'CLASS_V').length} items</h3>
 							{lowStockCount > 0 && (
-								<span className="dash-badge warning">
+								<span className="status-badge is-warn">
 									{lowStockCount} {t('supplies.lowStock').toLowerCase()}
 								</span>
 							)}
 						</div>
-						<div className="dash-card-body">
-							<div className="dash-inventory-list">
-								{supplies
-									.filter(s => s.natoClass !== 'CLASS_V')
-									.slice(0, 6)
-									.map(s => (
-										<div
-											key={s.id}
-											className={`dash-inventory-item ${
-												s.minLevel && s.quantity < s.minLevel ? 'low' : ''
-											}`}
-										>
-											<span className="item-name">{s.name}</span>
-											<span className="item-qty">
-												{s.quantity.toLocaleString()} {s.unit}
-											</span>
-											{s.minLevel && s.quantity < s.minLevel && (
-												<AlertTriangle size={12} />
-											)}
-										</div>
-									))}
-								{supplies.filter(s => s.natoClass !== 'CLASS_V').length > 6 && (
-									<div className="dash-more">
-										+{supplies.filter(s => s.natoClass !== 'CLASS_V').length - 6}{' '}
-										{t('dashboard.moreItems')}
-									</div>
-								)}
-								{supplies.filter(s => s.natoClass !== 'CLASS_V').length === 0 && (
-									<div className="dash-empty">
-										{t('dashboard.noSuppliesTracked')}
-									</div>
-								)}
-							</div>
+						<div className="panel-body" style={{ padding: 0 }}>
+							{supplies.filter(s => s.natoClass !== 'CLASS_V').length === 0 ? (
+								<div className="panel-body" style={{ color: 'var(--muted)', fontSize: 13 }}>
+									{t('dashboard.noSuppliesTracked')}
+								</div>
+							) : (
+								<table className="data-table">
+									<tbody>
+										{supplies
+											.filter(s => s.natoClass !== 'CLASS_V')
+											.slice(0, 6)
+											.map(s => (
+												<tr key={s.id}>
+													<td>{s.name}</td>
+													<td className="cell-id">
+														{s.quantity.toLocaleString()} {s.unit}
+													</td>
+													<td>
+														{s.minLevel && s.quantity < s.minLevel ? (
+															<span className="status-badge is-warn">
+																<AlertTriangle size={10} /> Low
+															</span>
+														) : (
+															<span className="status-badge is-ok">OK</span>
+														)}
+													</td>
+												</tr>
+											))}
+									</tbody>
+								</table>
+							)}
+							{supplies.filter(s => s.natoClass !== 'CLASS_V').length > 6 && (
+								<div className="panel-body" style={{ paddingTop: 8, color: 'var(--muted)', fontSize: 12 }}>
+									+{supplies.filter(s => s.natoClass !== 'CLASS_V').length - 6}{' '}
+									{t('dashboard.moreItems')}
+								</div>
+							)}
 						</div>
 					</div>
+				</section>
 
-					{/* Transport Quick View */}
-					<div
-						className={`dash-card dash-transport ${getTransportStatusColor()}`}
-						onClick={() => navigate('/transport')}
-					>
-						<div className="dash-card-header">
-							<Navigation size={16} />
-							<span>{t('dashboard.transportStatus')}</span>
+				{/* Ammo (Class V) */}
+				<section className="section" style={{ marginTop: 0 }}>
+					<div className="section-head">
+						<h2><Target size={14} /> {t('dashboard.ammunition')} (Class V)</h2>
+						<button className="btn btn-ghost btn-sm" onClick={() => navigate('/supplies')}>
+							{t('dashboard.moreItems')}
+						</button>
+					</div>
+					<div className="panel">
+						<div className="panel-head">
+							<h3>{ammoSupplies.length} items</h3>
+							{ammoLowStock > 0 && (
+								<span className="status-badge is-warn">
+									{ammoLowStock} low
+								</span>
+							)}
 						</div>
-						<div className="dash-card-body">
-							<div className="dash-transport-row">
-								<span>{t('dashboard.vehicles')}</span>
-								<div className="dash-status-icons">
-									{vehicles.slice(0, 6).map(v => (
-										<div
-											key={v.id}
-											className={`dash-status-dot ${
-												v.isFunctional
-													? isVehicleAvailable(v)
-														? 'available'
-														: 'busy'
-													: 'down'
-											}`}
-											title={`${v.name}: ${
-												v.isFunctional
-													? isVehicleAvailable(v)
-														? t('common.available')
-														: t('dashboard.inUse')
-													: t('transport.outOfService')
-											}`}
-										/>
-									))}
-									{vehicles.length > 6 && (
-										<span className="more">+{vehicles.length - 6}</span>
-									)}
+						<div className="panel-body" style={{ padding: 0 }}>
+							{ammoSupplies.length === 0 ? (
+								<div className="panel-body" style={{ color: 'var(--muted)', fontSize: 13 }}>
+									{t('dashboard.noAmmoTracked')}
 								</div>
+							) : (
+								<table className="data-table">
+									<tbody>
+										{ammoSupplies.slice(0, 5).map(a => (
+											<tr key={a.id}>
+												<td>{a.name}</td>
+												<td className="cell-id">
+													{a.quantity.toLocaleString()} {a.unit}
+												</td>
+												<td>
+													{a.minLevel && a.quantity < a.minLevel ? (
+														<span className="status-badge is-warn">
+															<AlertTriangle size={10} /> Low
+														</span>
+													) : (
+														<span className="status-badge is-ok">OK</span>
+													)}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							)}
+							{ammoSupplies.length > 5 && (
+								<div className="panel-body" style={{ paddingTop: 8, color: 'var(--muted)', fontSize: 12 }}>
+									+{ammoSupplies.length - 5} {t('dashboard.moreItems')}
+								</div>
+							)}
+						</div>
+					</div>
+				</section>
+			</div>
+
+			{/* Transport quick view */}
+			<section className="section">
+				<div className="section-head">
+					<h2><Navigation size={14} /> {t('dashboard.transportStatus')}</h2>
+					<button className="btn btn-ghost btn-sm" onClick={() => navigate('/transport')}>
+						{t('dashboard.moreItems')}
+					</button>
+				</div>
+				<div className="panel">
+					<div className="panel-body">
+						<div className="dash-transport-row">
+							<span className="uppercase-label">{t('dashboard.vehicles')}</span>
+							<div className="dash-status-icons">
+								{vehicles.slice(0, 8).map(v => (
+									<div
+										key={v.id}
+										className={`dash-status-dot ${
+											v.isFunctional
+												? isVehicleAvailable(v)
+													? 'available'
+													: 'busy'
+												: 'down'
+										}`}
+										title={`${v.name}: ${
+											v.isFunctional
+												? isVehicleAvailable(v)
+													? t('common.available')
+													: t('dashboard.inUse')
+												: t('transport.outOfService')
+										}`}
+									/>
+								))}
+								{vehicles.length > 8 && (
+									<span className="more">+{vehicles.length - 8}</span>
+								)}
 							</div>
-							<div className="dash-transport-row">
-								<span>{t('transport.trailers')}</span>
-								<div className="dash-status-icons">
-									{trailers.slice(0, 6).map(t => (
-										<div
-											key={t.id}
-											className={`dash-status-dot ${
-												t.isFunctional
-													? isTrailerAvailable(t)
-														? 'available'
-														: 'busy'
-													: 'down'
-											}`}
-											title={`${t.name}: ${
-												t.isFunctional
-													? isTrailerAvailable(t)
-														? 'Available'
-														: 'In Use'
-													: 'Not Operational'
-											}`}
-										/>
-									))}
-									{trailers.length > 6 && (
-										<span className="more">+{trailers.length - 6}</span>
-									)}
-								</div>
+						</div>
+						<div className="dash-transport-row" style={{ marginTop: 12 }}>
+							<span className="uppercase-label">{t('transport.trailers')}</span>
+							<div className="dash-status-icons">
+								{trailers.slice(0, 8).map(tr => (
+									<div
+										key={tr.id}
+										className={`dash-status-dot ${
+											tr.isFunctional
+												? isTrailerAvailable(tr)
+													? 'available'
+													: 'busy'
+												: 'down'
+										}`}
+										title={`${tr.name}: ${
+											tr.isFunctional
+												? isTrailerAvailable(tr)
+													? 'Available'
+													: 'In Use'
+												: 'Not Operational'
+										}`}
+									/>
+								))}
+								{trailers.length > 8 && (
+									<span className="more">+{trailers.length - 8}</span>
+								)}
 							</div>
 						</div>
 					</div>
 				</div>
+			</section>
 
-				{/* Row 3: Status Indicators */}
-				<div className="dash-section dash-status-row">
-					{/* Company Journal Status */}
-					<div
-						className={`dash-status-item ${journalExists ? 'ok' : 'error'}`}
+			{/* Status strip: journal + weather + alerts */}
+			<section className="section">
+				<div className="section-head">
+					<h2><Cloud size={14} /> Status</h2>
+				</div>
+				<div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+					{/* Journal */}
+					<button
+						className={`btn ${journalExists ? 'btn-ghost' : 'btn-danger'}`}
 						onClick={() => navigate('/journal')}
 					>
-						{journalExists ? <CheckCircle size={16} /> : <XCircle size={16} />}
-						<FileText size={16} />
-						<span>{t('journal.companyJournal')}</span>
-					</div>
-					{/* Weather Status */}
+						<FileText size={14} />
+						{t('journal.companyJournal')}
+						{journalExists ? (
+							<span className="status-badge is-ok"><CheckCircle size={10} /> OK</span>
+						) : (
+							<span className="status-badge is-danger"><XCircle size={10} /> Missing</span>
+						)}
+					</button>
+
+					{/* Weather */}
 					{earl && weather ? (
-						<div className="dash-status-item weather">
-							{weather.icon === 'sun' && <Sun size={16} />}
-							{weather.icon === 'cloud-sun' && <CloudSun size={16} />}
-							{weather.icon === 'cloud' && <Cloud size={16} />}
-							{weather.icon === 'rain' && <CloudRain size={16} />}
-							{weather.icon === 'snow' && <CloudSnow size={16} />}
-							{weather.icon === 'fog' && <CloudFog size={16} />}
-							{weather.icon === 'lightning' && <CloudLightning size={16} />}
-							<Thermometer size={16} />
-							<span>
-								{weather.condition} • {weather.temp}°C
-							</span>
+						<div className="btn btn-ghost" style={{ cursor: 'default' }}>
+							{weather.icon === 'sun' && <Sun size={14} />}
+							{weather.icon === 'cloud-sun' && <CloudSun size={14} />}
+							{weather.icon === 'cloud' && <Cloud size={14} />}
+							{weather.icon === 'rain' && <CloudRain size={14} />}
+							{weather.icon === 'snow' && <CloudSnow size={14} />}
+							{weather.icon === 'fog' && <CloudFog size={14} />}
+							{weather.icon === 'lightning' && <CloudLightning size={14} />}
+							<Thermometer size={14} />
+							{weather.condition} · {weather.temp}°C
 						</div>
 					) : (
-						<div
-							className={`dash-status-item ${earl ? 'warning' : 'error'}`}
+						<button
+							className="btn btn-ghost"
 							onClick={() => navigate('/map')}
 						>
-							<XCircle size={16} />
-							<Cloud size={16} />
-							<span>
-								{earl
-									? t('dashboard.weatherUnavailable')
-									: t('dashboard.setEarlForWeather')}
-							</span>
-						</div>
+							<XCircle size={14} />
+							<Cloud size={14} />
+							{earl
+								? t('dashboard.weatherUnavailable')
+								: t('dashboard.setEarlForWeather')}
+						</button>
 					)}
-					{lowStockCount > 0 && (
-						<div className="dash-status-item warning">
-							<AlertTriangle size={16} />
-							<span>
-								{lowStockCount} {t('supplies.lowStock')}
-							</span>
-						</div>
-					)}
-					{vehicles.filter(v => !v.isFunctional).length > 0 && (
-						<div 
-							className="dash-status-item error"
-							onClick={() => navigate('/transport')}
-							style={{ cursor: 'pointer' }}
-						>
-							<XCircle size={16} />
-							<span>
-								{vehicles.filter(v => !v.isFunctional).length}{' '}
-								{t('dashboard.vehiclesDown')}
-							</span>
-						</div>
-					)}
-					{trailers.filter(t => !t.isFunctional).length > 0 && (
-						<div 
-							className="dash-status-item error"
-							onClick={() => navigate('/transport')}
-							style={{ cursor: 'pointer' }}
-						>
-							<XCircle size={16} />
-							<span>
-								{trailers.filter(t => !t.isFunctional).length}{' '}
-								{t('dashboard.trailersDown')}
-							</span>
-						</div>
-					)}
-				</div>
 
-				{/* Row 4: Platoon Chat */}
-				<div className="dash-section dash-chat-section">
-					<PlatoonChat />
+					{/* Vehicles down */}
+					{vehicles.filter(v => !v.isFunctional).length > 0 && (
+						<button
+							className="btn btn-ghost"
+							onClick={() => navigate('/transport')}
+						>
+							<span className="status-badge is-danger">
+								{vehicles.filter(v => !v.isFunctional).length} {t('dashboard.vehiclesDown')}
+							</span>
+						</button>
+					)}
+
+					{/* Trailers down */}
+					{trailers.filter(t => !t.isFunctional).length > 0 && (
+						<button
+							className="btn btn-ghost"
+							onClick={() => navigate('/transport')}
+						>
+							<span className="status-badge is-danger">
+								{trailers.filter(t => !t.isFunctional).length} {t('dashboard.trailersDown')}
+							</span>
+						</button>
+					)}
 				</div>
-			</div>
+			</section>
+
+			{/* Platoon Chat */}
+			<section className="section">
+				<PlatoonChat />
+			</section>
 		</div>
 	);
 }
