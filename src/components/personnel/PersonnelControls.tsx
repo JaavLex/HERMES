@@ -62,9 +62,9 @@ export default function PersonnelControls({
 					{t('personnel.addPerson')}
 				</button>
 
-				<div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+				<div className="filter-row" style={{ marginBottom: '8px' }}>
 					<button
-						className={`btn ${showFilters ? 'btn-warning' : 'btn-secondary'}`}
+						className={`btn btn-sm ${showFilters ? 'btn-primary' : 'btn-ghost'}`}
 						onClick={() => setShowFilters((v) => !v)}
 						style={{ flex: 1, justifyContent: 'center' }}
 					>
@@ -72,7 +72,7 @@ export default function PersonnelControls({
 						{t('common.filters')}
 					</button>
 					<button
-						className="btn btn-secondary"
+						className="btn btn-ghost btn-sm"
 						onClick={onPrint}
 						style={{ flex: 1, justifyContent: 'center' }}
 					>
@@ -80,7 +80,7 @@ export default function PersonnelControls({
 						{t('common.print')}
 					</button>
 					<button
-						className="btn btn-secondary"
+						className="btn btn-ghost btn-sm"
 						onClick={onSyncReadiness}
 						disabled={updatingReadiness}
 						style={{ flex: 1, justifyContent: 'center' }}
@@ -90,19 +90,9 @@ export default function PersonnelControls({
 				</div>
 
 				{showFilters && (
-					<div
-						style={{
-							padding: '12px',
-							backgroundColor: '#f9fafb',
-							borderRadius: '8px',
-							border: '1px solid #e5e7eb',
-							marginBottom: '8px',
-						}}
-					>
+					<div className="panel" style={{ marginBottom: '8px', padding: '12px' }}>
 						<div style={{ width: '100%', marginBottom: '8px' }}>{filterSelect}</div>
-						<div
-							style={{ fontSize: '13px', color: 'var(--text-dark)', textAlign: 'center' }}
-						>
+						<div className="cell-muted" style={{ fontSize: '13px', textAlign: 'center' }}>
 							{t('common.showing')} {filteredCount} {t('common.of')} {totalCount}
 						</div>
 					</div>
@@ -114,36 +104,33 @@ export default function PersonnelControls({
 	}
 
 	return (
-		<div className="flex flex-between items-center mb-3">
-			<div className="flex items-center gap-3">
-				<div style={{ width: '180px' }}>{filterSelect}</div>
-				<span style={{ fontSize: '14px', color: 'var(--text-dark)', opacity: 0.7 }}>
-					{t('common.showing')} {filteredCount} {t('common.of')} {totalCount}
-				</span>
-			</div>
-			<div className="flex items-center gap-2">
-				<button
-					className="btn btn-secondary"
-					onClick={onPrint}
-					title={t('personnel.printRoster')}
-				>
-					<Printer size={16} />
-					{t('common.print')}
-				</button>
-				<button
-					className="btn btn-secondary"
-					onClick={onSyncReadiness}
-					disabled={updatingReadiness}
-					title={t('personnel.syncReadiness')}
-				>
-					<RefreshCw size={16} className={updatingReadiness ? 'spinning' : ''} />
-					{t('personnel.syncReadiness')}
-				</button>
-				<button className="btn btn-primary" onClick={onAddClick}>
-					<Plus size={16} />
-					{t('personnel.addPerson')}
-				</button>
-			</div>
+		<div className="filter-row" style={{ marginBottom: '16px' }}>
+			<div style={{ width: '180px' }}>{filterSelect}</div>
+			<span className="cell-muted" style={{ fontSize: '14px' }}>
+				{t('common.showing')} {filteredCount} {t('common.of')} {totalCount}
+			</span>
+			<div style={{ flex: 1 }} />
+			<button
+				className="btn btn-ghost btn-sm"
+				onClick={onPrint}
+				title={t('personnel.printRoster')}
+			>
+				<Printer size={16} />
+				{t('common.print')}
+			</button>
+			<button
+				className="btn btn-ghost btn-sm"
+				onClick={onSyncReadiness}
+				disabled={updatingReadiness}
+				title={t('personnel.syncReadiness')}
+			>
+				<RefreshCw size={16} className={updatingReadiness ? 'spinning' : ''} />
+				{t('personnel.syncReadiness')}
+			</button>
+			<button className="btn btn-primary btn-sm" onClick={onAddClick}>
+				<Plus size={16} />
+				{t('personnel.addPerson')}
+			</button>
 		</div>
 	);
 }

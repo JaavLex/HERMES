@@ -72,7 +72,7 @@ export default function PersonnelTable({
 	);
 
 	return (
-		<table className="table">
+		<table className="data-table">
 			<thead>
 				<tr>
 					{sortableHeader(t('common.name'), 'name')}
@@ -92,38 +92,18 @@ export default function PersonnelTable({
 					return (
 						<tr key={person.id}>
 							<td>
-								<strong>
-									{person.lastName}, {person.firstName}
-								</strong>
+								<strong>{person.lastName}, {person.firstName}</strong>
 								{person.notes && (
-									<div
-										style={{
-											fontSize: '12px',
-											color: 'var(--drab-medium)',
-											marginTop: '2px',
-										}}
-									>
+									<div className="cell-muted" style={{ fontSize: '12px', marginTop: '2px' }}>
 										{person.notes}
 									</div>
 								)}
 							</td>
-							<td>{RANKS[person.rank] ?? person.rank}</td>
-							<td>{FUNCTIONS[person.function] ?? person.function}</td>
+							<td className="cell-id">{RANKS[person.rank] ?? person.rank}</td>
+							<td className="cell-muted">{FUNCTIONS[person.function] ?? person.function}</td>
 							<td>
 								{(person.licenses ?? []).map((license) => (
-									<span
-										key={license}
-										style={{
-											display: 'inline-block',
-											background: 'var(--olive-light)',
-											color: 'white',
-											padding: '2px 6px',
-											borderRadius: '4px',
-											fontSize: '10px',
-											marginRight: '4px',
-											marginBottom: '2px',
-										}}
-									>
+									<span key={license} className="chip" style={{ marginRight: '4px', marginBottom: '2px', fontSize: '10px' }}>
 										{license}
 									</span>
 								))}
@@ -140,20 +120,12 @@ export default function PersonnelTable({
 										{squadInfo.role && <small>({squadInfo.role})</small>}
 									</button>
 								) : (
-									<span
-										style={{
-											fontSize: '12px',
-											color: 'var(--text-dark)',
-											opacity: 0.5,
-										}}
-									>
-										{t('personnel.unassigned')}
-									</span>
+									<span className="cell-muted">{t('personnel.unassigned')}</span>
 								)}
 							</td>
 							<td>
 								<button
-									className={`status ${person.presence ? 'status-present' : 'status-absent'}`}
+									className={`status-badge ${person.presence ? 'is-ok' : 'is-danger'}`}
 									onClick={() => onTogglePresence(person.id, !person.presence)}
 									style={{ border: 'none', cursor: 'pointer' }}
 								>
@@ -162,7 +134,7 @@ export default function PersonnelTable({
 							</td>
 							<td>
 								<button
-									className={`status ${person.readiness === 'AVAILABLE' ? 'status-available' : 'status-busy'}`}
+									className={`status-badge ${person.readiness === 'AVAILABLE' ? 'is-ok' : 'is-warn'}`}
 									onClick={() =>
 										onToggleReadiness(
 											person.id,
@@ -171,48 +143,32 @@ export default function PersonnelTable({
 									}
 									style={{ border: 'none', cursor: 'pointer' }}
 								>
-									{person.readiness === 'AVAILABLE'
-										? t('personnel.available')
-										: t('personnel.busy')}
+									{person.readiness === 'AVAILABLE' ? t('personnel.available') : t('personnel.busy')}
 								</button>
 							</td>
 							<td>
-								<div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+								<div className="filter-row">
 									{person.weaponRestriction && (
-										<span className="status status-repair" style={{ fontSize: '10px' }}>
+										<span className="status-badge is-warn" style={{ fontSize: '10px' }}>
 											{t('personnel.restrictions.weapon')}
 										</span>
 									)}
 									{person.medicalExemption && (
-										<span className="status status-repair" style={{ fontSize: '10px' }}>
+										<span className="status-badge is-info" style={{ fontSize: '10px' }}>
 											{t('personnel.restrictions.medical')}
 										</span>
 									)}
 									{!person.weaponRestriction && !person.medicalExemption && (
-										<span
-											style={{
-												fontSize: '12px',
-												color: 'var(--text-dark)',
-												opacity: 0.5,
-											}}
-										>
-											{t('common.none')}
-										</span>
+										<span className="cell-muted">{t('common.none')}</span>
 									)}
 								</div>
 							</td>
 							<td>
-								<div style={{ display: 'flex', gap: '8px' }}>
-									<button
-										className="btn btn-small btn-secondary"
-										onClick={() => onEdit(person)}
-									>
+								<div className="filter-row">
+									<button className="btn btn-ghost btn-icon btn-sm" onClick={() => onEdit(person)}>
 										<Edit2 size={12} />
 									</button>
-									<button
-										className="btn btn-small btn-danger"
-										onClick={() => onDelete(person.id)}
-									>
+									<button className="btn btn-danger btn-icon btn-sm" onClick={() => onDelete(person.id)}>
 										<Trash2 size={12} />
 									</button>
 								</div>

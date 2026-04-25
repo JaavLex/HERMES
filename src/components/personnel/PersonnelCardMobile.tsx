@@ -45,72 +45,43 @@ export default function PersonnelCardMobile({
 	const squadInfo = getSquadInfo(squadAssignment);
 
 	return (
-		<div
-			style={{
-				background: 'var(--cream)',
-				border: '1px solid var(--drab-light)',
-				borderRadius: '8px',
-				padding: '12px',
-			}}
-		>
+		<div className="panel" style={{ padding: '12px' }}>
 			{/* Header row: Name and actions */}
-			<div
-				style={{
-					display: 'flex',
-					justifyContent: 'space-between',
-					alignItems: 'flex-start',
-					marginBottom: '8px',
-				}}
-			>
-				<div>
+			<div className="filter-row" style={{ alignItems: 'flex-start', marginBottom: '8px' }}>
+				<div style={{ flex: 1 }}>
 					<strong style={{ fontSize: '16px' }}>
 						{person.lastName}, {person.firstName}
 					</strong>
-					<div style={{ fontSize: '13px', color: 'var(--drab-medium)' }}>
+					<div className="cell-muted" style={{ fontSize: '13px' }}>
 						{RANKS[person.rank] ?? person.rank} &bull; {FUNCTIONS[person.function] ?? person.function}
 					</div>
 					{person.notes && (
-						<div
-							style={{
-								fontSize: '12px',
-								color: 'var(--drab-medium)',
-								marginTop: '4px',
-								fontStyle: 'italic',
-							}}
-						>
+						<div className="cell-muted" style={{ fontSize: '12px', marginTop: '4px', fontStyle: 'italic' }}>
 							{person.notes}
 						</div>
 					)}
 				</div>
-				<div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-					<button
-						className="btn btn-small btn-secondary"
-						onClick={() => onEdit(person)}
-						style={{ padding: '6px 8px' }}
-					>
+				<div className="filter-row" style={{ flexShrink: 0 }}>
+					<button className="btn btn-ghost btn-icon btn-sm" onClick={() => onEdit(person)}>
 						<Edit2 size={14} />
 					</button>
-					<button
-						className="btn btn-small btn-danger"
-						onClick={() => onDelete(person.id)}
-						style={{ padding: '6px 8px' }}
-					>
+					<button className="btn btn-danger btn-icon btn-sm" onClick={() => onDelete(person.id)}>
 						<Trash2 size={14} />
 					</button>
 				</div>
 			</div>
 
 			{/* Status row */}
-			<div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
+			<div className="filter-row" style={{ marginBottom: '8px', flexWrap: 'wrap' }}>
 				<button
-					className={`status ${person.presence ? 'status-present' : 'status-absent'}`}
+					className={`status-badge ${person.presence ? 'is-ok' : 'is-danger'}`}
 					onClick={() => onTogglePresence(person.id, !person.presence)}
 					style={{ border: 'none', cursor: 'pointer' }}
 				>
 					{person.presence ? t('common.present') : t('common.absent')}
 				</button>
 				<button
-					className={`status ${person.readiness === 'AVAILABLE' ? 'status-available' : 'status-busy'}`}
+					className={`status-badge ${person.readiness === 'AVAILABLE' ? 'is-ok' : 'is-warn'}`}
 					onClick={() =>
 						onToggleReadiness(
 							person.id,
@@ -122,12 +93,12 @@ export default function PersonnelCardMobile({
 					{person.readiness === 'AVAILABLE' ? t('personnel.available') : t('personnel.busy')}
 				</button>
 				{person.weaponRestriction && (
-					<span className="status status-repair" style={{ fontSize: '10px' }}>
+					<span className="status-badge is-warn" style={{ fontSize: '10px' }}>
 						{t('personnel.restrictions.weapon')}
 					</span>
 				)}
 				{person.medicalExemption && (
-					<span className="status status-repair" style={{ fontSize: '10px' }}>
+					<span className="status-badge is-info" style={{ fontSize: '10px' }}>
 						{t('personnel.restrictions.medical')}
 					</span>
 				)}
@@ -136,27 +107,17 @@ export default function PersonnelCardMobile({
 			{/* Info row: Licenses and Squad */}
 			<div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
 				{(person.licenses ?? []).length > 0 && (
-					<div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
-						<span style={{ color: 'var(--drab-medium)' }}>{t('personnel.licenses')}:</span>
+					<div className="filter-row" style={{ flexWrap: 'wrap' }}>
+						<span className="cell-muted">{t('personnel.licenses')}:</span>
 						{(person.licenses ?? []).map((license) => (
-							<span
-								key={license}
-								style={{
-									display: 'inline-block',
-									background: 'var(--olive-light)',
-									color: 'white',
-									padding: '2px 6px',
-									borderRadius: '4px',
-									fontSize: '10px',
-								}}
-							>
+							<span key={license} className="chip" style={{ fontSize: '10px' }}>
 								{license}
 							</span>
 						))}
 					</div>
 				)}
-				<div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-					<span style={{ color: 'var(--drab-medium)' }}>{t('organigram.squad')}:</span>
+				<div className="filter-row">
+					<span className="cell-muted">{t('organigram.squad')}:</span>
 					{squadInfo ? (
 						<button
 							className="squad-link-btn"
@@ -169,9 +130,7 @@ export default function PersonnelCardMobile({
 							{squadInfo.role && <small>({squadInfo.role})</small>}
 						</button>
 					) : (
-						<span style={{ color: 'var(--text-dark)', opacity: 0.5 }}>
-							{t('personnel.unassigned')}
-						</span>
+						<span className="cell-muted">{t('personnel.unassigned')}</span>
 					)}
 				</div>
 			</div>

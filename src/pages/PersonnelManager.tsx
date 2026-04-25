@@ -62,10 +62,12 @@ export default function PersonnelManager() {
 		printPersonnelRoster({ sortedPersonnel, squadAssignments, RANKS, FUNCTIONS, t });
 
 	return (
-		<div>
+		<div className="page-container">
 			<div className="page-header">
-				<h1>{t('personnel.title')}</h1>
-				<p>{t('personnel.subtitle')}</p>
+				<div>
+					<h1>{t('personnel.title')}</h1>
+					<p className="cell-muted">{t('personnel.subtitle')}</p>
+				</div>
 			</div>
 
 			<PersonnelControls
@@ -96,43 +98,44 @@ export default function PersonnelManager() {
 				/>
 			)}
 
-			<div className="card">
-				<div className="card-header">
-					<h2 className="card-title">{t('personnel.roster')}</h2>
+			<section className="section">
+				<div className="section-head">
+					<h2>{t('personnel.roster')}</h2>
 				</div>
-
-				{isMobile ? (
-					<div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '12px' }}>
-						{sortedPersonnel.map((person) => (
-							<PersonnelCardMobile
-								key={person.id}
-								person={person}
-								squadAssignment={squadAssignments[person.id]}
-								RANKS={RANKS}
-								FUNCTIONS={FUNCTIONS}
-								onEdit={form.openEdit}
-								onDelete={handleDelete}
-								onTogglePresence={togglePresence}
-								onToggleReadiness={toggleReadiness}
-							/>
-						))}
-					</div>
-				) : (
-					<PersonnelTable
-						sortedPersonnel={sortedPersonnel}
-						squadAssignments={squadAssignments}
-						RANKS={RANKS}
-						FUNCTIONS={FUNCTIONS}
-						sortColumn={sortColumn}
-						sortDirection={sortDirection}
-						onSort={handleSort}
-						onEdit={form.openEdit}
-						onDelete={handleDelete}
-						onTogglePresence={togglePresence}
-						onToggleReadiness={toggleReadiness}
-					/>
-				)}
-			</div>
+				<div className="panel">
+					{isMobile ? (
+						<div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '12px' }}>
+							{sortedPersonnel.map((person) => (
+								<PersonnelCardMobile
+									key={person.id}
+									person={person}
+									squadAssignment={squadAssignments[person.id]}
+									RANKS={RANKS}
+									FUNCTIONS={FUNCTIONS}
+									onEdit={form.openEdit}
+									onDelete={handleDelete}
+									onTogglePresence={togglePresence}
+									onToggleReadiness={toggleReadiness}
+								/>
+							))}
+						</div>
+					) : (
+						<PersonnelTable
+							sortedPersonnel={sortedPersonnel}
+							squadAssignments={squadAssignments}
+							RANKS={RANKS}
+							FUNCTIONS={FUNCTIONS}
+							sortColumn={sortColumn}
+							sortDirection={sortDirection}
+							onSort={handleSort}
+							onEdit={form.openEdit}
+							onDelete={handleDelete}
+							onTogglePresence={togglePresence}
+							onToggleReadiness={toggleReadiness}
+						/>
+					)}
+				</div>
+			</section>
 		</div>
 	);
 }
