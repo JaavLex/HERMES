@@ -5,11 +5,14 @@ import { prisma } from '../utils/prisma.js';
 import {
 	generateInviteCode,
 	verifyPassword,
+	hashPassword,
+	needsRehash,
 	generateToken,
 	authenticateToken,
 	type AuthRequest,
 } from '../utils/auth.js';
 import { validateBody } from '../utils/validate.js';
+import { issueSudoToken, SUDO_COOKIE_OPTIONS } from '../utils/sudoMode.js';
 
 const router = express.Router();
 
@@ -35,6 +38,12 @@ const joinPlatoonSchema = z
 const createPlatoonSchema = z
 	.object({
 		platoonName: z.string().trim().min(1).max(120),
+	})
+	.strict();
+
+const sudoSchema = z
+	.object({
+		password: z.string().min(1).max(256),
 	})
 	.strict();
 
@@ -107,6 +116,21 @@ router.post('/login', loginLimiter, validateBody(loginSchema), async (req, res) 
 		const isValid = await verifyPassword(password, user.passwordHash);
 		if (!isValid) {
 			return res.status(401).json({ error: 'Invalid credentials' });
+		}
+
+		// Transparent migration: if the stored hash is bcrypt (or argon2 with
+		// outdated parameters), rehash with current settings on this verified
+		// login and persist. Failure here is non-fatal — login still succeeds.
+		if (needsRehash(user.passwordHash)) {
+			try {
+				const newHash = await hashPassword(password);
+				await prisma.user.update({
+					where: { id: user.id },
+					data: { passwordHash: newHash },
+				});
+			} catch (rehashErr) {
+				console.warn('Password rehash failed (non-fatal):', rehashErr);
+			}
 		}
 
 		// User has no platoons - return user only (no token with platoonId)
@@ -382,12 +406,69 @@ router.get('/platoons', authenticateToken, async (req: AuthRequest, res) => {
 	}
 });
 
+// Sudo mode: re-authenticate with password to obtain a short-lived sudo
+// cookie. Required by `requireSudo` middleware on high-impact endpoints
+// (delete user, regenerate invite, export audit log, etc.). Limits the
+// blast radius of a stolen session cookie. Reuses the loginLimiter
+// rate-limit because the inputs and brute-force surface are identical.
+router.post(
+	'/sudo',
+	loginLimiter,
+	authenticateToken,
+	validateBody(sudoSchema),
+	async (req: AuthRequest, res) => {
+		try {
+			if (!req.user) {
+				return res.status(401).json({ error: 'Not authenticated' });
+			}
+			const { password } = req.body as z.infer<typeof sudoSchema>;
+			const user = await prisma.user.findUnique({
+				where: { id: req.user.userId },
+				select: { id: true, passwordHash: true },
+			});
+			if (!user) {
+				return res.status(401).json({ error: 'User not found' });
+			}
+			const ok = await verifyPassword(password, user.passwordHash);
+			if (!ok) {
+				return res.status(401).json({ error: 'Invalid credentials' });
+			}
+			const sudoToken = issueSudoToken(user.id);
+			res.cookie('sudo', sudoToken, SUDO_COOKIE_OPTIONS);
+			return res.json({ success: true, ttlMs: SUDO_COOKIE_OPTIONS.maxAge });
+		} catch (error) {
+			console.error('Sudo error:', error);
+			return res.status(500).json({ error: 'Failed to elevate' });
+		}
+	},
+);
+
+// Drop the sudo cookie immediately. Useful from the client when leaving an
+// admin section.
+router.post('/sudo/release', (_req, res) => {
+	res.clearCookie('sudo', {
+		httpOnly: SUDO_COOKIE_OPTIONS.httpOnly,
+		secure: SUDO_COOKIE_OPTIONS.secure,
+		sameSite: SUDO_COOKIE_OPTIONS.sameSite,
+		path: SUDO_COOKIE_OPTIONS.path,
+	});
+	return res.json({ success: true });
+});
+
 // Logout
 router.post('/logout', (_req, res) => {
 	res.clearCookie('token', {
 		httpOnly: COOKIE_OPTIONS.httpOnly,
 		secure: COOKIE_OPTIONS.secure,
 		sameSite: COOKIE_OPTIONS.sameSite,
+	});
+	// Drop sudo elevation as well; otherwise it would survive a logout/login
+	// cycle as long as its TTL window allowed.
+	res.clearCookie('sudo', {
+		httpOnly: SUDO_COOKIE_OPTIONS.httpOnly,
+		secure: SUDO_COOKIE_OPTIONS.secure,
+		sameSite: SUDO_COOKIE_OPTIONS.sameSite,
+		path: SUDO_COOKIE_OPTIONS.path,
 	});
 	return res.json({ success: true });
 });

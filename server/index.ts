@@ -42,43 +42,25 @@ import { isSSERoute } from './utils/sseRoute.js';
 // Load environment variables
 config();
 
+// BigInt JSON serialization. Prisma returns bigint columns (e.g. ActivityLog.seq)
+// as native BigInt; res.json() throws "Do not know how to serialize a BigInt"
+// without this. Serialize as a string to preserve precision over JSON.
+(BigInt.prototype as unknown as { toJSON(): string }).toJSON = function () {
+	return this.toString();
+};
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 const isProduction = process.env.NODE_ENV === 'production';
 
-// Security: Helmet middleware for security headers
-// 'unsafe-inline' for scripts is only allowed in development for Vite's HMR
-// runtime. The production bundle is fully external, so we drop it there.
-const scriptSrc: string[] = isProduction
-	? ["'self'"]
-	: ["'self'", "'unsafe-inline'"];
+// Security: Helmet for non-CSP headers + a custom CSP middleware so we can
+// inject a per-request nonce. Helmet 8 dropped function-valued directives,
+// so we set the CSP header ourselves.
+import crypto from 'node:crypto';
+
 app.use(
 	helmet({
-		contentSecurityPolicy: {
-			directives: {
-				defaultSrc: ["'self'"],
-				scriptSrc,
-				styleSrc: ["'self'", "'unsafe-inline'"],
-				imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
-				connectSrc: [
-					"'self'",
-					'https://nominatim.openstreetmap.org',
-					'https://api.open-meteo.com',
-					'https://*.tile.openstreetmap.org',
-					'https://router.project-osrm.org',
-					'https://routing.openstreetmap.de',
-					'https://overpass-api.de',
-				],
-				fontSrc: ["'self'", 'data:'],
-				objectSrc: ["'none'"],
-				mediaSrc: ["'self'"],
-				frameSrc: ["'none'"],
-				frameAncestors: ["'none'"],
-				baseUri: ["'self'"],
-				formAction: ["'self'"],
-				upgradeInsecureRequests: isProduction ? [] : null,
-			},
-		},
+		contentSecurityPolicy: false, // we set this ourselves below
 		crossOriginEmbedderPolicy: false,
 		crossOriginOpenerPolicy: { policy: 'same-origin' },
 		crossOriginResourcePolicy: { policy: 'same-origin' },
@@ -86,8 +68,46 @@ app.use(
 		strictTransportSecurity: isProduction
 			? { maxAge: 63072000, includeSubDomains: true, preload: true }
 			: false,
-	})
+	}),
 );
+
+// Per-request nonce + CSP header. Vite's prod bundle emits only external
+// <script src> tags, so 'self' is sufficient there; the nonce is still
+// generated and exposed via res.locals.cspNonce for any future inline use
+// (e.g. server-rendered bootstrap script). Dev allows 'unsafe-inline' for
+// Vite's HMR client.
+app.use((_req, res, next) => {
+	const nonce = crypto.randomBytes(16).toString('base64');
+	(res.locals as Record<string, string>).cspNonce = nonce;
+
+	const scriptSrc = isProduction
+		? `'self' 'nonce-${nonce}'`
+		: `'self' 'nonce-${nonce}' 'unsafe-inline'`;
+
+	const directives = [
+		`default-src 'self'`,
+		`script-src ${scriptSrc}`,
+		`style-src 'self' 'unsafe-inline'`,
+		`img-src 'self' data: https: blob:`,
+		`connect-src 'self' https://nominatim.openstreetmap.org https://api.open-meteo.com https://*.tile.openstreetmap.org https://router.project-osrm.org https://routing.openstreetmap.de https://overpass-api.de`,
+		`font-src 'self' data:`,
+		`object-src 'none'`,
+		`media-src 'self'`,
+		`frame-src 'none'`,
+		`frame-ancestors 'none'`,
+		`base-uri 'self'`,
+		`form-action 'self'`,
+	];
+	if (isProduction) {
+		directives.push(`upgrade-insecure-requests`);
+		// Trusted Types: block unsafe DOM sinks (innerHTML etc.) unless the
+		// caller goes through a registered policy. See src/main.tsx for the
+		// matching client-side policy registration.
+		directives.push(`require-trusted-types-for 'script'`);
+	}
+	res.setHeader('Content-Security-Policy', directives.join('; '));
+	next();
+});
 
 // Extra security headers not covered by Helmet defaults
 app.use((_req, res, next) => {

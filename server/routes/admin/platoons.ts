@@ -1,6 +1,7 @@
 import express from 'express';
 import { prisma } from '../../utils/prisma.js';
 import { generateInviteCode } from '../../utils/auth.js';
+import { requireSudo } from '../../utils/sudoMode.js';
 
 const router = express.Router();
 
@@ -50,7 +51,7 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
-router.post('/:id/regenerate-invite', async (req, res) => {
+router.post('/:id/regenerate-invite', requireSudo, async (req, res) => {
   try {
     const platoon = await prisma.platoon.update({
       where: { id: req.params.id },
@@ -62,7 +63,7 @@ router.post('/:id/regenerate-invite', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireSudo, async (req, res) => {
   try {
     await prisma.platoon.delete({ where: { id: req.params.id } });
     res.status(204).end();

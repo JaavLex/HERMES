@@ -1,7 +1,20 @@
 import express from 'express';
 import { prisma } from '../../utils/prisma.js';
+import { verifyActivityLogChain } from '../../utils/activityLogger.js';
 
 const router = express.Router();
+
+// Verify the per-platoon hash chain. Returns ok or the seq where the chain
+// breaks. Useful for periodic integrity checks; intended to be polled by a
+// scheduled job and surfaced as an alert on failure.
+router.get('/verify/:platoonId', async (req, res) => {
+	const result = await verifyActivityLogChain(String(req.params.platoonId));
+	if (result.ok === true) {
+		res.json({ ok: true });
+		return;
+	}
+	res.json({ ok: false, brokenAtSeq: result.brokenAtSeq.toString() });
+});
 
 router.get('/', async (req, res) => {
   const limit = Math.min(parseInt(String(req.query.limit ?? '100'), 10), 500);

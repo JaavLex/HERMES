@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../utils/prisma.js';
 import { type AuthRequest } from '../../utils/auth.js';
+import { requireSudo } from '../../utils/sudoMode.js';
 
 const router = express.Router();
 
@@ -81,7 +82,7 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req: AuthRequest, res) => {
+router.delete('/:id', requireSudo, async (req: AuthRequest, res) => {
   if (req.user?.userId === req.params.id) {
     return res.status(400).json({ error: 'You cannot delete your own account' });
   }

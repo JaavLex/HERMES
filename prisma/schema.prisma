@@ -488,7 +488,13 @@ enum Role {
   ADMIN
 }
 
-// Activity Log for tracking all system changes
+// Activity Log for tracking all system changes.
+//
+// Append-only with hash chain: each row's `entryHash` = SHA-256(prevHash || canonicalJSON(row)).
+// `seq` is a per-platoon monotonic counter so verification doesn't depend on
+// timestamp ordering. Tampering with any row invalidates every later row's
+// hash, making silent rewrites detectable. UPDATE/DELETE on this table
+// should be revoked at the DB role level in production.
 model ActivityLog {
   id          String    @id @default(cuid())
   platoonId   String
@@ -504,8 +510,14 @@ model ActivityLog {
   details     String? // JSON for extra data
   timestamp   DateTime  @default(now())
 
+  // Tamper-evidence chain (per platoon).
+  seq       BigInt @default(0)
+  prevHash  String @default("") // hex-encoded SHA-256 of previous row, or "" for genesis
+  entryHash String @default("") // hex-encoded SHA-256(prevHash || canonical_json(this row sans entryHash))
+
   @@index([platoonId])
   @@index([userId])
+  @@index([platoonId, seq])
 }
 
 enum LogModule {

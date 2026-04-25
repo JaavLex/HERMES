@@ -1,6 +1,7 @@
 import express from 'express';
 import { authenticateToken, AuthRequest } from '../utils/auth.js';
 import { requireAdmin } from '../utils/requireAdmin.js';
+import { requireSudo } from '../utils/sudoMode.js';
 
 const router = express.Router();
 
@@ -98,8 +99,8 @@ router.get('/recent', (req, res) => {
   res.json(recentLogs);
 });
 
-// POST endpoint to clear logs
-router.post('/clear', (req: AuthRequest, res) => {
+// POST endpoint to clear logs. Destructive — requires sudo elevation.
+router.post('/clear', requireSudo, (req: AuthRequest, res) => {
   recentLogs.length = 0;
   broadcastLog(`🗑️ Logs cleared by ${req.user?.email ?? 'unknown admin'}`, 'info');
   res.json({ success: true });

@@ -8032,3 +8032,39 @@ textarea::-moz-placeholder {
 @media (max-width: 480px) {
 	.hermes-auth__foot { flex-direction: column; gap: 4px; }
 }
+
+/* ======================================================================
+   Watermark — anti-exfiltration overlay
+   Repeating diagonal label behind UI. Visible in screenshots; the leaker
+   identifies themselves. Tuned low enough to not impair readability.
+   ====================================================================== */
+.hms-watermark {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: 9998;
+	overflow: hidden;
+	mix-blend-mode: overlay;
+}
+.hms-watermark__inner {
+	position: absolute;
+	top: -50%;
+	left: -50%;
+	width: 200%;
+	height: 200%;
+	transform: rotate(-22deg);
+	display: grid;
+	grid-template-columns: repeat(8, 1fr);
+	gap: 56px 92px;
+	padding: 56px;
+	color: var(--text);
+	opacity: 0.045;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	user-select: none;
+}
+:root[data-theme='light'] .hms-watermark { mix-blend-mode: multiply; }
+:root[data-theme='light'] .hms-watermark__inner { opacity: 0.06; }
+.hms-watermark__cell { line-height: 1; }

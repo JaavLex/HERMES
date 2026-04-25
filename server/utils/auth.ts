@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import argon2 from 'argon2';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
 
@@ -51,22 +52,48 @@ export function generateInviteCode(): string {
 	return code;
 }
 
-// Hash password.
-// Cost 12: ~250 ms per hash on a modern CPU. Existing hashes at cost 10 still
-// verify (bcrypt encodes the cost in the hash); only newly-created or
-// changed passwords pay the higher cost.
-const BCRYPT_COST = 12;
+// Password hashing — argon2id is memory-hard, defeats GPU/ASIC farms that
+// crack bcrypt cheaply. Existing bcrypt hashes still verify; the calling
+// code is expected to rehash on next successful login (see needsRehash).
+//
+// Argon2id parameters: m=64 MiB, t=3, p=4. Roughly 200–400 ms per hash on
+// a modern CPU. Tunable via env if hardware demands.
+const ARGON2_OPTIONS: argon2.Options = {
+	type: argon2.argon2id,
+	memoryCost: parseInt(process.env.ARGON2_MEMORY_KIB || '65536', 10),
+	timeCost: parseInt(process.env.ARGON2_TIME_COST || '3', 10),
+	parallelism: parseInt(process.env.ARGON2_PARALLELISM || '4', 10),
+};
 
 export async function hashPassword(password: string): Promise<string> {
-	return bcrypt.hash(password, BCRYPT_COST);
+	return argon2.hash(password, ARGON2_OPTIONS);
 }
 
-// Verify password
 export async function verifyPassword(
 	password: string,
 	hash: string
 ): Promise<boolean> {
+	if (hash.startsWith('$argon2')) {
+		try {
+			return await argon2.verify(hash, password);
+		} catch {
+			return false;
+		}
+	}
+	// Legacy bcrypt hash ($2a$/$2b$/$2y$). Still accept; caller should rehash.
 	return bcrypt.compare(password, hash);
+}
+
+// Returns true if the stored hash is older than the current preferred
+// algorithm/parameters. Caller should rehash with hashPassword() after a
+// successful verifyPassword() and persist the new hash.
+export function needsRehash(hash: string): boolean {
+	if (!hash.startsWith('$argon2')) return true;
+	try {
+		return argon2.needsRehash(hash, ARGON2_OPTIONS);
+	} catch {
+		return true;
+	}
 }
 
 // Generate JWT token

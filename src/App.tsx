@@ -20,6 +20,7 @@ import CalendarView from './pages/CalendarView';
 import Organigram from './pages/Organigram';
 import ReconReports from './pages/ReconReports';
 import ActivityLogViewer from './components/ActivityLogViewer';
+import Watermark from './components/Watermark';
 import StatsAdmin from './pages/admin/StatsAdmin';
 import UsersAdmin from './pages/admin/UsersAdmin';
 import PlatoonsAdmin from './pages/admin/PlatoonsAdmin';
@@ -132,10 +133,20 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 	}
 
 	if (!currentPlatoon) {
-		return <NoPlatoonPage />;
+		return (
+			<>
+				<Watermark />
+				<NoPlatoonPage />
+			</>
+		);
 	}
 
-	return <>{children}</>;
+	return (
+		<>
+			<Watermark />
+			{children}
+		</>
+	);
 }
 
 // Wrapper component for Activity Log page

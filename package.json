@@ -24,6 +24,7 @@
     "db:migrate": "npx prisma migrate deploy",
     "db:studio": "npx prisma studio",
     "db:seed": "tsx prisma/seed.ts",
+    "db:backfill-audit-chain": "tsx scripts/backfill-activity-log-chain.ts",
     "admin:bootstrap": "tsx prisma/bootstrap-admin.ts",
     "dev:db:up": "docker-compose -f docker-compose.dev.yml up -d",
     "dev:db:down": "docker-compose -f docker-compose.dev.yml down",
@@ -36,10 +37,13 @@
     "restore": "bash scripts/restore.sh"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.7",
+    "@fontsource/ibm-plex-sans": "^5.2.8",
     "@prisma/client": "^6.0.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
     "@types/jsonwebtoken": "^9.0.10",
+    "argon2": "^0.44.0",
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.1",
     "concurrently": "^9.1.0",
