@@ -1,28 +1,47 @@
 -- Enable Postgres Row-Level Security on platoon-scoped tables.
 --
--- Strategy:
---   - Each scoped table has a policy: a row is visible/writable iff
---     current_setting('app.platoon_id', true) is empty OR matches
---     row.platoonId.
---   - The "empty" branch makes RLS opt-in: routes that have not yet been
---     migrated to set the GUC continue to work. Routes that DO set it
---     get the platoon-tenant guarantee — even an SQL-injection that
---     bypassed the application's `where` clause cannot read another
---     platoon's data.
---   - Policies are FORCE-applied so the table owner cannot bypass them
---     (Prisma connects as a privileged user; without FORCE, RLS is
---     skipped for the owner).
+-- Two modes, selected via :strict psql variable (default = permissive):
+--
+--   Permissive (default, opt-in):
+--     A row is visible/writable iff
+--       current_setting('app.platoon_id', true) is empty OR matches
+--       row.platoonId.
+--     The empty-GUC branch lets routes that have not yet been wrapped in
+--     `withPlatoonContext` keep working. New code paths that DO set the
+--     GUC get the platoon-tenant guarantee at the database layer.
+--
+--   Strict (opt-out, default-deny):
+--     A row is visible/writable iff the GUC is set AND matches. Any
+--     handler that forgets `withPlatoonContext` will now fail closed.
+--
+--     Run this once every server route has been audited:
+--       psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v strict=1 \
+--            -f prisma/sql/enable-rls.sql
+--
+--   admin / cross-tenant operations:
+--     Use server/utils/platoonContext.ts:withoutPlatoonContext (it
+--     explicitly sets app.platoon_id='' which the strict policy still
+--     rejects — see below). For strict mode, that helper needs to be
+--     run by a Postgres role marked BYPASSRLS, or you need to disable
+--     RLS for the duration of the admin op.
+--
+-- Policies are FORCE-applied so the table owner cannot bypass them
+-- (Prisma connects as a privileged user; without FORCE, RLS is skipped
+-- for the owner).
 --
 -- Idempotent: re-running drops + recreates each policy.
---
--- Application wiring: each request handler that should be RLS-enforced
--- wraps its Prisma calls in a transaction with
---     SET LOCAL app.platoon_id = '<id>';
--- See server/utils/platoonContext.ts for the helper.
+
+\if :{?strict}
+\else
+\set strict 0
+\endif
 
 DO $$
 DECLARE
   t TEXT;
+  policy_using TEXT;
+  policy_check TEXT;
+  is_strict BOOLEAN := :strict::int = 1;
   scoped_tables TEXT[] := ARRAY[
     'JournalEntry',
     'ReconReport',
@@ -46,8 +65,21 @@ DECLARE
     'TrailerBooking'
   ];
 BEGIN
+  IF is_strict THEN
+    policy_using :=
+      $u$"platoonId" = current_setting('app.platoon_id', true)$u$;
+    policy_check := policy_using;
+    RAISE NOTICE 'enable-rls: STRICT mode — handlers must set app.platoon_id';
+  ELSE
+    policy_using := $u$
+      coalesce(current_setting('app.platoon_id', true), '') = ''
+      OR "platoonId" = current_setting('app.platoon_id', true)
+    $u$;
+    policy_check := policy_using;
+    RAISE NOTICE 'enable-rls: permissive mode — empty GUC bypasses policy';
+  END IF;
+
   FOREACH t IN ARRAY scoped_tables LOOP
-    -- Some tables may not exist in older deployments; skip silently.
     IF EXISTS (
       SELECT 1 FROM information_schema.tables
       WHERE table_schema = 'public' AND table_name = t
@@ -55,19 +87,11 @@ BEGIN
       EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
       EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', t);
 
-      -- Drop and recreate the policy so updates to the rule take effect.
       EXECUTE format('DROP POLICY IF EXISTS hermes_tenant_isolation ON %I', t);
-      EXECUTE format($p$
-        CREATE POLICY hermes_tenant_isolation ON %I
-        USING (
-          coalesce(current_setting('app.platoon_id', true), '') = ''
-          OR "platoonId" = current_setting('app.platoon_id', true)
-        )
-        WITH CHECK (
-          coalesce(current_setting('app.platoon_id', true), '') = ''
-          OR "platoonId" = current_setting('app.platoon_id', true)
-        )
-      $p$, t);
+      EXECUTE format(
+        'CREATE POLICY hermes_tenant_isolation ON %I USING (%s) WITH CHECK (%s)',
+        t, policy_using, policy_check
+      );
     END IF;
   END LOOP;
 END $$;

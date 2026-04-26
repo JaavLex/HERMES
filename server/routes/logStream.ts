@@ -41,11 +41,12 @@ export function broadcastLog(message: string, level: 'info' | 'success' | 'warni
 
 // SSE endpoint for log streaming
 router.get('/stream', (req, res) => {
-  // Set headers for SSE
+  // Set headers for SSE. CORS handling is delegated to the global cors()
+  // middleware in server/index.ts — never override Access-Control-Allow-Origin
+  // with '*' here, since this endpoint is admin-gated and uses cookies.
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
-  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('X-Accel-Buffering', 'no'); // Disable nginx buffering
   
   // Flush headers immediately

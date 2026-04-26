@@ -165,10 +165,11 @@ if (isProduction) {
 	app.use(morgan('dev'));
 }
 
-// Rate limiting
+// Rate limiting. The auth router has a tighter per-(email,IP) limiter on
+// /login (see routes/auth.ts), so this is the coarse outer guard.
 const generalLimiter = rateLimit({
 	windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000'), // 15 minutes
-	max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000'), // Increased from 100 to 1000
+	max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000'),
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: 'Too many requests from this IP, please try again later.',
@@ -176,7 +177,7 @@ const generalLimiter = rateLimit({
 
 const authLimiter = rateLimit({
 	windowMs: parseInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS || '900000'), // 15 minutes
-	max: parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || '20'), // Increased from 5 to 20
+	max: parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || '10'),
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: 'Too many authentication attempts, please try again later.',
@@ -213,9 +214,11 @@ app.use(
 app.use(cookieParser());
 // Per-route bigger body limit for endpoints carrying GeoJSON. Mounted
 // before the global parser so it runs first; the global parser then no-ops
-// because express.json marks the request as already parsed.
-app.use('/api/convoys', express.json({ limit: '10mb' }));
-app.use('/api/routes', express.json({ limit: '10mb' }));
+// because express.json marks the request as already parsed. 2 MB is large
+// enough for realistic convoy/route polylines but well below RAM-amp DoS
+// territory.
+app.use('/api/convoys', express.json({ limit: '2mb' }));
+app.use('/api/routes', express.json({ limit: '2mb' }));
 // Tight global body-size cap.
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
@@ -270,23 +273,69 @@ app.get('/api/health', (req, res) => {
 	});
 });
 
+// Metrics endpoint for Prometheus. Bound to localhost-only so the scrape
+// has to come from a sibling container or an SSH tunnel; never expose this
+// publicly. If the deployment requires remote scraping, front it with mTLS
+// or a token-aware sidecar instead of opening the bare endpoint. Must be
+// registered BEFORE the SPA fallback below — otherwise '*' would swallow
+// /metrics and return index.html.
+app.get('/metrics', (req, res) => {
+	const remote = req.socket.remoteAddress ?? '';
+	const isLocal =
+		remote === '127.0.0.1' ||
+		remote === '::1' ||
+		remote === '::ffff:127.0.0.1';
+	if (!isLocal) {
+		return res.status(404).end();
+	}
+	res.set('Content-Type', 'text/plain');
+	res.send('# HELP hermes_up Server status\n# TYPE hermes_up gauge\nhermes_up 1\n');
+});
+
 // SPA fallback - serve index.html for all non-API routes
 app.get('*', (req, res) => {
 	res.sendFile(path.join(distPath, 'index.html'));
 });
 
-// Metrics endpoint for Prometheus (optional)
-app.get('/metrics', (req, res) => {
-	// Add Prometheus metrics here if needed
-	res.set('Content-Type', 'text/plain');
-	res.send('# HELP hermes_up Server status\n# TYPE hermes_up gauge\nhermes_up 1\n');
-});
-
 // Error handling middleware. Always log full error server-side; never return
 // stack traces to the client (even in dev — staging deploys are routinely
 // exposed and the stack reveals internal paths and dependency versions).
-app.use((err: any, _req: any, res: any, _next: any) => {
-	console.error('Error:', err);
+//
+// Never log the request body verbatim: Express will pass through to this
+// handler bodies that may contain passwords, recovery codes, vault keys, or
+// TOTP secrets. Log the route, the error message, and the stack only.
+const SENSITIVE_BODY_FIELDS = new Set([
+	'password',
+	'newPassword',
+	'oldPassword',
+	'currentPassword',
+	'passwordHash',
+	'recoveryCode',
+	'totpToken',
+	'totpSecret',
+	'token',
+	'refreshToken',
+	'sudoToken',
+	'inviteCode',
+	'apiKey',
+	'secret',
+]);
+function redactBody(body: unknown): unknown {
+	if (!body || typeof body !== 'object') return body;
+	const out: Record<string, unknown> = {};
+	for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
+		out[k] = SENSITIVE_BODY_FIELDS.has(k) ? '[redacted]' : v;
+	}
+	return out;
+}
+app.use((err: any, req: any, res: any, _next: any) => {
+	console.error('Error:', {
+		method: req?.method,
+		path: req?.originalUrl,
+		message: err?.message,
+		stack: err?.stack,
+		body: redactBody(req?.body),
+	});
 	const safeMessage = isProduction
 		? 'An error occurred processing your request'
 		: err?.message || 'Internal server error';

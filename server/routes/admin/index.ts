@@ -11,6 +11,7 @@ import ordersRouter from './orders.js';
 import activityRouter from './activity.js';
 import statsRouter from './stats.js';
 import lookupsRouter from './lookups.js';
+import sessionsRouter from './sessions.js';
 
 const router = express.Router();
 
@@ -27,5 +28,6 @@ router.use('/orders', ordersRouter);
 router.use('/activity', activityRouter);
 router.use('/stats', statsRouter);
 router.use('/lookups', lookupsRouter);
+router.use('/sessions', sessionsRouter);
 
 export default router;

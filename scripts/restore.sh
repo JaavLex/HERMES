@@ -31,6 +31,28 @@ fi
 
 log "Starting database restore from: $BACKUP_FILE"
 
+# Integrity check. backup.sh writes a sibling .sha256 manifest. Refuse to
+# proceed if the manifest is missing (so the operator notices) OR if the
+# hash does not match (corruption / tampering).
+MANIFEST="$BACKUP_FILE.sha256"
+if [ ! -f "$MANIFEST" ]; then
+    log "ERROR: integrity manifest $MANIFEST not found. Refusing restore."
+    log "       (Pass SKIP_INTEGRITY=1 to bypass — only for old backups predating the manifest.)"
+    if [ "${SKIP_INTEGRITY:-0}" != "1" ]; then
+        exit 1
+    fi
+    log "WARN: SKIP_INTEGRITY=1 — restoring without verification."
+else
+    EXPECTED=$(cat "$MANIFEST")
+    ACTUAL=$(sha256sum "$BACKUP_FILE" | awk '{print $1}')
+    if [ "$EXPECTED" != "$ACTUAL" ]; then
+        log "ERROR: hash mismatch. expected=$EXPECTED actual=$ACTUAL"
+        log "       backup is corrupt or has been modified. Refusing restore."
+        exit 1
+    fi
+    log "Integrity check passed (sha256: $ACTUAL)"
+fi
+
 # Confirm restoration
 read -p "This will overwrite the current database. Are you sure? (yes/no): " CONFIRM
 if [ "$CONFIRM" != "yes" ]; then

@@ -26,10 +26,11 @@ if (JWT_PLACEHOLDER_PATTERNS.some(re => re.test(JWT_SECRET))) {
 	);
 }
 const JWT_ALGORITHM: 'HS256' = 'HS256';
-// 24-hour JWT lifetime: shrinks the window for stolen-token replay vs the
-// previous 7-day default. Tunable via JWT_EXPIRES_IN env var. A future change
-// should split this into short-lived access (~15 min) + rotated refresh token.
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
+// Short-lived access token: the rotated refresh-token cookie (see
+// utils/refreshTokens.ts) bumps the access token transparently from the
+// frontend, so a 15-minute access TTL costs nothing in UX while sharply
+// shrinking the window in which a stolen access cookie is useful.
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
 
 export interface AuthPayload {
 	userId: string;

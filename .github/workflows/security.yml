@@ -49,3 +49,50 @@ jobs:
         with:
           languages: javascript-typescript
       - uses: github/codeql-action/analyze@v3
+
+  npm-audit-dev:
+    name: npm audit (dev, advisory-only)
+    runs-on: ubuntu-latest
+    # Dev-dep advisories don't ship to users, but they can still
+    # compromise CI runners that build releases. Surface them without
+    # failing the build.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - run: npm audit --include=dev --audit-level=moderate
+
+  preflight:
+    name: security-check.sh dry-run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke-check the deployment script
+        run: |
+          # Run the deployment guard against the example env so the
+          # check itself can't bit-rot. We expect it to FAIL because
+          # there is no real .env.production checked in — failure
+          # means the script ran and reported errors as designed.
+          if bash scripts/security-check.sh; then
+            echo "::error::security-check.sh passed against the example env — that should be impossible."
+            exit 1
+          fi
+          echo "OK: security-check.sh fails fast on placeholder env (expected)."
+
+  typecheck:
+    name: tsc + vitest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate
+      - run: npm run build:check
+      - run: npm test

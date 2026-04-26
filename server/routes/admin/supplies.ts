@@ -1,7 +1,38 @@
 import express from 'express';
+import { z } from 'zod';
 import { prisma } from '../../utils/prisma.js';
+import { validateBody } from '../../utils/validate.js';
 
 const router = express.Router();
+
+const NATO_CLASSES = [
+  'CLASS_I',
+  'CLASS_II',
+  'CLASS_III',
+  'CLASS_IV',
+  'CLASS_V',
+  'CLASS_VI',
+  'CLASS_VII',
+  'CLASS_VIII',
+  'CLASS_IX',
+  'CLASS_X',
+] as const;
+
+const createSupplySchema = z
+  .object({
+    platoonId: z.string().min(1).max(64),
+    natoClass: z.enum(NATO_CLASSES),
+    name: z.string().trim().min(1).max(120),
+    quantity: z.number().nonnegative().max(1e12),
+    unit: z.string().trim().min(1).max(20),
+    description: z.string().max(2000).nullish(),
+    minLevel: z.number().nonnegative().max(1e12).nullish(),
+    linkedTrailerId: z.string().max(64).nullish(),
+    linkedVehicleId: z.string().max(64).nullish(),
+  })
+  .strict();
+
+const updateSupplySchema = createSupplySchema.omit({ platoonId: true }).partial().strict();
 
 router.get('/', async (req, res) => {
   const { platoonId } = req.query;
@@ -14,20 +45,18 @@ router.get('/', async (req, res) => {
   res.json(supplies);
 });
 
-router.post('/', async (req, res) => {
-  const { platoonId, name, natoClass, quantity, unit } = req.body;
-  if (!platoonId || !name || !natoClass || quantity == null || !unit) {
-    return res.status(400).json({ error: 'platoonId, name, natoClass, quantity, unit are required' });
-  }
-  const supply = await prisma.supply.create({ data: req.body });
+router.post('/', validateBody(createSupplySchema), async (req, res) => {
+  const supply = await prisma.supply.create({
+    data: req.body as z.infer<typeof createSupplySchema>,
+  });
   res.status(201).json(supply);
 });
 
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', validateBody(updateSupplySchema), async (req, res) => {
   try {
     const supply = await prisma.supply.update({
       where: { id: req.params.id },
-      data: req.body,
+      data: req.body as z.infer<typeof updateSupplySchema>,
     });
     res.json(supply);
   } catch {

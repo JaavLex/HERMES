@@ -8,11 +8,20 @@ module.exports = {
 	apps: [
 		{
 			name: 'hermes-api',
-			script: 'server/index.ts',
+			// Run the compiled server JS — do not use the tsx loader in
+			// production. Build with `npm run build:server` (the Dockerfile
+			// already does this).
+			script: 'dist-server/server/index.js',
 			interpreter: 'node',
-			interpreter_args: '--loader tsx',
-			instances: 'max', // Use all CPU cores
-			exec_mode: 'cluster',
+			// Single instance: the SSE log-stream router (server/routes/logStream.ts)
+			// keeps connected clients and recent-log buffers in module-level
+			// state. Cluster mode would split that state across workers and
+			// admins would only see logs emitted by the worker their SSE
+			// connection happens to land on. If you need horizontal scale,
+			// move the broadcast to Redis pub/sub first, then bump this back
+			// to 'max'.
+			instances: 1,
+			exec_mode: 'fork',
 			watch: false,
 			max_memory_restart: '1G',
 			env_production: {
@@ -26,7 +35,6 @@ module.exports = {
 			autorestart: true,
 			max_restarts: 10,
 			min_uptime: '10s',
-			listen_timeout: 3000,
 			kill_timeout: 5000,
 
 			// Monitoring
@@ -41,6 +49,7 @@ module.exports = {
 				'npm install --legacy-peer-deps',
 				'npm run db:generate',
 				'npm run build',
+				'npm run build:server',
 			],
 		},
 	],
@@ -54,7 +63,7 @@ module.exports = {
 			repo: 'git@github.com:JaavLex/MILLog-Manager.git',
 			path: '/var/www/hermes',
 			'post-deploy':
-				'npm install --legacy-peer-deps && pm2 reload ecosystem.config.cjs --env production',
+				'npm install --legacy-peer-deps && npm run build && npm run build:server && pm2 reload ecosystem.config.cjs --env production',
 		},
 	},
 };

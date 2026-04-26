@@ -6,12 +6,14 @@ import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
-// GET /api/personnel - Get all personnel
+// GET /api/personnel - Get all personnel.
+// Soft-deleted rows (deletedAt != null) are excluded — right-to-erasure
+// requests set deletedAt and the retention purge job hard-deletes later.
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
 		const personnel = await withPlatoonContext(req, tx => tx.personnel.findMany({
-			where: { platoonId },
+			where: { platoonId, deletedAt: null },
 			orderBy: { lastName: 'asc' },
 		}));
 
@@ -45,6 +47,17 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			notes,
 		} = req.body;
 
+		// PII retention. Defaults to 5 years; override via env. Operators
+		// running under a stricter regime (e.g. the Swiss MND retention
+		// schedules) should set PERSONNEL_RETENTION_DAYS explicitly.
+		const retentionDays = parseInt(
+			process.env.PERSONNEL_RETENTION_DAYS || '1825',
+			10,
+		);
+		const retentionUntil = new Date(
+			Date.now() + retentionDays * 24 * 60 * 60 * 1000,
+		);
+
 		const person = await withPlatoonContext(req, tx => tx.personnel.create({
 			data: {
 				platoonId,
@@ -58,6 +71,8 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				medicalExemption: Boolean(medicalExemption),
 				readiness: readiness || 'AVAILABLE',
 				notes,
+				consentAt: new Date(),
+				retentionUntil,
 			},
 		}));
 
@@ -140,7 +155,10 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	}
 });
 
-// DELETE /api/personnel/:id - Delete personnel
+// DELETE /api/personnel/:id — soft-delete (sets deletedAt). The row is
+// excluded from every read path immediately. The retention-purge job
+// (scripts/purge-personnel.ts) hard-deletes rows whose retentionUntil has
+// elapsed OR which were soft-deleted more than the grace period ago.
 router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
@@ -148,7 +166,11 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 
 		const person = await withPlatoonContext(req, async tx => {
 			const found = await tx.personnel.findUnique({ where: { platoonId, id } });
-			await tx.personnel.delete({ where: { platoonId, id } });
+			if (!found || found.deletedAt) return found;
+			await tx.personnel.update({
+				where: { platoonId, id },
+				data: { deletedAt: new Date() },
+			});
 			return found;
 		});
 
@@ -161,7 +183,7 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 				entityType: 'Personnel',
 				entityId: id,
 				entityName: `${person.firstName} ${person.lastName}`,
-				description: `Removed personnel: ${person.rank} ${person.firstName} ${person.lastName}`,
+				description: `Soft-deleted personnel: ${person.rank} ${person.firstName} ${person.lastName}`,
 			});
 		}
 
@@ -169,6 +191,41 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	} catch (error) {
 		console.error('Error deleting personnel:', error);
 		res.status(500).json({ error: 'Failed to delete personnel' });
+	}
+});
+
+// GET /api/personnel/:id/export — returns every column we hold about a
+// single person, in a portable JSON shape. Supports the data-subject
+// access request flow under DSG / GDPR. Same platoon-scoping as the rest
+// of the resource; an audit row is emitted for the request itself so the
+// operator can prove who exported what and when.
+router.get('/:id/export', authenticateToken, async (req: AuthRequest, res) => {
+	try {
+		const platoonId = getPlatoonId(req);
+		const { id } = req.params;
+		const person = await withPlatoonContext(req, tx =>
+			tx.personnel.findUnique({ where: { platoonId, id } }),
+		);
+		if (!person) return res.status(404).json({ error: 'Personnel not found' });
+		await logActivity({
+			userId: req.user?.userId,
+			platoonId,
+			module: 'PERSONNEL',
+			action: 'GENERATE',
+			entityType: 'Personnel',
+			entityId: id,
+			entityName: `${person.firstName} ${person.lastName}`,
+			description: `Subject access export for ${person.firstName} ${person.lastName}`,
+		});
+		res.json({
+			...person,
+			licenses: JSON.parse(person.licenses || '[]'),
+			exportedAt: new Date().toISOString(),
+			exportedBy: req.user?.email,
+		});
+	} catch (error) {
+		console.error('Error exporting personnel:', error);
+		res.status(500).json({ error: 'Failed to export personnel' });
 	}
 });
 
@@ -269,9 +326,9 @@ router.post(
 				},
 			});
 
-			// Get all personnel
+			// Get all personnel (skip soft-deleted)
 			const allPersonnel = await prisma.personnel.findMany({
-				where: { platoonId },
+				where: { platoonId, deletedAt: null },
 			});
 
 			// Get all squads with their members

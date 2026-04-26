@@ -1,7 +1,7 @@
 import express from 'express';
 import { prisma } from '../../utils/prisma.js';
 import { hashPassword, type AuthRequest } from '../../utils/auth.js';
-import { requireSudo } from '../../utils/sudoMode.js';
+import { requireSudo, verifySudoToken } from '../../utils/sudoMode.js';
 import {
   enforcePasswordPolicy,
   PasswordPolicyError,
@@ -65,8 +65,21 @@ router.post('/', async (req, res) => {
   res.status(201).json(user);
 });
 
-router.patch('/:id', async (req, res) => {
+// PATCH a user. Identity-only edits (email/firstName/lastName) require admin.
+// Privilege-affecting edits (role, password) additionally require sudo
+// elevation — a stolen admin session shouldn't be enough to escalate another
+// user to ADMIN or to take over their account.
+router.patch('/:id', async (req: AuthRequest, res) => {
   const { email, firstName, lastName, role, password } = req.body;
+  if (role !== undefined || password !== undefined) {
+    const sudoCookie = req.cookies?.sudo;
+    if (!req.user || !sudoCookie || !verifySudoToken(sudoCookie, req.user.userId)) {
+      return res.status(403).json({
+        error: 'Sudo mode required for role or password changes',
+        code: 'SUDO_REQUIRED',
+      });
+    }
+  }
   const data: Record<string, unknown> = {};
   if (email !== undefined) data.email = email;
   if (firstName !== undefined) data.firstName = firstName;

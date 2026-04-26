@@ -59,6 +59,26 @@ model User {
   totpEnabled          Boolean  @default(false)
   totpRecoveryHashes   Json?
 
+  // Login telemetry + lockout.
+  //   - lastLoginAt / lastFailedLoginAt: anomaly detection input.
+  //   - failedLoginCount: incremented on each failed verifyPassword;
+  //     cleared on success.
+  //   - lockedUntil: when set in the future, login is refused without
+  //     even checking the password (timing-safe early-out). Cleared on
+  //     successful login, by an admin, or when the wall clock passes it.
+  //   - passwordChangedAt: support for password-rotation policy and a
+  //     "force re-auth after password change" feature.
+  lastLoginAt          DateTime?
+  lastFailedLoginAt    DateTime?
+  failedLoginCount     Int      @default(0)
+  lockedUntil          DateTime?
+  passwordChangedAt    DateTime @default(now())
+
+  // Force a fresh TOTP enrollment for this account on next login.
+  // Used by the admin "rotate 2FA" action; ignored when totpEnabled is
+  // already false.
+  totpEnrollmentRequired Boolean @default(false)
+
   // Many-to-many relationship with platoons
   memberships  PlatoonMembership[]
   chatMessages ChatMessage[]
@@ -251,7 +271,21 @@ model Personnel {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
+  // PII lifecycle (Swiss DSG / GDPR).
+  //   - consentAt: when the subject acknowledged data processing.
+  //   - retentionUntil: hard-delete cutoff; a scheduled job purges rows
+  //     past this date. Set on create from PERSONNEL_RETENTION_DAYS env.
+  //   - deletedAt: soft-delete tombstone for the right-to-erasure flow.
+  //     A row with deletedAt set must be excluded from every read path
+  //     (reports, exports, organigram) and physically purged after a
+  //     short grace period.
+  consentAt         DateTime?
+  retentionUntil    DateTime?
+  deletedAt         DateTime?
+
   @@index([platoonId])
+  @@index([deletedAt])
+  @@index([retentionUntil])
 }
 
 model Vehicle {

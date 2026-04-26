@@ -64,8 +64,19 @@ chmod 600 "$BACKUP_FILE"
 SIZE=$(du -h "$BACKUP_FILE" | cut -f1)
 log "Backup completed: $BACKUP_FILE ($SIZE)"
 
+# Integrity manifest. Restore.sh recomputes the hash and refuses to load a
+# backup whose checksum does not match — defends against silent disk
+# corruption AND against an attacker who tampers with the backup file
+# between dump and restore.
+MANIFEST="$BACKUP_FILE.sha256"
+sha256sum "$BACKUP_FILE" | awk '{print $1}' > "$MANIFEST"
+chmod 600 "$MANIFEST"
+log "Wrote integrity manifest: $MANIFEST"
+
 log "Removing backups older than $RETENTION_DAYS days..."
 find "$BACKUP_DIR" -name "$PATTERN" -mtime +"$RETENTION_DAYS" -delete
+# Drop orphaned manifests too.
+find "$BACKUP_DIR" -name "$PATTERN.sha256" -mtime +"$RETENTION_DAYS" -delete
 
 COUNT=$(find "$BACKUP_DIR" -name "$PATTERN" | wc -l)
 log "Total backups retained: $COUNT"

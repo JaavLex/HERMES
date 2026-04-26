@@ -1,59 +1,61 @@
 # HERMES Production Dockerfile
 FROM node:20-alpine AS builder
 
-# Install build dependencies
+# Build dependencies (some npm packages compile native modules)
 RUN apk add --no-cache python3 make g++
 
 WORKDIR /app
 
-# Copy package files
+# Copy manifests + Prisma schema first so dependency install can be cached.
 COPY package*.json ./
 COPY prisma ./prisma/
 
-# Install dependencies
-RUN npm ci --legacy-peer-deps --only=production && \
-    npm cache clean --force
+# Install ALL deps (dev included) — TypeScript compiler + Vite are required
+# at build time. The runtime stage below installs only production deps.
+RUN npm ci --legacy-peer-deps
 
-# Copy application code
+# Copy application source
 COPY . .
 
 # Generate Prisma client
 RUN npx prisma generate
 
-# Build frontend
-RUN npm run build
+# Build the SPA (dist/) and the server (dist-server/).
+RUN npm run build && npm run build:server
 
 # Production stage
 FROM node:20-alpine
 
-# Install production dependencies
 RUN apk add --no-cache dumb-init curl
 
 WORKDIR /app
 
-# Copy from builder
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/package*.json ./
+# Install only production deps (no tsx, vite, typescript) for the runtime image.
+COPY package*.json ./
+COPY prisma ./prisma/
+RUN npm ci --omit=dev --legacy-peer-deps && \
+    npx prisma generate && \
+    npm cache clean --force
 
-# Create non-root user
+# Copy the build artifacts from the builder stage
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/dist-server ./dist-server
+
+# Drop privileges
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001 && \
     chown -R nodejs:nodejs /app
 
 USER nodejs
 
-# Expose port
 EXPOSE 3001
 
-# Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
   CMD curl -f http://localhost:3001/api/health || exit 1
 
-# Use dumb-init to handle signals properly
+# dumb-init forwards signals so SIGTERM reaches the Node process and the
+# graceful-shutdown handler in server/index.ts runs.
 ENTRYPOINT ["dumb-init", "--"]
 
-# Start server
-CMD ["node", "--loader", "tsx", "server/index.ts"]
+# Run the compiled JS — no tsx loader in production.
+CMD ["node", "dist-server/server/index.js"]
