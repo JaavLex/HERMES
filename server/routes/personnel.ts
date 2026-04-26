@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -9,10 +10,10 @@ const router = express.Router();
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const personnel = await prisma.personnel.findMany({
+		const personnel = await withPlatoonContext(req, tx => tx.personnel.findMany({
 			where: { platoonId },
 			orderBy: { lastName: 'asc' },
-		});
+		}));
 
 		// Parse licenses from JSON string
 		const parsedPersonnel = personnel.map(person => ({

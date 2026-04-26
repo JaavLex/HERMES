@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -51,10 +52,10 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 			};
 		}
 
-		const events = await prisma.calendarEvent.findMany({
+		const events = await withPlatoonContext(req, tx => tx.calendarEvent.findMany({
 			where: whereClause,
 			orderBy: [{ date: 'asc' }, { startTime: 'asc' }],
-		});
+		}));
 
 		// Enrich events with linked orders data
 		const enrichedEvents = await Promise.all(
@@ -83,9 +84,9 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const event = await prisma.calendarEvent.findUnique({
-			where: { id, platoonId },
-		});
+		const event = await withPlatoonContext(req, tx =>
+			tx.calendarEvent.findUnique({ where: { id, platoonId } }),
+		);
 
 		if (!event) {
 			return res.status(404).json({ error: 'Calendar event not found' });

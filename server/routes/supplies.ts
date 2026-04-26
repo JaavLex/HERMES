@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -9,10 +10,10 @@ const router = express.Router();
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const supplies = await prisma.supply.findMany({
+		const supplies = await withPlatoonContext(req, tx => tx.supply.findMany({
 			where: { platoonId },
 			orderBy: [{ natoClass: 'asc' }, { name: 'asc' }],
-		});
+		}));
 		res.json(supplies);
 	} catch (error) {
 		console.error('Error fetching supplies:', error);
@@ -25,10 +26,10 @@ router.get('/class/:natoClass', authenticateToken, async (req: AuthRequest, res)
 	try {
 		const platoonId = getPlatoonId(req);
 		const { natoClass } = req.params;
-		const supplies = await prisma.supply.findMany({
+		const supplies = await withPlatoonContext(req, tx => tx.supply.findMany({
 			where: { platoonId, natoClass: natoClass as any },
 			orderBy: { name: 'asc' },
-		});
+		}));
 		res.json(supplies);
 	} catch (error) {
 		console.error('Error fetching supplies by class:', error);
@@ -40,10 +41,10 @@ router.get('/class/:natoClass', authenticateToken, async (req: AuthRequest, res)
 router.get('/low-stock', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const supplies = await prisma.supply.findMany({
+		const supplies = await withPlatoonContext(req, tx => tx.supply.findMany({
 			where: { platoonId },
 			orderBy: { name: 'asc' },
-		});
+		}));
 		// Filter in memory since Prisma doesn't support comparing two columns directly
 		const lowStock = supplies.filter(s => s.minLevel && s.quantity < s.minLevel);
 		res.json(lowStock);

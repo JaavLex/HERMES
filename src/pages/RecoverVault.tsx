@@ -182,6 +182,7 @@ export default function RecoverVault() {
 					),
 					vaultSalt: saltB64,
 					challengeAnswer,
+					newPassword,
 				}),
 			});
 			if (!r.ok) {

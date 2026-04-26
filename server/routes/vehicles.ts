@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -56,7 +57,7 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 		const today = new Date();
 		today.setHours(0, 0, 0, 0); // Start of today
 
-		const vehicles = await prisma.vehicle.findMany({
+		const vehicles = await withPlatoonContext(req, tx => tx.vehicle.findMany({
 			where: { platoonId },
 			orderBy: { name: 'asc' },
 			include: {
@@ -67,7 +68,7 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 					orderBy: { startDate: 'asc' },
 				},
 			},
-		});
+		}));
 		res.json(vehicles);
 	} catch (error) {
 		console.error('Error fetching vehicles:', error);

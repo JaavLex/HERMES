@@ -20,6 +20,7 @@ import sodium from 'libsodium-wrappers';
 import { prisma } from '../utils/prisma.js';
 import { validateBody } from '../utils/validate.js';
 import rateLimit from 'express-rate-limit';
+import { hashPassword } from '../utils/auth.js';
 
 const router = express.Router();
 
@@ -135,6 +136,11 @@ const rekeySchema = z
 		// returned by /lookup. Verifies the caller decrypted it with the
 		// recovered private key.
 		challengeAnswer: z.string().min(20).max(64),
+		// New login password. Server hashes with Argon2id and updates
+		// passwordHash so the user can sign in immediately after recovery.
+		// The recovery proof above (pubkey match + challenge answer) is
+		// what authorizes this reset.
+		newPassword: z.string().min(12).max(256),
 	})
 	.strict();
 
@@ -191,6 +197,10 @@ router.post(
 			return res.status(401).json({ error: 'Recovery proof rejected' });
 		}
 
+		// Atomic rekey + login-password reset. The recovery proof
+		// (pubkey match + challenge answer) authorizes both. After this
+		// returns, the user can sign in normally with newPassword.
+		const passwordHash = await hashPassword(body.newPassword);
 		await prisma.user.update({
 			where: { id: user.id },
 			data: {
@@ -198,6 +208,7 @@ router.post(
 				encPrivateKeyNonce: body.encPrivateKeyNonce,
 				vaultSalt: body.vaultSalt,
 				encPrivateKeyVersion: 1,
+				passwordHash,
 			},
 		});
 

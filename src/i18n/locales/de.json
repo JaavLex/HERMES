@@ -84,13 +84,13 @@
 		"tooFewShards": "Mindestens {{need}} Anteile erforderlich, {{got}} angegeben.",
 		"combineFailed": "Kombination fehlgeschlagen. Prüfen Sie, dass alle Anteile aus derselben Einrichtung stammen.",
 		"proofFailed": "Wiederherstellungs-Challenge konnte nicht beantwortet werden — der wiederhergestellte Schlüssel passt nicht zum öffentlichen Schlüssel.",
-		"newPasswordHint": "Setzen Sie ein neues Vault-Passwort. Bitten Sie anschließend Ihren Administrator, Ihr Login-Passwort entsprechend zurückzusetzen.",
+		"newPasswordHint": "Neues Passwort setzen. Vault wird neu verschlüsselt und Login-Passwort gleichzeitig zurückgesetzt — Sie können sich danach direkt anmelden.",
 		"newPassword": "Neues Passwort",
 		"confirmPassword": "Passwort bestätigen",
 		"passwordTooShort": "Passwort muss mindestens 12 Zeichen haben.",
 		"passwordMismatch": "Passwörter stimmen nicht überein.",
 		"rekey": "Vault neu verschlüsseln",
-		"success": "Vault neu verschlüsselt. Anmeldung mit neuem Passwort möglich, sobald der Administrator das Login-Passwort entsprechend setzt.",
+		"success": "Vault neu verschlüsselt und Login-Passwort zurückgesetzt. Mit neuem Passwort anmelden.",
 		"toLogin": "Zur Anmeldung"
 	},
 	"admin": {

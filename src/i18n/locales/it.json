@@ -84,13 +84,13 @@
 		"tooFewShards": "Servono {{need}} frammenti, forniti {{got}}.",
 		"combineFailed": "Combinazione fallita. Verifica che i frammenti siano della stessa configurazione.",
 		"proofFailed": "Impossibile rispondere alla sfida di recupero — la chiave recuperata non corrisponde alla chiave pubblica registrata.",
-		"newPasswordHint": "Imposta una nuova password del caveau. Chiedi poi al tuo amministratore di reimpostare la password di accesso di conseguenza.",
+		"newPasswordHint": "Imposta una nuova password. Il caveau viene ri-cifrato e la password di accesso reimpostata insieme — puoi accedere subito dopo.",
 		"newPassword": "Nuova password",
 		"confirmPassword": "Conferma password",
 		"passwordTooShort": "La password deve avere almeno 12 caratteri.",
 		"passwordMismatch": "Le password non corrispondono.",
 		"rekey": "Ri-cifra caveau",
-		"success": "Caveau ri-cifrato. Puoi accedere con la nuova password una volta che l'amministratore l'avrà reimpostata anche per il login.",
+		"success": "Caveau ri-cifrato e password di accesso reimpostata. Accedi con la nuova password.",
 		"toLogin": "Vai all'accesso"
 	},
 	"admin": {

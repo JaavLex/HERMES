@@ -84,13 +84,13 @@
 		"tooFewShards": "{{need}} parts requises, {{got}} fournies.",
 		"combineFailed": "Combinaison échouée. Vérifiez que les parts proviennent de la même configuration.",
 		"proofFailed": "Impossible de répondre au défi de récupération — la clé récupérée ne correspond pas à la clé publique enregistrée.",
-		"newPasswordHint": "Définissez un nouveau mot de passe pour le coffre. Demandez ensuite à votre administrateur de réinitialiser votre mot de passe de connexion en conséquence.",
+		"newPasswordHint": "Définissez un nouveau mot de passe. Le coffre est re-chiffré et votre mot de passe de connexion est réinitialisé en même temps — vous pouvez vous connecter immédiatement.",
 		"newPassword": "Nouveau mot de passe",
 		"confirmPassword": "Confirmer le mot de passe",
 		"passwordTooShort": "Le mot de passe doit contenir au moins 12 caractères.",
 		"passwordMismatch": "Les mots de passe ne correspondent pas.",
 		"rekey": "Re-chiffrer le coffre",
-		"success": "Coffre re-chiffré. Vous pourrez vous connecter avec le nouveau mot de passe une fois que l'administrateur aura réinitialisé votre mot de passe de connexion.",
+		"success": "Coffre re-chiffré et mot de passe de connexion réinitialisé. Connectez-vous avec votre nouveau mot de passe.",
 		"toLogin": "Aller à la connexion"
 	},
 	"admin": {
