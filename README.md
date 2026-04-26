@@ -7,8 +7,9 @@
   
   **_Readiness isn't paperwork_**
   
-  ![Version](https://img.shields.io/badge/version-ALPHA--1.1-green)
-  ![Release Date](https://img.shields.io/badge/release-25.04.26-blue)
+  ![Version](https://img.shields.io/badge/version-ALPHA--1.2-green)
+  ![Release Date](https://img.shields.io/badge/release-26.04.26-blue)
+  ![Security](https://img.shields.io/badge/E2EE-libsodium-purple)
   ![License](https://img.shields.io/badge/license-Military%2FGovernment-red)
   ![Theme](https://img.shields.io/badge/theme-light%20%2F%20dark-lightgrey)
   ![i18n](https://img.shields.io/badge/i18n-EN%20FR%20DE%20IT-orange)
@@ -301,14 +302,25 @@ Full internationalization with 4 languages:
 
 - **Runtime**: Node.js 18+
 - **Framework**: Express.js with TypeScript
-- **Database ORM**: Prisma
-- **Database**: PostgreSQL (production-ready, multi-tenant via `platoonId`)
-- **Authentication**: JWT in HTTP-only cookies (`SameSite`, `Secure` in prod)
-- **Password Security**: bcryptjs
-- **Security Middleware**: Helmet (CSP, HSTS), express-rate-limit (general + auth), CORS allowlist
-- **Real-time**: Server-Sent Events for log streaming (compression bypassed for SSE routes)
+- **Database ORM**: Prisma 6 with Postgres Row-Level Security
+- **Database**: PostgreSQL (multi-tenant via `platoonId` + RLS `FORCE`)
+- **Authentication**: JWT (HS256) in HTTP-only cookies; WebAuthn passkeys
+  via `@simplewebauthn/server`
+- **Password Security**: argon2id (m=64 MiB, t=3, p=4) with legacy bcrypt
+  verify-fallback and transparent rehash
+- **Crypto**: libsodium-wrappers (XChaCha20-Poly1305 AEAD, X25519 sealed
+  boxes, Argon2id KDF), `secrets.js-grempe` for Shamir T-of-N escrow,
+  Ed25519 (Node `crypto`) for print signatures
+- **Security middleware**: Helmet (HSTS, COOP, CORP, Referrer-Policy) +
+  custom CSP with per-request nonce + Trusted Types in prod;
+  express-rate-limit (general + auth + per-`(email, IP)` lockout +
+  invite-code limiter + recovery limiter); CORS allowlist
+- **Real-time**: Server-Sent Events for log streaming (compression
+  bypassed for SSE routes)
+- **Validation**: zod schemas at every boundary (`server/utils/validate.ts`)
 - **Compression**: gzip on JSON responses
 - **Logging**: Morgan (combined → file in prod, dev format in development)
+  + per-platoon tamper-evident hash-chain ActivityLog
 
 ### Development Tools
 
@@ -328,82 +340,183 @@ Full internationalization with 4 languages:
 - **npm** 9 or higher
 - **Docker** + **Docker Compose** (runs the local PostgreSQL instance)
 - **Git** for version control
+- A modern browser (WebAuthn passkeys need Chrome/Edge ≥ 109, Firefox ≥
+  122, or Safari ≥ 16). HERMES still works without a passkey-capable
+  browser; only the optional second-factor step is unavailable.
 
 ### Installation
 
-1. **Clone the repository**:
+1. **Clone the repository**
 
    ```bash
    git clone https://github.com/JaavLex/MILLog-Managet.git
    cd MILLOGManager
    ```
 
-2. **Install dependencies**:
+2. **Install dependencies**
 
    ```bash
    npm install
    ```
 
-3. **Configure environment variables**:
+3. **Configure environment variables**
 
    ```bash
    cp .env.example .env
    ```
 
-   Defaults match the dev Docker Compose stack — no edits required for local
-   development. Generate a real `JWT_SECRET` for any shared or remote environment.
+   Defaults match the dev Docker Compose stack — no edits required for
+   local development. **For any shared or remote environment**, set:
 
-4. **Start the local database** (Docker container, port 5432):
+   - `JWT_SECRET` — generate with `openssl rand -base64 64`. The server
+     refuses to start with a placeholder value or anything < 32 chars.
+   - `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` — required for passkeys to work
+     on a real domain (e.g. `hermes.example.mil` /
+     `https://hermes.example.mil`).
+   - `ALLOWED_ORIGINS` — comma-separated origin allowlist for CORS.
+   - `PRINT_SIGNING_KEY_PATH` — where the Ed25519 print-signing key lives
+     (default `./data/print-signing.key`, mode `0600`). In prod, point to
+     an HSM-backed path.
+
+4. **Start the local database** (Docker container, port 5432)
 
    ```bash
    npm run dev:db:up
    ```
 
-5. **Initialize the schema**:
+5. **Initialize the schema**
 
    ```bash
-   # Generate Prisma client
-   npm run db:generate
-
-   # Push schema to database
-   npm run db:push
-
-   # (Optional) Seed with sample data
-   npm run db:seed
+   npm run db:generate         # Prisma client
+   npm run db:push             # apply schema to database
+   npm run db:enable-rls       # apply Postgres row-level-security policies
+   npm run db:seed             # (dev only) sample data
    ```
 
-   > Shortcut: `npm run dev:db:reset` recreates the volume and runs push + seed
-   > in one step.
+   `db:enable-rls` is **idempotent** — drops and recreates each policy.
+   Re-run it after any schema change that adds a platoon-scoped table.
 
-6. **Start the application**:
+   > Shortcut: `npm run dev:db:reset` recreates the volume and runs push +
+   > seed in one step. You still need to run `db:enable-rls` afterwards.
+
+6. **Start the application**
 
    ```bash
    npm start
    ```
 
-   This runs both servers:
-
    - Frontend: http://localhost:5173
    - Backend API: http://localhost:3001
 
-### First Login (dev)
+### First Login — Dev
 
-The dev seed creates two accounts:
+The dev seed creates two accounts inside platoon `Sec LOG BIM7 (Dev)`
+(invite code `DEV2026`):
 
-- **Admin** — `admin@hermes.dev` / `admin1234` (access `/admindash`)
-- **User** — `user@hermes.dev` / `user1234`
+| Email | Password | Role |
+|-------|----------|------|
+| `admin@hermes.dev` | `admin1234` | Admin (access `/admindash`) |
+| `user@hermes.dev` | `user1234` | Standard member |
 
-Both belong to the seeded platoon `Sec LOG BIM7 (Dev)` (invite code `DEV2026`).
+**What happens on first login**
 
-### First Login (prod)
+1. Server verifies the password (Argon2id; legacy bcrypt is transparently
+   rehashed on success).
+2. `MemberVaultContext.unlockWithPassword(password)` runs in the browser:
+   - If you have no keypair yet, an X25519 keypair is generated. The
+     private key is wrapped with an Argon2id-derived vault key and
+     uploaded; the server stores opaque ciphertext.
+   - If you already have a keypair, the encrypted private key blob is
+     fetched and unwrapped client-side using your password. The server
+     never sees the unwrapped key.
+3. Your active platoon's master key share (if any) is decrypted with your
+   private key and held in memory only. After 15 min of inactivity — or
+   on tab close — the keys are wiped from memory.
+
+You will not see any of this happen. The vault unlocks silently.
+
+### First Login — Production
 
 Public registration is disabled. Bootstrap the first admin:
 
 ```bash
-ADMIN_EMAIL="you@example.com" ADMIN_PASSWORD="$(openssl rand -base64 24)" npm run admin:bootstrap
+ADMIN_EMAIL="you@example.com" \
+ADMIN_PASSWORD="$(openssl rand -base64 24)" \
+npm run admin:bootstrap
 ```
 
-Then log in and use `/admindash/users` to invite further accounts.
+Save the generated password somewhere safe. Then log in and use
+`/admindash/users` to invite further accounts.
+
+### After First Login — Recommended Hardening
+
+Visit `/security` from the sidebar (shield icon) to enable:
+
+**1. WebAuthn passkey** (unphishable second factor / passwordless login)
+
+Click **Register passkey** and follow your OS prompt (TouchID, Windows
+Hello, YubiKey, Android keystore). Next time you sign in, the AuthPage
+shows a **Sign in with passkey** button alongside the password form.
+Passkeys are origin-bound — they cannot be phished onto a lookalike
+domain.
+
+**2. Shamir-escrow vault recovery**
+
+If you forget your password, your encrypted vault is unrecoverable by
+design. Escrow lets you split a recovery key into N shards, of which T
+suffice to reconstruct it — give them to officers, keep them in sealed
+envelopes, etc. Default: 3-of-5.
+
+In `/security` → **Vault recovery escrow** → pick T and N → **Generate**.
+Shards are shown **once**. Print, copy, and distribute physically — they
+are never uploaded to HERMES. Reassembling T shards from any device
+reaches `/recover-vault` and lets you set a new password.
+
+### First Use — Platoon Owner Tasks
+
+If you created (or were assigned ownership of) a new platoon, take these
+one-time setup steps:
+
+**1. Initialize end-to-end encryption**
+
+The platoon chat panel will show **Initialize E2EE** when you are the
+owner and the platoon has not yet been keyed. Click it. The owner's
+browser:
+
+1. Generates a 32-byte master key.
+2. Wraps the master key once per current member using each member's
+   public key (`crypto_box_seal`).
+3. Uploads one wrapping per member as `PlatoonKeyShare` rows.
+
+After this, chat, journal, recon, and order notes are end-to-end
+encrypted for everyone in the platoon. The server never holds a
+plaintext copy and never sees the master key.
+
+**2. Wrap key for new joiners**
+
+When a new member joins a keyed platoon, the chat panel shows **Wrap key
+for N new member(s)**. Click it; the master key is wrapped for each
+newcomer's public key and uploaded. No rotation, no disruption to old
+ciphertext.
+
+**3. Member revocation = key rotation**
+
+To revoke a member, remove them from the platoon, then re-run
+**Initialize E2EE**. A fresh master key is generated, wrapped for the
+remaining members at `currentKeyVersion+1`, and used for new writes. Old
+ciphertext stays decryptable for users who still have the old share; the
+revoked member retains the old key but cannot decrypt anything written
+after.
+
+### Daily Workflow
+
+1. Sign in (password or passkey).
+2. Vault unlocks transparently — chat, journal, and recon decrypt
+   automatically.
+3. After 15 min idle (or tab close), the vault re-locks. Re-enter the
+   password to unlock.
+4. Sensitive operations (delete user, regenerate invite, clear logs)
+   prompt for **sudo mode**: re-enter your password to elevate for 5 min.
 
 ### Available Scripts
 
@@ -423,6 +536,8 @@ Then log in and use `/admindash/users` to invite further accounts.
 | `npm run dev:db:down` | Stop local PostgreSQL container                     |
 | `npm run dev:db:reset`| Wipe volume, re-push schema, and reseed             |
 | `npm run db:enable-rls` | Apply Postgres row-level-security policies (idempotent; run once after schema changes) |
+| `npm run db:backfill-audit-chain` | Backfill `seq`/`prevHash`/`entryHash` on legacy ActivityLog rows (one-shot, safe to re-run) |
+| `npm run admin:bootstrap` | Create the first admin user in production (`ADMIN_EMAIL`, `ADMIN_PASSWORD` env required) |
 
 ---
 
@@ -773,14 +888,65 @@ Each category has two sections:
 ### Authentication Endpoints
 
 ```
-POST   /api/auth/register          # Create new user account
-POST   /api/auth/login             # Authenticate user
-POST   /api/auth/logout            # End session
-GET    /api/auth/me                # Get current user
-POST   /api/auth/platoon/create    # Create new platoon
-POST   /api/auth/platoon/join      # Join platoon via invite code
-GET    /api/auth/platoons          # List user's platoons
-POST   /api/auth/platoon/switch    # Switch active platoon
+POST   /api/auth/register              # 410 Gone — public registration disabled
+POST   /api/auth/login                 # Password login (per-(email,IP) rate-limited)
+POST   /api/auth/logout                # Clear session + sudo cookies
+GET    /api/auth/me                    # Get current user
+POST   /api/auth/sudo                  # Re-enter password to elevate (5 min)
+POST   /api/auth/sudo/release          # Drop sudo elevation early
+POST   /api/auth/platoon/create        # Create new platoon
+POST   /api/auth/platoon/join          # Join platoon via invite code (rate-limited)
+GET    /api/auth/platoons              # List user's platoons
+POST   /api/auth/platoon/switch        # Switch active platoon
+```
+
+### Passkey (WebAuthn) Endpoints
+
+```
+POST   /api/auth/passkey/register/start   # Auth: registration options
+POST   /api/auth/passkey/register/finish  # Auth: verify attestation
+POST   /api/auth/passkey/login/start      # Public: authentication options
+POST   /api/auth/passkey/login/finish     # Public: verify assertion → session
+GET    /api/auth/passkey/credentials      # Auth: list registered passkeys
+DELETE /api/auth/passkey/credentials/:id  # Auth: remove a passkey
+```
+
+### Vault & Recovery Endpoints
+
+```
+GET    /api/vault/me                                  # Auth: own keypair bundle
+POST   /api/vault/me/bootstrap                        # Auth: register first keypair (idempotent)
+POST   /api/vault/me/escrow                           # Auth: store recovery blob/nonce
+DELETE /api/vault/me/escrow                           # Auth: disenroll escrow
+GET    /api/vault/platoons/:id/members                # Auth: members + pubkeys
+GET    /api/vault/platoons/:id/version                # Auth: current key version
+GET    /api/vault/platoons/:id/share                  # Auth: caller's share at currentKeyVersion
+GET    /api/vault/platoons/:id/share/:keyVersion      # Auth: share at older version
+GET    /api/vault/platoons/:id/missing-shares         # Auth (owner): members lacking a share
+POST   /api/vault/platoons/:id/initialize             # Auth (owner): upload one wrapping per member; bumps keyVersion
+POST   /api/vault/platoons/:id/shares                 # Auth (owner): wrap key for newcomers (no rotation)
+
+POST   /api/vault-recovery/lookup                     # Public: fetch recovery package + PoP challenge
+POST   /api/vault-recovery/rekey                      # Public: submit new wrapped privkey + challenge answer + new password
+```
+
+### Print Signing Endpoints
+
+```
+POST   /api/print/sign                # Auth: Ed25519-sign canonical JSON of a printable
+GET    /api/print/public-key          # Public: SPKI public key for offline verification
+```
+
+### Admin Endpoints
+
+```
+GET    /api/admin/users                                # Auth (admin): list users
+POST   /api/admin/users                                # Auth (admin): invite user
+DELETE /api/admin/users/:id                            # Auth (admin) + sudo: delete user
+DELETE /api/admin/platoons/:id                         # Auth (admin) + sudo: delete platoon
+POST   /api/admin/platoons/:id/regenerate-invite       # Auth (admin) + sudo: regenerate invite code
+GET    /api/admin/activity/verify/:platoonId           # Auth (admin): verify ActivityLog hash chain
+POST   /api/logs/clear                                 # Auth (admin) + sudo: wipe log buffer
 ```
 
 ### Personnel Endpoints
@@ -871,10 +1037,28 @@ PUT    /api/squads/:id             # Update squad
 DELETE /api/squads/:id             # Remove squad
 ```
 
+### Chat / Recon / Convoy Endpoints
+
+```
+GET    /api/chat                   # Platoon chat (E2EE — encVersion=2 messages)
+POST   /api/chat                   # Send (encrypted client-side)
+DELETE /api/chat/:id               # Delete own message
+
+GET    /api/recon-reports          # List recon reports (E2EE narrative fields)
+POST   /api/recon-reports          # Create
+PUT    /api/recon-reports/:id      # Update
+DELETE /api/recon-reports/:id      # Delete
+
+GET    /api/convoys                # List convoys
+POST   /api/convoys                # Create (10 MB body limit for GeoJSON)
+GET    /api/convoys/:id            # Get convoy
+DELETE /api/convoys/:id            # Delete convoy
+```
+
 ### Activity Log Endpoints
 
 ```
-GET    /api/activity-log           # Get activity entries
+GET    /api/activity-log           # Get activity entries (per-platoon, hash-chained)
                                    # Query params: ?search=, ?limit=, ?offset=
 ```
 
@@ -882,79 +1066,400 @@ GET    /api/activity-log           # Get activity entries
 
 ## 🔐 Authentication & Security
 
-### Authentication System
+HERMES is built for a high-stakes operational environment. Security is a
+layered system: every defense assumes the layer above it failed. Defenses
+fall into seven groups — credentials, sessions, transport, tenant isolation,
+end-to-end encryption, recovery, and forensics. Each is documented below
+with the exact algorithm, parameters, file path, and threat it addresses.
 
-**JWT-Based Authentication**:
+### 1. Credentials
 
-- JSON Web Tokens stored in HTTP-only cookies
-- Secure cookie settings (HttpOnly, SameSite, Secure in production)
-- 7-day token expiration (`JWT_EXPIRES_IN`)
-- `JWT_SECRET` required as env var — server refuses to boot without it
+**Argon2id password hashing** (`server/utils/auth.ts`)
 
-**Password Security**:
+- Algorithm: argon2id, memory-hard — defeats GPU/ASIC farms that crack
+  bcrypt cheaply.
+- Parameters: `m = 64 MiB`, `t = 3`, `p = 4` (≈200–400 ms per hash on a
+  modern CPU). Tunable via `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST`,
+  `ARGON2_PARALLELISM`.
+- Verification accepts both argon2 and legacy bcrypt hashes
+  (`$2a$/$2b$/$2y$`). On every successful login `needsRehash()` is checked
+  and outdated hashes are transparently rewritten with current parameters.
+  Bcrypt deployments migrate to argon2id without admin intervention.
 
-- bcryptjs hashing (cost factor 10)
-- No plaintext password storage
+**Public registration disabled**
 
-**Role Model**:
+- `POST /api/auth/register` returns `410 Gone`. Accounts are bootstrapped
+  by an administrator: `ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run admin:bootstrap`,
+  then further accounts are invited from `/admindash/users`.
 
-- `USER` — standard platoon member
-- `ADMIN` — platform-wide admin (admin dashboard + lookup management)
-- `PlatoonMembership.isOwner` — flags the platoon creator
+**Per-email + per-IP login lockout** (`server/routes/auth.ts`)
 
-### Multi-Platoon Architecture
+- 5 failed attempts per `(email, ip)` per 15 min. Successful logins reset
+  the counter. Defeats credential stuffing and single-account brute force
+  regardless of IP rotation.
 
-**Data Isolation**:
+**Strict invite-code limiter**
 
-- Each platoon has completely isolated data
-- All queries filtered by `platoonId`
-- No cross-platoon data access
-- Invite-only system for team expansion
+- `/api/platoon/join` capped at 10 attempts per IP per 15 min. The
+  6-character invite code (~10⁹ combinations) would otherwise be
+  brute-forceable.
 
-**Invite Code System**:
+**Sudo mode** (`server/utils/sudoMode.ts`)
 
-- Unique codes per platoon
-- Regeneratable for security
-- Can be disabled to prevent new joins
-- Code copying for easy sharing
+- High-impact admin actions require fresh re-auth within the last 5 min.
+- Implementation: separate `sudo` httpOnly cookie carrying a JWT with
+  `aud=hermes-sudo` and a 5 min TTL, distinct from the session token.
+- Gated routes: `DELETE /api/admin/users/:id`, `DELETE /api/admin/platoons/:id`,
+  `POST /api/admin/platoons/:id/regenerate-invite`, `POST /api/logs/clear`.
+- Pattern mirrors GitHub's sudo mode: limits the blast radius of a stolen
+  session cookie for destructive operations.
 
-**Role-Based Access** (Future Enhancement):
+**WebAuthn / FIDO2 passkeys** (`server/routes/passkey.ts`, `@simplewebauthn`)
 
-- Platoon Leader (admin)
-- Squad Leaders (management)
-- Members (standard access)
+- Registration and login flow with hardware authenticators (TouchID,
+  Windows Hello, YubiKey, Android keystore).
+- Challenge stored in a short-lived (5 min) signed cookie keyed by
+  `intent` (`register` vs `login`) so a CSRF or interleaved request can't
+  swap one for the other.
+- Counter clone-detection: any backwards or stale counter on a
+  non-zero-counter authenticator rejects the assertion and is logged.
+- `POST /login/start` always returns options regardless of whether the
+  email exists, so request timing does not leak user existence.
+- `attestationType: 'none'` — privacy: HERMES does not request
+  authenticator-identifying attestation.
+- Passkey list and per-credential delete via
+  `GET/DELETE /api/auth/passkey/credentials`. Manage from `/security`.
+- RP configuration via `WEBAUTHN_RP_ID`, `WEBAUTHN_RP_NAME`,
+  `WEBAUTHN_ORIGIN`.
 
-### Security Best Practices
+### 2. Sessions
 
-**Implemented**:
+**Cookie-based JWT session**
 
-- SQL injection prevention (Prisma ORM)
-- XSS protection (React's built-in escaping)
-- Helmet security headers (CSP, HSTS, X-Content-Type, etc.)
-- CORS allowlist — env-configured origins, credentials enabled
-- Rate limiting — 1000 req/15min general, 20 req/15min on `/api/auth` (success-skipping)
-- HTTP-only / Secure / SameSite cookies (prod)
-- Per-platoon data isolation enforced at every route via `getPlatoonId(req)`
-- Activity log on data-mutating actions
-- Error message sanitization (no stack traces in prod responses)
-- Graceful shutdown (SIGTERM/SIGINT)
+- Token in `token` httpOnly cookie. `Secure` in production, `SameSite=strict`,
+  24 h lifetime (down from a 7-day default; tunable via `JWT_EXPIRES_IN`).
+- `JWT_SECRET` is mandatory: the server refuses to start if it is missing,
+  shorter than 32 characters, or matches a placeholder pattern (`changeme`,
+  `change-in-production`, `secret`, `placeholder`).
+- HS256 only — algorithm is pinned both when signing and when verifying so a
+  compromised public-key endpoint can't downgrade to `none`.
 
-**Roadmap (recommended hardening before public SaaS)**:
+**Idle locks (client side)**
 
-- Drop CSP `'unsafe-inline'` + `'unsafe-eval'` (use nonces)
-- CSRF double-submit token (cookie-auth requires it)
-- Account lockout after N failed logins (per-email, independent of IP)
-- Strict per-IP limiter on `/api/platoon/join` (invite-code brute-force defense)
-- JWT refresh-token rotation + `jti` revocation list
-- Bump bcrypt cost to 12 or migrate to argon2id
-- Optional TOTP 2FA (mandatory for ADMIN)
-- Email verification on signup
-- Lower `express.json` global limit to 1 MB; raise per-route only where needed (convoy GeoJSON)
-- File upload magic-byte MIME check + size cap + randomized filenames
-- Dependency scanning (Dependabot + `npm audit` in CI)
-- Secrets scanning pre-commit (`gitleaks`)
-- Backup encryption at rest (GPG-encrypted SQL dumps)
-- HIBP password breach check on registration / change
+- Vault auto-locks after 15 min of inactivity (`VITE_VAULT_IDLE_MS` to
+  override) and immediately on `pagehide` (tab close or OS suspend).
+- The session cookie itself is not invalidated by the idle lock — only the
+  in-memory cryptographic keys are wiped.
+
+### 3. Transport & Browser Hardening
+
+**Custom CSP with per-request nonce** (`server/index.ts`)
+
+- Helmet's CSP is disabled and replaced by a middleware that mints a fresh
+  16-byte nonce per request, exposed as `res.locals.cspNonce`.
+- Production directives drop `'unsafe-inline'` for scripts entirely, add
+  `upgrade-insecure-requests`, and emit `require-trusted-types-for 'script'`.
+- `connect-src` is an explicit allowlist (Nominatim, Open-Meteo, OSM tiles,
+  OSRM, Overpass) — no wildcards.
+- `frame-ancestors 'none'` — clickjacking protection.
+- Dev keeps `'unsafe-inline'` so Vite HMR works.
+
+**Trusted Types policy** (`src/main.tsx`)
+
+- A `default` policy is registered so React's prod runtime can mint
+  `TrustedHTML`/`TrustedScript` without being blocked by the CSP — every
+  DOM sink (`innerHTML`, `eval`) goes through the policy or is rejected by
+  the browser.
+
+**HSTS, COOP, CORP, Referrer-Policy**
+
+- `strictTransportSecurity` in prod: `max-age=63072000; includeSubDomains; preload`.
+- `Cross-Origin-Opener-Policy: same-origin`,
+  `Cross-Origin-Resource-Policy: same-origin`,
+  `Referrer-Policy: strict-origin-when-cross-origin`.
+- `Permissions-Policy` denies camera, microphone, accelerometer, USB,
+  payment, FLoC, etc.
+
+**Self-hosted fonts** — no Google Fonts CDN
+
+- `@fontsource/ibm-plex-{sans,mono}` bundled. Page load contacts no
+  third-party origin.
+
+**CORS allowlist with credentials**
+
+- Origins from `ALLOWED_ORIGINS` env (comma-separated) in production. Dev
+  defaults: `http://localhost:5173..5175`. `credentials: true` so cookies
+  can flow.
+
+**Rate limits** (overview)
+
+| Scope | Default | Env | Notes |
+|-------|---------|-----|-------|
+| `/api/*` | 1000 / 15 min / IP | `RATE_LIMIT_*` | General |
+| `/api/auth/*` | 20 / 15 min / IP | `AUTH_RATE_LIMIT_*` | `skipSuccessfulRequests` |
+| `/api/auth/login` | 5 / 15 min / `(email, IP)` | — | Per-email lockout |
+| `/api/platoon/join` | 10 / 15 min / IP | — | Invite-code brute-force defense |
+| `/api/vault-recovery/*` | 10 / 15 min / IP | — | Recovery flow |
+
+**Body size caps**
+
+- Global `express.json` limit: 1 MB.
+- Per-route 10 MB on `/api/convoys` and `/api/routes` for GeoJSON payloads.
+
+### 4. Tenant Isolation
+
+HERMES is multi-tenant: every platoon's data is hidden from every other.
+Three layers enforce this — application filters, the `withPlatoonContext`
+helper, and Postgres Row-Level Security.
+
+**Application-level filtering**
+
+- `getPlatoonId(req)` extracts the platoon from the verified JWT. Every
+  query includes `where: { platoonId }`. SQL injection is prevented by
+  Prisma's parameterization.
+
+**Postgres Row-Level Security** (`prisma/sql/enable-rls.sql`)
+
+- Enabled and `FORCE`d on every platoon-scoped table:
+  `JournalEntry`, `ReconReport`, `ChatMessage`, `Personnel`,
+  `LogisticalOrder`, `Vehicle`, `Trailer`, `Supply`, `CalendarEvent`,
+  `CommandSquad`, `Squad`, `SquadMember`, `ActivityLog`,
+  `ConvoyItinerary`, `PlatoonMembership`, `PlatoonKeyShare`,
+  `MapPoint`, `Route`, `VehicleBooking`, `TrailerBooking`.
+- Policy: a row is visible **iff**
+  `current_setting('app.platoon_id', true)` is empty **OR** matches
+  `row.platoonId`. The "empty" branch keeps un-migrated routes working
+  during incremental rollout.
+- `FORCE ROW LEVEL SECURITY` applies the policy even to the table owner —
+  Prisma connects as a privileged user, so without `FORCE` the policy is
+  skipped.
+- One-time apply: `npm run db:enable-rls` (idempotent — drops and
+  recreates each policy).
+- Even an SQL-injection that bypassed the application's `where` clause
+  cannot read another platoon's data.
+
+**`withPlatoonContext` helper** (`server/utils/platoonContext.ts`)
+
+- Wraps a Prisma call in a transaction with `SET LOCAL app.platoon_id = '<id>'`
+  so the RLS policy enforces tenant isolation at the database layer, not
+  just in application code.
+- Cuid shape (`/^[a-zA-Z0-9_-]{8,128}$/`) is validated before
+  interpolation since `SET LOCAL` requires a literal.
+- `withoutPlatoonContext` for legitimate cross-tenant ops (admin tools);
+  explicitly clears the GUC.
+
+**Routes currently RLS-enforced**
+
+- Reads: journal, recon, chat, personnel, supplies, vehicles, trailers,
+  calendar, map points, convoys, vehicle bookings, trailer bookings,
+  orders.
+- Mutations: chat, journal, recon, personnel, supplies, calendar.
+- Vehicle/trailer mutations remain on app-level filters because they
+  share a `syncFuelTanker*` transaction; full RLS migration is mechanical
+  and queued.
+
+### 5. End-to-End Encryption (Vault v2)
+
+Sensitive fields in chat, journal, recon, and order notes are encrypted
+client-side with keys the server never sees. A breach of the database
+yields opaque ciphertext.
+
+**Per-user identity keypair** (`src/utils/memberVault.ts`)
+
+- Each user has an X25519 keypair generated client-side at first login.
+- Public key is uploaded; the private key is wrapped with a vault key
+  derived from the user's password via Argon2id INTERACTIVE
+  (`crypto_pwhash` with `OPSLIMIT_INTERACTIVE`/`MEMLIMIT_INTERACTIVE`,
+  ~500 ms on a typical laptop).
+- The server stores `publicKey`, `encryptedPrivateKey`,
+  `encPrivateKeyNonce`, `vaultSalt` — all opaque without the password.
+- The vault key is wiped from memory immediately after wrapping.
+
+**Per-platoon master key** (`PlatoonKeyShare` table)
+
+- Owner generates a fresh 32-byte master key client-side at platoon
+  initialization.
+- For each member with a registered public key, the master key is wrapped
+  with `crypto_box_seal` (anonymous public-key encryption) and uploaded
+  as a `PlatoonKeyShare` row at `currentKeyVersion`.
+- New joiner: owner clicks "Wrap key for N new member(s)" in the chat
+  panel, which fetches `GET /api/vault/platoons/:id/missing-shares` and
+  posts new wraps via `POST /api/vault/platoons/:id/shares` — no rotation.
+- Member revocation: owner re-runs `/initialize` with the remaining
+  members. Server bumps `currentKeyVersion`. Existing rows are still
+  decryptable by users with the old share; new rows use the new key. The
+  revoked member retains the old key but cannot decrypt anything written
+  after.
+
+**Content encryption**
+
+- Symmetric AEAD: `crypto_aead_xchacha20poly1305_ietf` with a fresh
+  24-byte nonce per ciphertext. Authenticated, no padding oracle.
+- Encrypted fields per resource:
+  - **Chat** (`ChatMessage.message` + `encNonce`, `encVersion`,
+    `keyVersion`).
+  - **Journal** — `notes`, all `retrospective*` and `perspective*` fields
+    packed into a JSON blob, plaintext columns nulled on write
+    (`src/utils/journalCrypto.ts`).
+  - **Recon** — narrative fields (`variantName`, `bprDescription`,
+    `remarks`, `missionReceived`, `autre`, `liaisons`, `capacityDuration`,
+    `approcheFuite`, `camouflageSurete`, `logistique`, `forces`,
+    `faiblesses`, `divers`, `ownerContact`) into one blob; structured
+    fields (booleans, coordinates, image refs) stay plaintext for
+    server-side filtering (`src/utils/reconCrypto.ts`).
+  - **Order notes** only — status/items/PIC stay plaintext for aggregation
+    (`src/utils/orderCrypto.ts`).
+- Server validation refuses writes where `encVersion >= 1` arrives without
+  both `encPayload` and `encNonce`. Server stores opaque bytes and never
+  decrypts.
+
+**Key versioning**
+
+- Each ciphertext row carries a `keyVersion`. After rotation, old rows are
+  decryptable via `GET /api/vault/platoons/:id/share/:keyVersion`.
+- `encVersion` semantics: `0`=plaintext, `1`=legacy passphrase-vault (no
+  longer decryptable in this client), `2`=per-member-wrapped.
+
+**Memory hygiene** (`src/contexts/MemberVaultContext.tsx`)
+
+- Master key and private key held only in `useRef` — never `localStorage`,
+  `sessionStorage`, or IndexedDB.
+- Wiped (zeroed) on lock, logout, platoon switch, `pagehide`, and 15 min
+  idle.
+- Form-level vault gate: order create refuses to submit a non-empty `notes`
+  field when the active vault is locked, preventing an accidental
+  plaintext regression.
+
+### 6. Recovery (Shamir T-of-N Escrow)
+
+Forgetting a password would otherwise destroy the user's vault. Escrow
+lets a user pre-distribute T-of-N shards of a recovery key to trusted
+custodians. Reassembling T shards reconstructs a separate copy of the
+private key.
+
+**Construction** (`src/utils/escrow.ts`)
+
+1. Client generates a 32-byte recovery key `R` at enrollment (defaults
+   `T=3, N=5`; allowed `T=2..8, N=T..16`).
+2. The user's X25519 private key is wrapped with `R` via
+   XChaCha20-Poly1305 → `recoveryBlob` + `recoveryNonce`.
+3. `R` is split with Shamir over GF(2⁸) using `secrets.js-grempe` into N
+   hex shards. Information-theoretic security: T-1 shards leak nothing
+   about `R`.
+4. Server stores only `recoveryBlob`, `recoveryNonce`, `recoveryThreshold`,
+   `recoveryShardCount`. Shards are returned to the user **once** —
+   they are never uploaded.
+
+**Recovery flow** (`server/routes/vaultRecovery.ts`,
+`src/pages/RecoverVault.tsx`)
+
+- Mounted at `/api/vault-recovery` (separate from `/api/vault`, which
+  requires auth) — by design: the user has lost their password.
+- `POST /lookup` — returns the recovery package for a given email.
+  - **404 with identical body** for "no such user" and "user not enrolled"
+    so the endpoint cannot enumerate emails.
+  - Issues a **proof-of-possession challenge**: a 32-byte secret encrypted
+    to the user's public key with `crypto_box_seal`. The expected value is
+    signed into a 5 min httpOnly cookie keyed by `aud=hermes-recovery`.
+- `POST /rekey` — caller submits:
+  - new wrapped private key + nonce + salt,
+  - the decrypted challenge bytes (constant-time `sodium.memcmp` against
+    the cookie-signed expected value),
+  - a new login password (zod min 12, max 256).
+- Server hashes the new password with Argon2id and atomically updates
+  `passwordHash`, `encryptedPrivateKey`, `encPrivateKeyNonce`,
+  `vaultSalt`, `encPrivateKeyVersion`. The recovery proof
+  (pubkey match + challenge answer) is what authorizes both the rekey
+  and the login-password reset — the user can sign in immediately.
+- Tightly rate-limited: 10 lookups + 10 rekeys per 15 min per IP.
+
+### 7. Forensic & Audit
+
+**Tamper-evident activity-log hash chain**
+(`server/utils/activityLogger.ts`)
+
+- Every entry stores: `seq` (per-platoon BigInt counter), `prevHash`,
+  `entryHash = SHA-256(prevHash || canonical_json(payload))`.
+- Hashing input is the canonical JSON (sorted keys, deterministic) of the
+  full payload + `seq` + `prevHash` + ISO timestamp.
+- Computed inside a serializable transaction with `SELECT … FOR UPDATE`
+  on the previous row — concurrent writers serialize correctly.
+- Verification: `GET /api/admin/activity/verify/:platoonId` walks the
+  chain and returns the `seq` where it breaks (or `ok: true`). Any
+  mutation to a historical row breaks the chain at and after that row.
+- Backfill for pre-chain rows: `npm run db:backfill-audit-chain`
+  (idempotent; safe to re-run).
+- In production, revoke `UPDATE`/`DELETE` on `ActivityLog` at the DB role
+  level so tampering requires database superuser access.
+
+**Ed25519-signed printables** (`server/utils/printSigning.ts`)
+
+- Goal: when a leaked PDF surfaces, the footer proves authenticity (came
+  from this HERMES instance) and the embedded `serial + signedAt + actorEmail`
+  identifies the source.
+- Server-side keypair stored on disk at `PRINT_SIGNING_KEY_PATH` (default
+  `./data/print-signing.key`, mode `0600`). In production, host on an HSM
+  or secrets manager.
+- `POST /api/print/sign` (auth required) returns a bundle:
+  `{ serial, signedAt, actorEmail, contentHash, signature, publicKey }`.
+- The printable's content is hashed as canonical JSON (not rendered HTML)
+  so cosmetic CSS edits do not invalidate signatures.
+- `GET /api/print/public-key` is public for offline verification.
+- Wired into journal print today; recon and convoy print are queued.
+
+**Diagonal anti-exfiltration watermark** (`src/components/Watermark.tsx`)
+
+- A low-opacity diagonal grid renders behind every authenticated screen
+  with `email · platoon name · UTC timestamp`. The label is updated every
+  60 seconds.
+- A leaked screenshot identifies its source. Watermarking is a deterrent;
+  the print signature is the cryptographic proof.
+
+**Activity log coverage**
+
+- Every data-mutating operation across personnel, transport, supplies,
+  orders, calendar, journal, recon, map, convoys, organigram. Includes
+  IP, user, action type, entity name + id, JSON diff.
+
+### Threat model summary
+
+| Threat | Defense |
+|--------|---------|
+| Stolen DB dump | Argon2id hashes; per-row E2EE for chat/journal/recon/order notes; `recoveryBlob` opaque without shards |
+| Stolen session cookie | 24 h TTL, sudo gate on destructive actions, `SameSite=strict`, idle vault lock + `pagehide` lock |
+| SQL injection past Prisma | Postgres RLS `FORCE`d on every platoon-scoped table |
+| Cross-tenant leak via app-bug | `withPlatoonContext` GUC; RLS rejects mismatched `platoonId` |
+| XSS / inline script injection | CSP nonce + Trusted Types in production; React escaping |
+| Clickjacking | `frame-ancestors 'none'`, COOP same-origin |
+| Credential stuffing | Argon2id; per-`(email, IP)` lockout |
+| Invite-code brute force | Strict per-IP limiter on `/api/platoon/join` |
+| Email enumeration | Identical 404 body on `/vault-recovery/lookup`; passkey login start always returns options |
+| Phishing | WebAuthn passkeys (origin-bound, unphishable) |
+| Cloned authenticator | Counter clone-detection on every WebAuthn assertion |
+| Forgotten password → vault loss | Shamir T-of-N escrow with PoP challenge |
+| Tampering with audit log | SHA-256 chain with `prevHash` linkage; verify endpoint |
+| Document leak | Ed25519 print signature + per-screen identity watermark |
+| Stale browser cache after logout | `pagehide` wipes in-memory keys; httpOnly cookies cleared on logout |
+
+### Roadmap
+
+- WebAuthn-gated bootstrap of `/api/vault/me` (require passkey before the
+  server hands out the encrypted privkey blob).
+- Auto-rotate platoon master key on member removal (today the owner
+  re-runs `/initialize` manually).
+- CSRF double-submit token (cookies + `SameSite=strict` is strong but a
+  defense-in-depth token is cheap).
+- HIBP password breach check at login + change.
+- File upload magic-byte check + size cap + randomized filenames.
+- Backup encryption at rest (GPG-encrypted SQL dumps).
+- Dependency scanning in CI (`npm audit`, Dependabot, `gitleaks`
+  pre-commit).
+
+### Pre-deployment audit
+
+```bash
+bash scripts/security-check.sh
+```
 
 ---
 
@@ -1209,18 +1714,39 @@ datasource db {
 
 ### Security Features (Implemented)
 
-✅ **Production-Ready Security:**
+See **[Authentication & Security](#-authentication--security)** for the full
+deep dive. Production-ready summary:
 
-- **Helmet.js**: Security headers (CSP, HSTS, etc.)
-- **Rate Limiting**: 1000 req/15min (general), 20 req/15min (auth, success-skipping) — both env-tunable
-- **CORS**: Environment-aware origin allowlist with credentials
-- **JWT Authentication**: HTTP-only secure cookies, 7-day expiration
-- **Password Hashing**: bcryptjs (cost 10)
-- **Request Compression**: gzip on JSON; SSE routes bypassed for real-time flush
-- **HTTP Logging**: Morgan (console dev, file production via `LOG_FILE_PATH`)
-- **Error Handling**: Hidden details in production
-- **Graceful Shutdown**: SIGTERM/SIGINT handling
-- **Audit Trail**: per-platoon ActivityLog on data-mutating operations
+- **Argon2id** password hashing (m=64 MiB, t=3, p=4) with transparent
+  bcrypt → argon2 migration on login.
+- **WebAuthn passkeys** with origin-bound, unphishable login + counter
+  clone-detection.
+- **Sudo mode** — separate 5 min cookie required for destructive admin
+  actions.
+- **CSP per-request nonce + Trusted Types** in production; explicit
+  `connect-src` allowlist; `frame-ancestors 'none'`.
+- **HSTS** (2 yr, `includeSubDomains`, preload), COOP, CORP,
+  Permissions-Policy.
+- **Rate limits**: 1000/15 min general, 20/15 min `/api/auth`, 5/15 min
+  per-`(email, IP)` login lockout, 10/15 min on invite-code join and on
+  vault-recovery.
+- **CORS** allowlist (`ALLOWED_ORIGINS`) with credentials.
+- **Cookies**: httpOnly, `Secure` (prod), `SameSite=strict`, 24 h JWT.
+  HS256 algorithm pinned at sign + verify; placeholder `JWT_SECRET`
+  rejected on boot.
+- **Postgres Row-Level Security** `FORCE`d on every platoon-scoped table;
+  `withPlatoonContext` helper sets `app.platoon_id` per request.
+- **End-to-end encryption** for chat, journal, recon, and order notes
+  with per-member X25519 key wrapping (XChaCha20-Poly1305 AEAD,
+  libsodium).
+- **Shamir T-of-N escrow** for vault recovery with sealed
+  proof-of-possession challenge on rekey.
+- **Tamper-evident audit log** — SHA-256 chain, `FOR UPDATE`-serialized
+  writes, verifiable via `/api/admin/activity/verify/:platoonId`.
+- **Ed25519-signed printables** + per-screen identity watermark for
+  document-leak forensics.
+- **Self-hosted fonts** (no Google Fonts CDN); 1 MB body cap;
+  morgan + sanitized error responses; graceful shutdown.
 
 **Pre-deployment audit:** `bash scripts/security-check.sh`
 
@@ -1342,6 +1868,64 @@ Token-based military design system with dual-theme support.
 ---
 
 ## 📜 Changelog
+
+### ALPHA-1.2 (26.04.26) — Security release
+
+**Credentials**
+- Argon2id password hashing (m=64 MiB, t=3, p=4) with bcrypt verify-fallback and transparent rehash on login
+- Per-`(email, IP)` login lockout: 5 attempts / 15 min
+- Strict per-IP limiter on `/api/platoon/join`: 10 attempts / 15 min
+- Sudo mode: 5 min separate `sudo` cookie; gates user delete, platoon delete, regenerate-invite, log clear
+- WebAuthn / FIDO2 passkeys (`@simplewebauthn`): register, login, list, delete; counter clone-detection; intent-keyed challenge cookie; timing-stable `login/start` to prevent email enumeration
+
+**Sessions**
+- JWT lifetime cut from 7 days → 24 h (tunable via `JWT_EXPIRES_IN`)
+- HS256 algorithm pinned at sign + verify; placeholder `JWT_SECRET` rejected on boot
+- `SameSite=strict` on session, sudo, recovery, and webauthn-challenge cookies
+
+**Transport / browser hardening**
+- Custom CSP with per-request nonce; production drops `'unsafe-inline'` for scripts and emits `require-trusted-types-for 'script'`; explicit `connect-src` allowlist (no wildcards)
+- Trusted Types `default` policy registered for React's prod runtime
+- HSTS (2 yr, `includeSubDomains`, preload), COOP same-origin, CORP same-origin, Permissions-Policy denying camera/mic/USB/payment/FLoC
+- Self-hosted IBM Plex via `@fontsource` — no Google Fonts CDN
+- Body cap 1 MB global, 10 MB per-route on `/api/convoys` and `/api/routes`
+
+**Tenant isolation**
+- Postgres Row-Level Security (`prisma/sql/enable-rls.sql`) `FORCE`d on every platoon-scoped table; idempotent `npm run db:enable-rls`
+- `withPlatoonContext` helper wraps Prisma calls in a transaction with `SET LOCAL app.platoon_id`; cuid shape validated before interpolation
+- Routes RLS-enforced: chat, journal, recon (read+mutate), personnel, supplies, calendar (read+mutate), vehicles, trailers, map, convoys, bookings, trailer-bookings, orders (read)
+
+**End-to-end encryption (vault v2)**
+- Per-user X25519 keypair; private key wrapped with Argon2id INTERACTIVE-derived vault key, stored opaque on server
+- Per-platoon master key wrapped per member with `crypto_box_seal` (`PlatoonKeyShare` table); `currentKeyVersion` rotation on member revocation
+- New `vaultKeys` routes: `/me`, `/me/bootstrap`, `/me/escrow`, `/platoons/:id/{members,version,share,share/:kv,missing-shares,initialize,shares}`
+- Content encryption: XChaCha20-Poly1305 AEAD with fresh 24-byte nonces. Encrypted: chat messages, journal narrative fields, recon narrative fields, order notes
+- Memory hygiene: `useRef`-only key storage, wipe on lock / logout / `pagehide` / 15 min idle; idle timer `VITE_VAULT_IDLE_MS`
+- Order form vault gate: refuses plaintext `notes` when vault locked
+
+**Recovery**
+- Shamir T-of-N escrow via `secrets.js-grempe`. Recovery key wraps the X25519 private key (XChaCha20-Poly1305); shards are returned once and never uploaded
+- `POST /api/vault-recovery/lookup` issues a sealed-box proof-of-possession challenge in a 5 min signed cookie (aud `hermes-recovery`); response identical 404 for "no user" and "not enrolled" to prevent email enumeration; rate-limited 10 / 15 min
+- `POST /api/vault-recovery/rekey` requires constant-time match on the decrypted challenge, then atomically replaces wrapped privkey + Argon2id-hashed login password
+- `/recover-vault` UI flow (3-step wizard: email → shards → new password); `AuthPage` "Forgot password? Recover with shards" link
+
+**Forensic & audit**
+- Tamper-evident ActivityLog: per-platoon `seq`, `prevHash`, `entryHash = SHA-256(prevHash || canonical_json(payload))`. Writes are serializable transactions with `SELECT … FOR UPDATE` on the previous row
+- `GET /api/admin/activity/verify/:platoonId` walks the chain and returns the broken seq
+- Backfill for legacy rows: `npm run db:backfill-audit-chain`
+- Ed25519 print signing: `POST /api/print/sign`, `GET /api/print/public-key`. Server-side keypair at `PRINT_SIGNING_KEY_PATH` (mode `0600`). Wired into journal print
+- Diagonal anti-exfiltration watermark (email + platoon + UTC stamp) overlaid on every authenticated screen
+
+**UI**
+- New `/security` page (sidebar link) — passkey list / register / delete + escrow setup / clear
+- `PlatoonE2EEInit` widget — owner initializes E2EE, wraps key for new joiners
+- `VaultEscrowPanel` — generate, display, copy T-of-N shards (one-time)
+- `VaultUnlockPrompt` — passphrase modal triggered on demand by chat (legacy v1 path)
+
+**Admin / scripts**
+- `npm run db:enable-rls` — apply RLS policies (idempotent)
+- `npm run db:backfill-audit-chain` — backfill `seq`/hashes
+- `npm run admin:bootstrap` — seed first admin in production
 
 ### ALPHA-1.1 (25.04.26)
 
