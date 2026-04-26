@@ -72,6 +72,27 @@
 		"escrowEnrolled": "Frammenti di recupero generati. T su N custodi possono recuperare la tua chiave privata.",
 		"escrowNotEnrolled": "Nessun recupero configurato. Se dimentichi la password, il contenuto cifrato sarà perso."
 	},
+	"recover": {
+		"title": "Recupero caveau",
+		"lede": "Ripristina l'accesso ai tuoi contenuti cifrati con i frammenti Shamir dei tuoi custodi.",
+		"lostPassword": "Password dimenticata? Recupera con i frammenti.",
+		"continue": "Continua",
+		"shardsLabel": "Frammenti",
+		"shardsHint": "Incolla almeno {{threshold}} su {{shardCount}} frammenti (uno per riga o separati da spazi).",
+		"shardsPlaceholder": "8019013f5fa7a0d3...\n80244d6e2c89ba01...\n803...",
+		"combine": "Combina frammenti",
+		"tooFewShards": "Servono {{need}} frammenti, forniti {{got}}.",
+		"combineFailed": "Combinazione fallita. Verifica che i frammenti siano della stessa configurazione.",
+		"proofFailed": "Impossibile rispondere alla sfida di recupero — la chiave recuperata non corrisponde alla chiave pubblica registrata.",
+		"newPasswordHint": "Imposta una nuova password del caveau. Chiedi poi al tuo amministratore di reimpostare la password di accesso di conseguenza.",
+		"newPassword": "Nuova password",
+		"confirmPassword": "Conferma password",
+		"passwordTooShort": "La password deve avere almeno 12 caratteri.",
+		"passwordMismatch": "Le password non corrispondono.",
+		"rekey": "Ri-cifra caveau",
+		"success": "Caveau ri-cifrato. Puoi accedere con la nuova password una volta che l'amministratore l'avrà reimpostata anche per il login.",
+		"toLogin": "Vai all'accesso"
+	},
 	"admin": {
 		"title": "Admin"
 	},

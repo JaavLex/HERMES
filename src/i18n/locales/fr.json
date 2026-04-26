@@ -72,6 +72,27 @@
 		"escrowEnrolled": "Parts de récupération générées. T sur N dépositaires peuvent récupérer votre clé privée.",
 		"escrowNotEnrolled": "Aucune récupération configurée. En cas d'oubli de mot de passe, votre contenu chiffré sera perdu."
 	},
+	"recover": {
+		"title": "Récupération du coffre",
+		"lede": "Récupérez l'accès à votre contenu chiffré avec les parts Shamir détenues par vos dépositaires.",
+		"lostPassword": "Mot de passe oublié ? Récupérer avec les parts.",
+		"continue": "Continuer",
+		"shardsLabel": "Parts",
+		"shardsHint": "Collez au moins {{threshold}} sur {{shardCount}} parts (une par ligne ou séparées par des espaces).",
+		"shardsPlaceholder": "8019013f5fa7a0d3...\n80244d6e2c89ba01...\n803...",
+		"combine": "Combiner les parts",
+		"tooFewShards": "{{need}} parts requises, {{got}} fournies.",
+		"combineFailed": "Combinaison échouée. Vérifiez que les parts proviennent de la même configuration.",
+		"proofFailed": "Impossible de répondre au défi de récupération — la clé récupérée ne correspond pas à la clé publique enregistrée.",
+		"newPasswordHint": "Définissez un nouveau mot de passe pour le coffre. Demandez ensuite à votre administrateur de réinitialiser votre mot de passe de connexion en conséquence.",
+		"newPassword": "Nouveau mot de passe",
+		"confirmPassword": "Confirmer le mot de passe",
+		"passwordTooShort": "Le mot de passe doit contenir au moins 12 caractères.",
+		"passwordMismatch": "Les mots de passe ne correspondent pas.",
+		"rekey": "Re-chiffrer le coffre",
+		"success": "Coffre re-chiffré. Vous pourrez vous connecter avec le nouveau mot de passe une fois que l'administrateur aura réinitialisé votre mot de passe de connexion.",
+		"toLogin": "Aller à la connexion"
+	},
 	"admin": {
 		"title": "Admin"
 	},

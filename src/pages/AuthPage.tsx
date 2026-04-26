@@ -117,6 +117,10 @@ export function AuthPage() {
 							</button>
 						)}
 					</form>
+
+					<div className="hermes-auth__recover">
+						<a href="/recover-vault">{t('recover.lostPassword')}</a>
+					</div>
 				</section>
 			</main>
 

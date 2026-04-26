@@ -26,6 +26,7 @@ import ReconReports from './pages/ReconReports';
 import ActivityLogViewer from './components/ActivityLogViewer';
 import Watermark from './components/Watermark';
 import SecuritySettings from './pages/SecuritySettings';
+import RecoverVault from './pages/RecoverVault';
 import StatsAdmin from './pages/admin/StatsAdmin';
 import UsersAdmin from './pages/admin/UsersAdmin';
 import PlatoonsAdmin from './pages/admin/PlatoonsAdmin';
@@ -151,6 +152,14 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 	}
 
 	if (!user) {
+		// Allow the unauthenticated recovery flow at /recover-vault. The
+		// rest of the app still routes through AuthPage when no session.
+		if (
+			typeof window !== 'undefined' &&
+			window.location.pathname.startsWith('/recover-vault')
+		) {
+			return <RecoverVault />;
+		}
 		return <AuthPage />;
 	}
 

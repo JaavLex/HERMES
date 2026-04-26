@@ -72,6 +72,27 @@
 		"escrowEnrolled": "Recovery shards have been generated. T of N custodians can recover your private key.",
 		"escrowNotEnrolled": "No recovery enrolled. If you forget your password, your encrypted content cannot be recovered."
 	},
+	"recover": {
+		"title": "Vault recovery",
+		"lede": "Recover access to your encrypted content using Shamir shards held by your custodians.",
+		"lostPassword": "Forgot your password? Recover with shards.",
+		"continue": "Continue",
+		"shardsLabel": "Shards",
+		"shardsHint": "Paste at least {{threshold}} of {{shardCount}} shards (one per line, or separated by spaces).",
+		"shardsPlaceholder": "8019013f5fa7a0d3...\n80244d6e2c89ba01...\n803...",
+		"combine": "Combine shards",
+		"tooFewShards": "At least {{need}} shards required, got {{got}}.",
+		"combineFailed": "Combination failed. Check that you have valid shards from the same enrollment.",
+		"proofFailed": "Could not answer the recovery challenge — the recovered key does not match the registered public key.",
+		"newPasswordHint": "Set a new vault password. After you finish, ask your administrator to reset your login password to the same value (or any value — the vault and the login password are independent until you next change either).",
+		"newPassword": "New password",
+		"confirmPassword": "Confirm password",
+		"passwordTooShort": "Password must be at least 12 characters.",
+		"passwordMismatch": "Passwords do not match.",
+		"rekey": "Re-key vault",
+		"success": "Vault re-keyed. You can now sign in with the new password (after your administrator resets your login password to match).",
+		"toLogin": "Go to sign in"
+	},
 	"admin": {
 		"title": "Admin"
 	},
