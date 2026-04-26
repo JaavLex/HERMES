@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -9,10 +10,10 @@ const router = express.Router();
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const points = await prisma.mapPoint.findMany({
+		const points = await withPlatoonContext(req, tx => tx.mapPoint.findMany({
 			where: { platoonId },
 			orderBy: { createdAt: 'desc' },
-		});
+		}));
 		res.json(points);
 	} catch (error) {
 		console.error('Error fetching points:', error);

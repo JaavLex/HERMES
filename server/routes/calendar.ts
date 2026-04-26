@@ -171,7 +171,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 		}));
 
 		const orderIds = event.linkedOrderIds ? JSON.parse(event.linkedOrderIds) : [];
-		const linkedOrders = await getOrdersByIds(orderIds);
+		const linkedOrders = await getOrdersByIds(orderIds, platoonId);
 
 		await logActivity({
 			userId: req.user?.userId,
@@ -217,7 +217,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			linkedTrailerIds,
 		} = req.body;
 
-		const event = await prisma.calendarEvent.update({
+		const event = await withPlatoonContext(req, tx => tx.calendarEvent.update({
 			where: { id, platoonId },
 			data: {
 				title,
@@ -259,10 +259,10 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 						? JSON.stringify(linkedTrailerIds)
 						: null,
 			},
-		});
+		}));
 
 		const orderIds = event.linkedOrderIds ? JSON.parse(event.linkedOrderIds) : [];
-		const linkedOrders = await getOrdersByIds(orderIds);
+		const linkedOrders = await getOrdersByIds(orderIds, platoonId);
 
 		await logActivity({
 			userId: req.user?.userId,
@@ -288,12 +288,10 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const event = await prisma.calendarEvent.findUnique({
-			where: { id, platoonId },
-		});
-
-		await prisma.calendarEvent.delete({
-			where: { id, platoonId },
+		const event = await withPlatoonContext(req, async tx => {
+			const found = await tx.calendarEvent.findUnique({ where: { id, platoonId } });
+			await tx.calendarEvent.delete({ where: { id, platoonId } });
+			return found;
 		});
 
 		if (event) {
