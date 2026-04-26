@@ -65,6 +65,13 @@
 		"copyAll": "Copy all",
 		"done": "Done"
 	},
+	"security": {
+		"title": "Security",
+		"subtitle": "Passkeys and vault recovery for your account.",
+		"passkeysLede": "Hardware-backed second factor. Phish-proof. Tap a key or use Touch ID to sign in.",
+		"escrowEnrolled": "Recovery shards have been generated. T of N custodians can recover your private key.",
+		"escrowNotEnrolled": "No recovery enrolled. If you forget your password, your encrypted content cannot be recovered."
+	},
 	"admin": {
 		"title": "Admin"
 	},

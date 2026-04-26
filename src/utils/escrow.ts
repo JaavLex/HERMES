@@ -92,6 +92,34 @@ export async function buildEscrowPackage(
 }
 
 /**
+ * Decrypt the proof-of-possession challenge issued by /lookup using the
+ * recovered private key. The plaintext is submitted verbatim to /rekey
+ * to prove the caller actually holds the private key matching the
+ * registered public key.
+ */
+export async function answerRecoveryChallenge(
+	challengeCipherB64: string,
+	publicKeyB64: string,
+	privateKey: Uint8Array,
+): Promise<string | null> {
+	await ready();
+	try {
+		const sealed = sodium.from_base64(
+			challengeCipherB64,
+			sodium.base64_variants.ORIGINAL,
+		);
+		const pub = sodium.from_base64(
+			publicKeyB64,
+			sodium.base64_variants.ORIGINAL,
+		);
+		const pt = sodium.crypto_box_seal_open(sealed, pub, privateKey);
+		return sodium.to_base64(pt, sodium.base64_variants.ORIGINAL);
+	} catch {
+		return null;
+	}
+}
+
+/**
  * Recover the private key by combining shards. Returns null if the
  * combined key fails to decrypt the recovery blob (wrong shards, fewer
  * than threshold, or tampered input).

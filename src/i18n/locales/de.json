@@ -65,6 +65,13 @@
 		"copyAll": "Alle kopieren",
 		"done": "Fertig"
 	},
+	"security": {
+		"title": "Sicherheit",
+		"subtitle": "Passkeys und Vault-Wiederherstellung für Ihr Konto.",
+		"passkeysLede": "Hardware-basierter zweiter Faktor. Phishing-resistent. Per Hardware-Schlüssel oder Touch ID anmelden.",
+		"escrowEnrolled": "Wiederherstellungsanteile wurden erzeugt. T von N Verwahrer können Ihren privaten Schlüssel wiederherstellen.",
+		"escrowNotEnrolled": "Keine Wiederherstellung eingerichtet. Bei Passwortverlust ist Ihr verschlüsselter Inhalt unwiederbringlich."
+	},
 	"admin": {
 		"title": "Admin"
 	},

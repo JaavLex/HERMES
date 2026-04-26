@@ -2,6 +2,7 @@ import express from 'express';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 import { logActivity } from '../utils/activityLogger';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -10,10 +11,12 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
 
-		const reports = await prisma.reconReport.findMany({
-			where: { platoonId },
-			orderBy: { createdAt: 'desc' },
-		});
+		const reports = await withPlatoonContext(req, tx =>
+			tx.reconReport.findMany({
+				where: { platoonId },
+				orderBy: { createdAt: 'desc' },
+			}),
+		);
 
 		res.json(reports);
 	} catch (error) {
@@ -28,9 +31,9 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const report = await prisma.reconReport.findUnique({
-			where: { id, platoonId },
-		});
+		const report = await withPlatoonContext(req, tx =>
+			tx.reconReport.findUnique({ where: { id, platoonId } }),
+		);
 
 		if (!report) {
 			return res.status(404).json({ error: 'Recon report not found' });

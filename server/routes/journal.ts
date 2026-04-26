@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -30,10 +31,12 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 			};
 		}
 
-		const entries = await prisma.journalEntry.findMany({
-			where: whereClause,
-			orderBy: { date: 'desc' },
-		});
+		const entries = await withPlatoonContext(req, tx =>
+			tx.journalEntry.findMany({
+				where: whereClause,
+				orderBy: { date: 'desc' },
+			}),
+		);
 
 		res.json(entries);
 	} catch (error) {
@@ -75,25 +78,27 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			return res.status(400).json({ error: 'keyVersion required when encVersion >= 2' });
 		}
 
-		const entry = await prisma.journalEntry.create({
-			data: {
-				platoonId,
-				date: new Date(date),
-				notes: isEncrypted ? null : notes,
-				retrospectivePersonnel: isEncrypted ? null : retrospectivePersonnel,
-				retrospectiveInstruction: isEncrypted ? null : retrospectiveInstruction,
-				retrospectiveLogistics: isEncrypted ? null : retrospectiveLogistics,
-				retrospectiveConduct: isEncrypted ? null : retrospectiveConduct,
-				perspectivePersonnel: isEncrypted ? null : perspectivePersonnel,
-				perspectiveInstruction: isEncrypted ? null : perspectiveInstruction,
-				perspectiveLogistics: isEncrypted ? null : perspectiveLogistics,
-				perspectiveConduct: isEncrypted ? null : perspectiveConduct,
-				encPayload: isEncrypted ? encPayload : null,
-				encVersion: encVersion ?? 0,
-				encNonce: isEncrypted ? encNonce : null,
-				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion : 0,
-			},
-		});
+		const entry = await withPlatoonContext(req, tx =>
+			tx.journalEntry.create({
+				data: {
+					platoonId,
+					date: new Date(date),
+					notes: isEncrypted ? null : notes,
+					retrospectivePersonnel: isEncrypted ? null : retrospectivePersonnel,
+					retrospectiveInstruction: isEncrypted ? null : retrospectiveInstruction,
+					retrospectiveLogistics: isEncrypted ? null : retrospectiveLogistics,
+					retrospectiveConduct: isEncrypted ? null : retrospectiveConduct,
+					perspectivePersonnel: isEncrypted ? null : perspectivePersonnel,
+					perspectiveInstruction: isEncrypted ? null : perspectiveInstruction,
+					perspectiveLogistics: isEncrypted ? null : perspectiveLogistics,
+					perspectiveConduct: isEncrypted ? null : perspectiveConduct,
+					encPayload: isEncrypted ? encPayload : null,
+					encVersion: encVersion ?? 0,
+					encNonce: isEncrypted ? encNonce : null,
+					keyVersion: (encVersion ?? 0) >= 2 ? keyVersion : 0,
+				},
+			}),
+		);
 
 		await logActivity({
 			userId: req.user?.userId,
@@ -147,25 +152,27 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			return res.status(400).json({ error: 'keyVersion required when encVersion >= 2' });
 		}
 
-		const entry = await prisma.journalEntry.update({
-			where: { id, platoonId },
-			data: {
-				date: date ? new Date(date) : undefined,
-				notes: isEncrypted ? null : notes,
-				retrospectivePersonnel: isEncrypted ? null : retrospectivePersonnel,
-				retrospectiveInstruction: isEncrypted ? null : retrospectiveInstruction,
-				retrospectiveLogistics: isEncrypted ? null : retrospectiveLogistics,
-				retrospectiveConduct: isEncrypted ? null : retrospectiveConduct,
-				perspectivePersonnel: isEncrypted ? null : perspectivePersonnel,
-				perspectiveInstruction: isEncrypted ? null : perspectiveInstruction,
-				perspectiveLogistics: isEncrypted ? null : perspectiveLogistics,
-				perspectiveConduct: isEncrypted ? null : perspectiveConduct,
-				encPayload: isEncrypted ? encPayload : null,
-				encVersion: encVersion ?? 0,
-				encNonce: isEncrypted ? encNonce : null,
-				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion : 0,
-			},
-		});
+		const entry = await withPlatoonContext(req, tx =>
+			tx.journalEntry.update({
+				where: { id, platoonId },
+				data: {
+					date: date ? new Date(date) : undefined,
+					notes: isEncrypted ? null : notes,
+					retrospectivePersonnel: isEncrypted ? null : retrospectivePersonnel,
+					retrospectiveInstruction: isEncrypted ? null : retrospectiveInstruction,
+					retrospectiveLogistics: isEncrypted ? null : retrospectiveLogistics,
+					retrospectiveConduct: isEncrypted ? null : retrospectiveConduct,
+					perspectivePersonnel: isEncrypted ? null : perspectivePersonnel,
+					perspectiveInstruction: isEncrypted ? null : perspectiveInstruction,
+					perspectiveLogistics: isEncrypted ? null : perspectiveLogistics,
+					perspectiveConduct: isEncrypted ? null : perspectiveConduct,
+					encPayload: isEncrypted ? encPayload : null,
+					encVersion: encVersion ?? 0,
+					encNonce: isEncrypted ? encNonce : null,
+					keyVersion: (encVersion ?? 0) >= 2 ? keyVersion : 0,
+				},
+			}),
+		);
 
 		await logActivity({
 			userId: req.user?.userId,
@@ -191,10 +198,10 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const entry = await prisma.journalEntry.findUnique({ where: { id, platoonId } });
-
-		await prisma.journalEntry.delete({
-			where: { id, platoonId },
+		const entry = await withPlatoonContext(req, async tx => {
+			const found = await tx.journalEntry.findUnique({ where: { id, platoonId } });
+			await tx.journalEntry.delete({ where: { id, platoonId } });
+			return found;
 		});
 
 		if (entry) {

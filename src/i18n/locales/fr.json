@@ -65,6 +65,13 @@
 		"copyAll": "Tout copier",
 		"done": "Terminé"
 	},
+	"security": {
+		"title": "Sécurité",
+		"subtitle": "Clés d'accès et récupération du coffre pour votre compte.",
+		"passkeysLede": "Second facteur matériel. Résistant au phishing. Connectez-vous via une clé ou Touch ID.",
+		"escrowEnrolled": "Parts de récupération générées. T sur N dépositaires peuvent récupérer votre clé privée.",
+		"escrowNotEnrolled": "Aucune récupération configurée. En cas d'oubli de mot de passe, votre contenu chiffré sera perdu."
+	},
 	"admin": {
 		"title": "Admin"
 	},

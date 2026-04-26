@@ -25,6 +25,7 @@ import Organigram from './pages/Organigram';
 import ReconReports from './pages/ReconReports';
 import ActivityLogViewer from './components/ActivityLogViewer';
 import Watermark from './components/Watermark';
+import SecuritySettings from './pages/SecuritySettings';
 import StatsAdmin from './pages/admin/StatsAdmin';
 import UsersAdmin from './pages/admin/UsersAdmin';
 import PlatoonsAdmin from './pages/admin/PlatoonsAdmin';
@@ -88,6 +89,7 @@ function App() {
 										<Route path="/journal" element={<JournalManager />} />
 										<Route path="/calendar" element={<CalendarView />} />
 										<Route path="/activity" element={<ActivityLogPage />} />
+										<Route path="/security" element={<SecuritySettings />} />
 									</Routes>
 								</Layout>
 							}

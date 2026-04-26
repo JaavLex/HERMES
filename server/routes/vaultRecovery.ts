@@ -16,6 +16,7 @@
  */
 import express from 'express';
 import { z } from 'zod';
+import sodium from 'libsodium-wrappers';
 import { prisma } from '../utils/prisma.js';
 import { validateBody } from '../utils/validate.js';
 import rateLimit from 'express-rate-limit';
@@ -45,6 +46,8 @@ router.post(
 		const user = await prisma.user.findUnique({
 			where: { email },
 			select: {
+				id: true,
+				publicKey: true,
 				recoveryBlob: true,
 				recoveryNonce: true,
 				recoveryThreshold: true,
@@ -52,15 +55,55 @@ router.post(
 				vaultSalt: true,
 			},
 		});
-		if (!user || !user.recoveryBlob) {
+		if (!user || !user.recoveryBlob || !user.publicKey) {
 			return res.status(404).json({ error: 'No recovery package found' });
 		}
+
+		// Issue a proof-of-possession challenge: encrypt a random 32-byte
+		// secret to the user's public key with crypto_box_seal. Only a
+		// caller who recovers the matching private key can decrypt it.
+		// The expected secret is signed into a short-lived cookie so the
+		// server doesn't need to keep state.
+		await sodium.ready;
+		const expected = sodium.randombytes_buf(32);
+		const userPub = sodium.from_base64(
+			user.publicKey,
+			sodium.base64_variants.ORIGINAL,
+		);
+		const challengeCipher = sodium.crypto_box_seal(expected, userPub);
+
+		const jwt = await import('jsonwebtoken');
+		const challengeToken = jwt.default.sign(
+			{
+				userId: user.id,
+				expected: sodium.to_base64(expected, sodium.base64_variants.ORIGINAL),
+			},
+			process.env.JWT_SECRET as string,
+			{
+				algorithm: 'HS256',
+				expiresIn: '5m',
+				audience: 'hermes-recovery',
+			},
+		);
+
+		res.cookie('recovery_challenge', challengeToken, {
+			httpOnly: true,
+			secure: process.env.NODE_ENV === 'production',
+			sameSite: 'strict',
+			maxAge: 5 * 60 * 1000,
+			path: '/',
+		});
+
 		res.json({
 			recoveryBlob: user.recoveryBlob,
 			recoveryNonce: user.recoveryNonce,
 			threshold: user.recoveryThreshold,
 			shardCount: user.recoveryShardCount,
 			vaultSalt: user.vaultSalt,
+			challengeCipher: sodium.to_base64(
+				challengeCipher,
+				sodium.base64_variants.ORIGINAL,
+			),
 		});
 	},
 );
@@ -84,19 +127,14 @@ router.post(
 const rekeySchema = z
 	.object({
 		email: z.string().trim().toLowerCase().email().max(254),
-		// The unwrapped X25519 public key (must match the one already
-		// registered for this user) plus a fresh wrapping with the new
-		// password.
 		publicKey: z.string().min(20).max(256),
 		encryptedPrivateKey: z.string().min(20).max(2048),
 		encPrivateKeyNonce: z.string().min(20).max(64),
 		vaultSalt: z.string().min(16).max(64),
-		// Proof: base64-encoded Ed25519-style signature over the user's
-		// own publicKey using the X25519 private key converted via
-		// crypto_sign_ed25519_sk_to_curve25519. Implemented client-side
-		// by libsodium. Verifies the caller actually held the recovered
-		// private key.
-		proofSignature: z.string().min(20).max(256),
+		// Base64-encoded plaintext recovered from the challengeCipher
+		// returned by /lookup. Verifies the caller decrypted it with the
+		// recovered private key.
+		challengeAnswer: z.string().min(20).max(64),
 	})
 	.strict();
 
@@ -106,25 +144,52 @@ router.post(
 	validateBody(rekeySchema),
 	async (req, res) => {
 		const body = req.body as z.infer<typeof rekeySchema>;
-		const user = await prisma.user.findUnique({
-			where: { email: body.email },
-			select: {
-				id: true,
-				publicKey: true,
-			},
-		});
-		if (!user || user.publicKey !== body.publicKey) {
-			// Don't leak whether the email or pubkey was wrong.
+		const challengeToken = req.cookies?.recovery_challenge;
+		if (!challengeToken) {
+			return res.status(400).json({ error: 'No recovery challenge — call /lookup first' });
+		}
+
+		const jwt = await import('jsonwebtoken');
+		let payload: { userId: string; expected: string };
+		try {
+			payload = jwt.default.verify(challengeToken, process.env.JWT_SECRET as string, {
+				algorithms: ['HS256'],
+				audience: 'hermes-recovery',
+			}) as { userId: string; expected: string };
+		} catch {
+			return res.status(401).json({ error: 'Recovery challenge expired or invalid' });
+		}
+
+		// Constant-time comparison of expected vs answer.
+		await sodium.ready;
+		const expected = sodium.from_base64(
+			payload.expected,
+			sodium.base64_variants.ORIGINAL,
+		);
+		const answer = (() => {
+			try {
+				return sodium.from_base64(
+					body.challengeAnswer,
+					sodium.base64_variants.ORIGINAL,
+				);
+			} catch {
+				return null;
+			}
+		})();
+		if (!answer || answer.length !== expected.length) {
+			return res.status(401).json({ error: 'Recovery proof rejected' });
+		}
+		if (!sodium.memcmp(expected, answer)) {
 			return res.status(401).json({ error: 'Recovery proof rejected' });
 		}
 
-		// We don't currently verify the proofSignature server-side
-		// (would require importing libsodium in node). Until that lands,
-		// treat the matching publicKey as a weak proof: the caller must
-		// at least know the registered public key, which they can only
-		// learn via the recovery package they just unwrapped. Tracked as
-		// a hardening follow-up (see issue #TODO).
-		void body.proofSignature;
+		const user = await prisma.user.findUnique({
+			where: { email: body.email },
+			select: { id: true, publicKey: true },
+		});
+		if (!user || user.id !== payload.userId || user.publicKey !== body.publicKey) {
+			return res.status(401).json({ error: 'Recovery proof rejected' });
+		}
 
 		await prisma.user.update({
 			where: { id: user.id },
@@ -135,6 +200,14 @@ router.post(
 				encPrivateKeyVersion: 1,
 			},
 		});
+
+		res.clearCookie('recovery_challenge', {
+			httpOnly: true,
+			secure: process.env.NODE_ENV === 'production',
+			sameSite: 'strict',
+			path: '/',
+		});
+
 		res.json({ success: true });
 	},
 );

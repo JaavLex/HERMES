@@ -65,6 +65,13 @@
 		"copyAll": "Copia tutto",
 		"done": "Fatto"
 	},
+	"security": {
+		"title": "Sicurezza",
+		"subtitle": "Passkey e recupero del caveau per il tuo account.",
+		"passkeysLede": "Secondo fattore hardware. Resistente al phishing. Accedi con chiave o Touch ID.",
+		"escrowEnrolled": "Frammenti di recupero generati. T su N custodi possono recuperare la tua chiave privata.",
+		"escrowNotEnrolled": "Nessun recupero configurato. Se dimentichi la password, il contenuto cifrato sarà perso."
+	},
 	"admin": {
 		"title": "Admin"
 	},

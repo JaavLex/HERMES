@@ -8481,3 +8481,42 @@ textarea::-moz-placeholder {
 	gap: 6px;
 }
 .escrow-panel__btn-secondary:hover { background: var(--surface-hover); }
+
+.security-section {
+	margin-top: 24px;
+	padding: 18px;
+	background: var(--surface);
+	border: 1px solid var(--hairline);
+	display: grid;
+	gap: 12px;
+}
+.security-section h2 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--text);
+}
+.security-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 6px;
+}
+.security-list li {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 12px;
+	border: 1px solid var(--hairline);
+	font-size: 13px;
+}
+.security-list .muted { color: var(--muted); font-size: 11px; }
+.security-error {
+	padding: 8px 10px;
+	background: var(--red-soft);
+	border-left: 2px solid var(--red);
+	color: var(--red);
+	font-size: 12px;
+}
