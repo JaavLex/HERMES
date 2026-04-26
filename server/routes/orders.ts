@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -21,10 +22,10 @@ interface OrderItem {
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const orders = await prisma.logisticalOrder.findMany({
+		const orders = await withPlatoonContext(req, tx => tx.logisticalOrder.findMany({
 			where: { platoonId },
 			orderBy: { orderDate: 'desc' },
-		});
+		}));
 		// Map platoonName to platoon for frontend compatibility
 		const mappedOrders = orders.map(order => ({
 			...order,
@@ -42,9 +43,9 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
-		const order = await prisma.logisticalOrder.findUnique({
-			where: { id, platoonId },
-		});
+		const order = await withPlatoonContext(req, tx =>
+			tx.logisticalOrder.findUnique({ where: { id, platoonId } }),
+		);
 		if (!order) {
 			return res.status(404).json({ error: 'Order not found' });
 		}

@@ -92,7 +92,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
 		}
 
-		const report = await prisma.reconReport.create({
+		const report = await withPlatoonContext(req, tx => tx.reconReport.create({
 			data: {
 				platoonId,
 				variantName: isEncrypted ? '(encrypted)' : variantName,
@@ -126,7 +126,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				encNonce: isEncrypted ? encNonce : null,
 				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion ?? 0 : 0,
 			},
-		});
+		}));
 
 		await logActivity({
 			platoonId,
@@ -153,10 +153,11 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		// Verify the report exists and belongs to this platoon
-		const existing = await prisma.reconReport.findUnique({
-			where: { id, platoonId },
-		});
+		// Verify the report exists and belongs to this platoon. Reads
+		// inside withPlatoonContext so RLS rejects cross-platoon access.
+		const existing = await withPlatoonContext(req, tx =>
+			tx.reconReport.findUnique({ where: { id, platoonId } }),
+		);
 
 		if (!existing) {
 			return res.status(404).json({ error: 'Recon report not found' });
@@ -202,7 +203,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
 		}
 
-		const report = await prisma.reconReport.update({
+		const report = await withPlatoonContext(req, tx => tx.reconReport.update({
 			where: { id },
 			data: {
 				variantName: isEncrypted ? '(encrypted)' : variantName,
@@ -236,7 +237,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 				encNonce: isEncrypted ? encNonce : null,
 				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion ?? 0 : 0,
 			},
-		});
+		}));
 
 		await logActivity({
 			platoonId,
@@ -263,18 +264,17 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		// Verify the report exists and belongs to this platoon
-		const existing = await prisma.reconReport.findUnique({
-			where: { id, platoonId },
-		});
+		// Verify the report exists and belongs to this platoon. Reads
+		// inside withPlatoonContext so RLS rejects cross-platoon access.
+		const existing = await withPlatoonContext(req, tx =>
+			tx.reconReport.findUnique({ where: { id, platoonId } }),
+		);
 
 		if (!existing) {
 			return res.status(404).json({ error: 'Recon report not found' });
 		}
 
-		await prisma.reconReport.delete({
-			where: { id },
-		});
+		await withPlatoonContext(req, tx => tx.reconReport.delete({ where: { id } }));
 
 		await logActivity({
 			platoonId,
