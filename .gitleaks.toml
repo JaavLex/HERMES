@@ -1,0 +1,42 @@
+# gitleaks configuration for HERMES.
+#
+# Extends the upstream default rule pack (AWS keys, GitHub tokens, JWT,
+# private keys, etc.) and adds project-specific allowlists for known
+# false positives.
+#
+# Run locally: `gitleaks protect --staged --redact -v --config .gitleaks.toml`
+# Pre-commit hook installed via `bash scripts/install-git-hooks.sh`.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "hermes-jwt-placeholder"
+description = "JWT_SECRET set to an obvious placeholder"
+regex = '''JWT_SECRET\s*=\s*["']?(change.?in.?production|changeme|placeholder|secret)["']?'''
+tags = ["env", "placeholder"]
+
+[[rules]]
+id = "hermes-pem-private"
+description = "PEM-encoded private key committed"
+regex = '''-----BEGIN (RSA|EC|OPENSSH|PGP|DSA|ED25519|ENCRYPTED) PRIVATE KEY-----'''
+tags = ["pem", "private-key"]
+
+[allowlist]
+description = "False positives that recur in HERMES"
+paths = [
+  '''^node_modules/''',
+  '''^dist/''',
+  '''^dist-server/''',
+  '''^package-lock\.json$''',
+  # libsodium WASM ships base64 blobs that look like high-entropy secrets.
+  '''libsodium-wrappers''',
+  # Demo seed creds are intentionally weak — they only run in dev-mode.
+  '''^prisma/seed\.ts$''',
+]
+regexes = [
+  # The "DEV2026" platoon invite code is documented in README and seed.
+  '''DEV2026''',
+  # `admin1234` / `user1234` are documented dev seeds.
+  '''(admin|user)1234''',
+]
