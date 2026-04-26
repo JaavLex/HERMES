@@ -4,6 +4,7 @@ import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useMemberVault } from '../contexts/MemberVaultContext';
 import VaultEscrowPanel from '../components/VaultEscrowPanel';
+import TotpPanel from '../components/TotpPanel';
 import {
 	registerPasskey,
 	listPasskeys,
@@ -126,6 +127,8 @@ export default function SecuritySettings() {
 					</button>
 				)}
 			</section>
+
+			<TotpPanel />
 
 			<section className="security-section">
 				<h2>{t('escrow.title')}</h2>

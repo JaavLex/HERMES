@@ -6,21 +6,51 @@ import logoSrc from '../assets/logo.svg';
 import { APP_VERSION } from '../version';
 import { loginWithPasskey, isPasskeySupported } from '../utils/passkey';
 
+type Stage =
+	| { kind: 'password' }
+	| { kind: 'totp'; totpToken: string; password: string };
+
 export function AuthPage() {
 	const { t } = useTranslation();
-	const { login } = useAuth();
+	const { login, loginCompleteTotp } = useAuth();
 	const [error, setError] = useState('');
 	const [loading, setLoading] = useState(false);
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
+	const [stage, setStage] = useState<Stage>({ kind: 'password' });
+	const [code, setCode] = useState('');
+	const [useRecovery, setUseRecovery] = useState(false);
 
 	const handleLogin = async (e: React.FormEvent) => {
 		e.preventDefault();
 		setError('');
 		setLoading(true);
 		try {
-			await login(email, password);
+			const step = await login(email, password);
+			if (step?.requiresTotp) {
+				setStage({ kind: 'totp', totpToken: step.totpToken, password });
+				setCode('');
+				setUseRecovery(false);
+			}
 		} catch (err: unknown) {
+			setError((err as Error).message);
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const handleTotpSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (stage.kind !== 'totp') return;
+		setError('');
+		setLoading(true);
+		try {
+			const trimmed = code.trim();
+			await loginCompleteTotp(stage.totpToken, stage.password, {
+				code: useRecovery ? undefined : trimmed,
+				recoveryCode: useRecovery ? trimmed : undefined,
+			});
+		} catch (err) {
 			setError((err as Error).message);
 		} finally {
 			setLoading(false);
@@ -36,7 +66,6 @@ export function AuthPage() {
 		setLoading(true);
 		try {
 			await loginWithPasskey(email);
-			// Auth context fetches /verify on mount; reload triggers it cleanly.
 			window.location.reload();
 		} catch (err) {
 			setError((err as Error).message || 'Passkey login failed');
@@ -73,50 +102,105 @@ export function AuthPage() {
 						</div>
 					)}
 
-					<form className="hermes-auth__form" onSubmit={handleLogin}>
-						<label className="hermes-auth__field">
-							<span className="hermes-auth__label">{t('auth.email')}</span>
-							<input
-								type="email"
-								value={email}
-								onChange={e => setEmail(e.target.value)}
-								required
-								autoComplete="email"
-								className="hermes-auth__input"
-							/>
-						</label>
+					{stage.kind === 'password' ? (
+						<form className="hermes-auth__form" onSubmit={handleLogin}>
+							<label className="hermes-auth__field">
+								<span className="hermes-auth__label">{t('auth.email')}</span>
+								<input
+									type="email"
+									value={email}
+									onChange={e => setEmail(e.target.value)}
+									required
+									autoComplete="email"
+									className="hermes-auth__input"
+								/>
+							</label>
 
-						<label className="hermes-auth__field">
-							<span className="hermes-auth__label">{t('auth.password')}</span>
-							<input
-								type="password"
-								value={password}
-								onChange={e => setPassword(e.target.value)}
-								required
-								autoComplete="current-password"
-								className="hermes-auth__input"
-							/>
-						</label>
+							<label className="hermes-auth__field">
+								<span className="hermes-auth__label">{t('auth.password')}</span>
+								<input
+									type="password"
+									value={password}
+									onChange={e => setPassword(e.target.value)}
+									required
+									autoComplete="current-password"
+									className="hermes-auth__input"
+								/>
+							</label>
 
-						<button
-							type="submit"
-							disabled={loading}
-							className="hermes-auth__submit"
-						>
-							{loading ? t('auth.loggingIn') : t('auth.loginButton')}
-						</button>
+							<button
+								type="submit"
+								disabled={loading}
+								className="hermes-auth__submit"
+							>
+								{loading ? t('auth.loggingIn') : t('auth.loginButton')}
+							</button>
 
-						{isPasskeySupported() && (
+							{isPasskeySupported() && (
+								<button
+									type="button"
+									onClick={handlePasskeyLogin}
+									disabled={loading}
+									className="hermes-auth__submit hermes-auth__submit--secondary"
+								>
+									{t('auth.loginWithPasskey')}
+								</button>
+							)}
+						</form>
+					) : (
+						<form className="hermes-auth__form" onSubmit={handleTotpSubmit}>
+							<p className="hermes-auth__lede" style={{ marginBottom: 16 }}>
+								{useRecovery
+									? t('auth.totpRecoveryHint')
+									: t('auth.totpHint')}
+							</p>
+							<label className="hermes-auth__field">
+								<span className="hermes-auth__label">
+									{useRecovery ? t('auth.totpRecoveryCode') : t('auth.totpCode')}
+								</span>
+								<input
+									type="text"
+									inputMode={useRecovery ? 'text' : 'numeric'}
+									autoFocus
+									autoComplete="one-time-code"
+									value={code}
+									onChange={e => setCode(e.target.value)}
+									required
+									className="hermes-auth__input"
+								/>
+							</label>
+							<button
+								type="submit"
+								disabled={loading}
+								className="hermes-auth__submit"
+							>
+								{loading ? t('auth.loggingIn') : t('auth.verify')}
+							</button>
 							<button
 								type="button"
-								onClick={handlePasskeyLogin}
-								disabled={loading}
+								onClick={() => {
+									setUseRecovery(v => !v);
+									setCode('');
+								}}
 								className="hermes-auth__submit hermes-auth__submit--secondary"
 							>
-								{t('auth.loginWithPasskey')}
+								{useRecovery
+									? t('auth.useTotpInstead')
+									: t('auth.useRecoveryInstead')}
 							</button>
-						)}
-					</form>
+							<button
+								type="button"
+								onClick={() => {
+									setStage({ kind: 'password' });
+									setCode('');
+									setError('');
+								}}
+								className="hermes-auth__cancel"
+							>
+								{t('common.cancel')}
+							</button>
+						</form>
+					)}
 
 					<div className="hermes-auth__recover">
 						<a href="/recover-vault">{t('recover.lostPassword')}</a>

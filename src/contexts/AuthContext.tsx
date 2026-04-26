@@ -17,12 +17,24 @@ interface User {
 	role: 'USER' | 'ADMIN';
 }
 
+interface TotpStep {
+	requiresTotp: true;
+	totpToken: string;
+}
+
 interface AuthContextType {
 	user: User | null;
 	currentPlatoon: Platoon | null;
 	platoons: Platoon[];
 	loading: boolean;
-	login: (email: string, password: string) => Promise<void>;
+	/** Returns a step descriptor when TOTP is required, otherwise null on full success. */
+	login: (email: string, password: string) => Promise<TotpStep | null>;
+	/** Complete a TOTP-gated login. Either `code` (6-digit) or `recoveryCode`. */
+	loginCompleteTotp: (
+		totpToken: string,
+		password: string,
+		input: { code?: string; recoveryCode?: string },
+	) => Promise<void>;
 	register: (data: RegisterData) => Promise<void>;
 	logout: () => Promise<void>;
 	switchPlatoon: (platoonId: string) => Promise<void>;
@@ -76,7 +88,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		}
 	};
 
-	const login = async (email: string, password: string) => {
+	const finishLoginSession = async (data: {
+		user: User;
+		currentPlatoon: Platoon | null;
+		platoons: Platoon[];
+	}, password: string) => {
+		setUser({ ...data.user, role: data.user.role ?? 'USER' });
+		setCurrentPlatoon(data.currentPlatoon);
+		setPlatoons(data.platoons);
+		try {
+			await vault.unlockWithPassword(password);
+			if (data.currentPlatoon?.id) {
+				await vault.bindPlatoon(data.currentPlatoon.id);
+			}
+		} catch (e) {
+			console.warn('Vault unlock failed:', e);
+		}
+	};
+
+	const login = async (
+		email: string,
+		password: string,
+	): Promise<TotpStep | null> => {
 		const response = await fetch(API_ENDPOINTS.auth.login, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -90,21 +123,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		}
 
 		const data = await response.json();
-		setUser({ ...data.user, role: data.user.role ?? 'USER' });
-		setCurrentPlatoon(data.currentPlatoon);
-		setPlatoons(data.platoons);
-
-		// Bootstrap or unlock the per-member E2EE keypair using the same
-		// password. Failure here is non-fatal — user can still use the
-		// app for non-encrypted features and retry by re-logging.
-		try {
-			await vault.unlockWithPassword(password);
-			if (data.currentPlatoon?.id) {
-				await vault.bindPlatoon(data.currentPlatoon.id);
-			}
-		} catch (e) {
-			console.warn('Vault unlock failed:', e);
+		if (data?.requiresTotp && data?.totpToken) {
+			return { requiresTotp: true, totpToken: data.totpToken };
 		}
+		await finishLoginSession(data, password);
+		return null;
+	};
+
+	const loginCompleteTotp = async (
+		totpToken: string,
+		password: string,
+		input: { code?: string; recoveryCode?: string },
+	) => {
+		const response = await fetch('/api/auth/login/totp', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'include',
+			body: JSON.stringify({ totpToken, ...input }),
+		});
+		if (!response.ok) {
+			const error = await response.json().catch(() => ({}));
+			throw new Error(error.error || 'TOTP verification failed');
+		}
+		const data = await response.json();
+		await finishLoginSession(data, password);
 	};
 
 	const register = async (registerData: RegisterData) => {
@@ -219,6 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				platoons,
 				loading,
 				login,
+				loginCompleteTotp,
 				register,
 				logout,
 				switchPlatoon,

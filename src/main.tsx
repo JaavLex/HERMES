@@ -4,6 +4,7 @@ import './index.css';
 import 'leaflet/dist/leaflet.css';
 import './leaflet-override.css';
 import './i18n';
+import './utils/csrfFetch';
 import App from './App.tsx';
 
 // Trusted Types policy. The server's CSP sets

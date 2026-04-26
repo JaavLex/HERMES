@@ -41,6 +41,8 @@ import {
 } from '../utils/auth.js';
 import { validateBody } from '../utils/validate.js';
 import { RP_NAME, RP_ID, ORIGIN } from '../utils/webauthn.js';
+import { issueCsrfToken } from '../utils/csrf.js';
+import { issueRefreshSession } from '../utils/refreshTokens.js';
 
 const router = express.Router();
 
@@ -315,6 +317,8 @@ router.post('/login/finish', validateBody(finishLoginSchema), async (req, res) =
 			sameSite: COOKIE_OPTIONS.sameSite,
 		});
 		res.cookie('token', token, COOKIE_OPTIONS);
+		issueCsrfToken(res);
+		await issueRefreshSession(res, user.id);
 
 		return res.json({
 			success: true,

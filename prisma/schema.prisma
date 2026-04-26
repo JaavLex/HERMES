@@ -46,14 +46,50 @@ model User {
   recoveryThreshold    Int?
   recoveryShardCount   Int?
 
+  // TOTP (RFC 6238) two-factor.
+  //   - totpSecret: AES-256-GCM-encrypted base32 secret. Wrap key derived
+  //     from JWT_SECRET via HKDF, so a database leak alone does not yield
+  //     usable TOTP secrets.
+  //   - totpEnabled: separate flag so a user can begin enrollment (secret
+  //     stored, encrypted) and only flip enabled=true after verifying
+  //     their first code.
+  //   - totpRecoveryHashes: JSON array of Argon2id hashes for one-time
+  //     recovery codes, given to the user once at enable time.
+  totpSecret           String?
+  totpEnabled          Boolean  @default(false)
+  totpRecoveryHashes   Json?
+
   // Many-to-many relationship with platoons
   memberships  PlatoonMembership[]
   chatMessages ChatMessage[]
   activityLogs ActivityLog[]
   webauthnCredentials WebAuthnCredential[]
   platoonKeyShares    PlatoonKeyShare[]
+  refreshTokens       RefreshToken[]
 
   @@index([email])
+}
+
+// Per-session refresh-token registry. The refresh JWT carries a random
+// `jti`; we store SHA-256(jti) so a database leak does not yield a
+// usable token. Rotation: each successful /api/auth/refresh revokes the
+// presented row and issues a fresh `jti`. Replay detection: if a caller
+// presents a `jti` that is already revoked, the chain is treated as
+// compromised — every refresh token for that user is revoked
+// (`revokeAllForUser`), forcing re-authentication everywhere.
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jtiHash    String    @unique
+  parentJti  String?
+  issuedAt   DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  reason     String?
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 // One row per (platoon, user, keyVersion). Stores the platoon master key

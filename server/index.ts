@@ -16,6 +16,7 @@ const __dirname = path.dirname(__filename);
 // Import routes
 import authRoutes from './routes/auth.js';
 import passkeyRoutes from './routes/passkey.js';
+import totpRoutes from './routes/totp.js';
 import printRoutes from './routes/print.js';
 import vaultKeysRoutes from './routes/vaultKeys.js';
 import vaultRecoveryRoutes from './routes/vaultRecovery.js';
@@ -42,6 +43,7 @@ import adminRouter from './routes/admin/index.js';
 import lookupsRouter from './routes/lookups.js';
 import { prisma } from './utils/prisma.js';
 import { isSSERoute } from './utils/sseRoute.js';
+import { csrfProtect } from './utils/csrf.js';
 
 // Load environment variables
 config();
@@ -218,9 +220,14 @@ app.use('/api/routes', express.json({ limit: '10mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
+// CSRF double-submit. Mounted after cookies+body so the middleware can
+// read req.cookies.csrf, before any state-changing route.
+app.use('/api', csrfProtect);
+
 // Auth routes (public)
 app.use('/api/auth', authRoutes);
 app.use('/api/auth/passkey', passkeyRoutes);
+app.use('/api/auth/totp', totpRoutes);
 app.use('/api/print', printRoutes);
 app.use('/api/vault', vaultKeysRoutes);
 app.use('/api/vault-recovery', vaultRecoveryRoutes);

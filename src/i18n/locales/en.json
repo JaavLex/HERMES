@@ -24,7 +24,22 @@
 		"noPasskeys": "No passkeys registered",
 		"passkeyName": "Name (e.g. YubiKey 5C)",
 		"deletePasskey": "Remove",
-		"passkeyLastUsed": "Last used"
+		"passkeyLastUsed": "Last used",
+		"totpHint": "Open your authenticator app and enter the 6-digit code.",
+		"totpCode": "Authenticator code",
+		"totpRecoveryHint": "Enter one of the recovery codes you saved when enabling TOTP. Each code works only once.",
+		"totpRecoveryCode": "Recovery code",
+		"useRecoveryInstead": "Use a recovery code instead",
+		"useTotpInstead": "Use authenticator code instead",
+		"verify": "Verify",
+		"totpEnabled": "TOTP enabled",
+		"totpDisabled": "TOTP not enabled",
+		"totpScanQr": "Scan this URI in your authenticator app, then enter the first 6-digit code below to confirm.",
+		"totpEnterCode": "6-digit code",
+		"totpEnable": "Enable TOTP",
+		"totpDisable": "Disable TOTP",
+		"totpRecoveryCodes": "Recovery codes",
+		"totpRecoveryWarn": "Save these now. Each can be used once if you lose your authenticator. They will not be shown again."
 	},
 	"vault": {
 		"title": "Encrypted channel",
