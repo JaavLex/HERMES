@@ -1,4 +1,9 @@
-process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_secret';
+process.env.JWT_SECRET =
+  process.env.JWT_SECRET ||
+  '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+// Skip the network call to HIBP under unit tests; we exercise the
+// policy itself in an isolated suite.
+process.env.HIBP_DISABLE = '1';
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
@@ -84,7 +89,7 @@ describe('POST /api/admin/users', () => {
     const res = await request(app)
       .post('/api/admin/users')
       .set('x-test-user', adminHeader)
-      .send({ email: 'new@x', password: 'newpass1234', firstName: 'New', lastName: 'User' });
+      .send({ email: 'new@x', password: 'newpassword1234', firstName: 'New', lastName: 'User' });
     expect(res.status).toBe(201);
     expect(res.body.role).toBe('USER');
     expect(res.body).not.toHaveProperty('passwordHash');
@@ -95,7 +100,7 @@ describe('POST /api/admin/users', () => {
     const res = await request(app)
       .post('/api/admin/users')
       .set('x-test-user', adminHeader)
-      .send({ email: 'existing@x', password: 'abcdefgh', firstName: 'X', lastName: 'Y' });
+      .send({ email: 'existing@x', password: 'abcdefgh1234', firstName: 'X', lastName: 'Y' });
     expect(res.status).toBe(409);
   });
 });

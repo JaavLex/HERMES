@@ -21,6 +21,10 @@ import { prisma } from '../utils/prisma.js';
 import { validateBody } from '../utils/validate.js';
 import rateLimit from 'express-rate-limit';
 import { hashPassword } from '../utils/auth.js';
+import {
+	enforcePasswordPolicy,
+	PasswordPolicyError,
+} from '../utils/passwordPolicy.js';
 
 const router = express.Router();
 
@@ -195,6 +199,19 @@ router.post(
 		});
 		if (!user || user.id !== payload.userId || user.publicKey !== body.publicKey) {
 			return res.status(401).json({ error: 'Recovery proof rejected' });
+		}
+
+		// Reject the recovery if the new password is short or has
+		// appeared in a known breach. Done after the proof check so HIBP
+		// traffic isn't a side-channel for unauthenticated probes.
+		try {
+			await enforcePasswordPolicy(body.newPassword, 'vault-recovery-rekey');
+		} catch (err) {
+			if (err instanceof PasswordPolicyError) {
+				const status = err.code === 'HIBP_UNREACHABLE' ? 503 : 400;
+				return res.status(status).json({ error: err.message, code: err.code });
+			}
+			throw err;
 		}
 
 		// Atomic rekey + login-password reset. The recovery proof

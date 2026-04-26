@@ -1,5 +1,9 @@
 import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from '../server/utils/auth.js';
+import {
+  enforcePasswordPolicy,
+  PasswordPolicyError,
+} from '../server/utils/passwordPolicy.js';
 
 const prisma = new PrismaClient();
 
@@ -15,7 +19,19 @@ async function main() {
     console.error(`Refusing to bootstrap: ${userCount} user(s) already exist.`);
     process.exit(1);
   }
-  const passwordHash = await bcrypt.hash(password, 10);
+  try {
+    await enforcePasswordPolicy(password, 'admin-bootstrap');
+  } catch (err) {
+    if (err instanceof PasswordPolicyError) {
+      console.error(`Refusing to bootstrap: ${err.message}`);
+      console.error(
+        'Generate a strong password with: openssl rand -base64 24',
+      );
+      process.exit(1);
+    }
+    throw err;
+  }
+  const passwordHash = await hashPassword(password);
   const admin = await prisma.user.create({
     data: {
       email,
