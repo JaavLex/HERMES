@@ -1,20 +1,25 @@
 #!/bin/bash
 # HERMES Database Restore Script
-# Usage: ./restore.sh /path/to/backup.sql.gz
+#
+# Accepts either:
+#   *.sql.gz       (plaintext gzipped dump)
+#   *.sql.gz.gpg   (GPG-encrypted gzipped dump — requires the matching
+#                  private key in the runner's keyring)
 
-set -e
+set -euo pipefail
 
-if [ -z "$1" ]; then
-    echo "Usage: $0 /path/to/backup.sql.gz"
+if [ -z "${1:-}" ]; then
+    echo "Usage: $0 /path/to/backup.sql.gz[.gpg]"
     exit 1
 fi
 
 BACKUP_FILE="$1"
-DB_NAME="hermes_prod"
-DB_USER="postgres"
-LOG_FILE="/var/log/hermes/restore.log"
+DB_NAME="${DB_NAME:-hermes_prod}"
+DB_USER="${DB_USER:-postgres}"
+LOG_FILE="${LOG_FILE:-/var/log/hermes/restore.log}"
 
-# Log function
+mkdir -p "$(dirname "$LOG_FILE")"
+
 log() {
     echo "[$(date +'%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
 }
@@ -37,9 +42,22 @@ fi
 log "Terminating existing database connections..."
 psql -U "$DB_USER" -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$DB_NAME' AND pid <> pg_backend_pid();"
 
-# Restore database
+# Restore database. If the file is GPG-encrypted, decrypt to stdout first.
 log "Restoring database..."
-gunzip -c "$BACKUP_FILE" | psql -U "$DB_USER" -d "$DB_NAME"
+case "$BACKUP_FILE" in
+    *.gpg)
+        if ! command -v gpg >/dev/null 2>&1; then
+            log "ERROR: backup is GPG-encrypted but gpg not installed"
+            exit 1
+        fi
+        gpg --batch --quiet --decrypt "$BACKUP_FILE" \
+            | gunzip -c \
+            | psql -U "$DB_USER" -d "$DB_NAME"
+        ;;
+    *)
+        gunzip -c "$BACKUP_FILE" | psql -U "$DB_USER" -d "$DB_NAME"
+        ;;
+esac
 
 if [ $? -eq 0 ]; then
     log "Database restored successfully."
