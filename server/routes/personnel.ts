@@ -45,7 +45,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			notes,
 		} = req.body;
 
-		const person = await prisma.personnel.create({
+		const person = await withPlatoonContext(req, tx => tx.personnel.create({
 			data: {
 				platoonId,
 				firstName,
@@ -59,11 +59,10 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				readiness: readiness || 'AVAILABLE',
 				notes,
 			},
-		});
+		}));
 
 		await logActivity({
 			userId: req.user?.userId,
-			platoonId,
 			platoonId,
 			module: 'PERSONNEL',
 			action: 'CREATE',
@@ -102,7 +101,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			notes,
 		} = req.body;
 
-		const person = await prisma.personnel.update({
+		const person = await withPlatoonContext(req, tx => tx.personnel.update({
 			where: { platoonId, id },
 			data: {
 				firstName,
@@ -118,11 +117,10 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 				readiness: readiness || undefined,
 				notes,
 			},
-		});
+		}));
 
 		await logActivity({
 			userId: req.user?.userId,
-			platoonId,
 			platoonId,
 			module: 'PERSONNEL',
 			action: 'UPDATE',
@@ -148,16 +146,15 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const person = await prisma.personnel.findUnique({ where: { platoonId, id } });
-
-		await prisma.personnel.delete({
-			where: { platoonId, id },
+		const person = await withPlatoonContext(req, async tx => {
+			const found = await tx.personnel.findUnique({ where: { platoonId, id } });
+			await tx.personnel.delete({ where: { platoonId, id } });
+			return found;
 		});
 
 		if (person) {
 			await logActivity({
 				userId: req.user?.userId,
-				platoonId,
 				platoonId,
 				module: 'PERSONNEL',
 				action: 'DELETE',

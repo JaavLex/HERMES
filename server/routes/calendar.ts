@@ -126,7 +126,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			linkedTrailerIds,
 		} = req.body;
 
-		const event = await prisma.calendarEvent.create({
+		const event = await withPlatoonContext(req, tx => tx.calendarEvent.create({
 			data: {
 				platoonId,
 				title,
@@ -168,7 +168,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 						? JSON.stringify(linkedTrailerIds)
 						: null,
 			},
-		});
+		}));
 
 		const orderIds = event.linkedOrderIds ? JSON.parse(event.linkedOrderIds) : [];
 		const linkedOrders = await getOrdersByIds(orderIds);

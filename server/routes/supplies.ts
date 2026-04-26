@@ -60,7 +60,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { natoClass, name, quantity, unit, description, minLevel } = req.body;
 
-		const supply = await prisma.supply.create({
+		const supply = await withPlatoonContext(req, tx => tx.supply.create({
 			data: {
 				platoonId,
 				natoClass,
@@ -70,7 +70,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				description,
 				minLevel: minLevel ? parseFloat(minLevel) : null,
 			},
-		});
+		}));
 
 		await logActivity({
 			userId: req.user?.userId,
@@ -98,7 +98,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const { id } = req.params;
 		const { natoClass, name, quantity, unit, description, minLevel } = req.body;
 
-		const supply = await prisma.supply.update({
+		const supply = await withPlatoonContext(req, tx => tx.supply.update({
 			where: { platoonId, id },
 			data: {
 				natoClass,
@@ -113,7 +113,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 							: null
 						: undefined,
 			},
-		});
+		}));
 
 		await logActivity({
 			userId: req.user?.userId,
@@ -144,10 +144,10 @@ router.patch('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			updates.quantity = parseFloat(req.body.quantity);
 		}
 
-		const supply = await prisma.supply.update({
+		const supply = await withPlatoonContext(req, tx => tx.supply.update({
 			where: { platoonId, id },
 			data: updates,
-		});
+		}));
 
 		res.json(supply);
 	} catch (error) {
@@ -162,10 +162,10 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const supply = await prisma.supply.findUnique({ where: { platoonId, id } });
-
-		await prisma.supply.delete({
-			where: { platoonId, id },
+		const supply = await withPlatoonContext(req, async tx => {
+			const found = await tx.supply.findUnique({ where: { platoonId, id } });
+			await tx.supply.delete({ where: { platoonId, id } });
+			return found;
 		});
 
 		if (supply) {
