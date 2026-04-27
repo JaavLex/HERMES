@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getDateFnsLocale } from '../i18n';
 import { Plus, Edit2, Trash2, Calendar, FileText, Lock } from 'lucide-react';
-import { format, startOfDay } from 'date-fns';
+import { format } from 'date-fns';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useMemberVault } from '../contexts/MemberVaultContext';
 import {
@@ -92,7 +92,7 @@ export default function JournalManager() {
 					data.map(async e => {
 						const { viewable, locked } = await decryptJournalEntry(
 							e,
-							vault.key,
+							vault.platoonKey,
 						);
 						return { ...(viewable as JournalEntry), __locked: locked };
 					}),

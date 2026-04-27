@@ -41,7 +41,7 @@ function platoonSalt(platoonId: string): Uint8Array {
 	// id as the salt input means the same passphrase used elsewhere yields
 	// a distinct key. The literal prefix is a domain separator.
 	const input = sodium.from_string(`hermes-vault:v1:${platoonId}`);
-	const hash = sodium.crypto_generichash(16, input);
+	const hash = sodium.crypto_generichash(16, input, null, 'uint8array');
 	return hash;
 }
 
