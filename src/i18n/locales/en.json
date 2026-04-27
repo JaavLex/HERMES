@@ -82,10 +82,25 @@
 	},
 	"security": {
 		"title": "Security",
-		"subtitle": "Passkeys and vault recovery for your account.",
+		"subtitle": "Passkeys, 2FA, end-to-end encryption, and recovery for your account.",
 		"passkeysLede": "Hardware-backed second factor. Phish-proof. Tap a key or use Touch ID to sign in.",
 		"escrowEnrolled": "Recovery shards have been generated. T of N custodians can recover your private key.",
-		"escrowNotEnrolled": "No recovery enrolled. If you forget your password, your encrypted content cannot be recovered."
+		"escrowNotEnrolled": "No recovery enrolled. If you forget your password, your encrypted content cannot be recovered.",
+		"checklist": {
+			"title": "Setup checklist",
+			"passkey": "Register a passkey",
+			"totp": "Enable 2FA (TOTP)",
+			"vault": "Unlock your vault",
+			"e2ee": "Initialise platoon end-to-end encryption (owner)",
+			"escrow": "Set up recovery escrow"
+		},
+		"vault": {
+			"title": "Vault",
+			"unlocked": "Vault unlocked. Encrypted content is readable on this device.",
+			"uninitialized": "No vault keypair yet. Sign out and sign back in once to bootstrap your keypair, then return here.",
+			"lockedHint": "Vault is locked. Enter your account password to unlock encrypted content (chat, orders, recon, journal). The password never leaves your browser.",
+			"unlockFailed": "Unlock failed. Check your password."
+		}
 	},
 	"recover": {
 		"title": "Vault recovery",
