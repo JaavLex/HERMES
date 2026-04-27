@@ -45,10 +45,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      # Resolve deps so CodeQL's TS extractor can follow imports through
+      # node_modules. --ignore-scripts skips postinstall code paths that
+      # CodeQL doesn't need.
+      - run: npm ci --ignore-scripts
       - uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript
+          # JS/TS extraction is lexical, no compile required. Telling
+          # CodeQL explicitly avoids the legacy autobuilder's npm-build
+          # attempt, which can fail on type errors unrelated to security.
+          build-mode: none
       - uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:javascript-typescript'
 
   npm-audit-dev:
     name: npm audit (dev, advisory-only)
