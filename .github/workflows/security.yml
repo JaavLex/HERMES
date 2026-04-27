@@ -61,7 +61,7 @@ jobs:
       # node_modules. --ignore-scripts skips postinstall code paths that
       # CodeQL doesn't need.
       - run: npm ci --ignore-scripts
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
           # JS/TS extraction is lexical, no compile required. Telling
@@ -72,7 +72,7 @@ jobs:
       # SARIF upload fails (private repo without GitHub Advanced
       # Security) or a query times out. Findings still print to the
       # job log. Promote back to a hard gate once GHAS is enabled.
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
         continue-on-error: true
         with:
           category: '/language:javascript-typescript'
