@@ -4,6 +4,7 @@
   "version": "ALPHA-1.0",
   "description": "Military logistics management system - Readiness isn't paperwork",
   "author": "Lt Alexandre Javet",
+  "license": "Apache-2.0",
   "releaseDate": "11.12.25",
   "type": "module",
   "scripts": {

@@ -1,0 +1,41 @@
+HERMES — Military Logistics Management System
+Copyright 2025-2026 Alexandre Javet
+
+This product includes software developed by Alexandre Javet and contributors.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may
+not use this product except in compliance with the License. You may obtain
+a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+----------------------------------------------------------------------
+Third-party components
+
+This project bundles or depends on software distributed under separate
+licences. Their respective LICENCE files are located in node_modules/
+when installed. Notable runtime dependencies and their licences:
+
+  - libsodium-wrappers     (ISC)
+  - @simplewebauthn/server (MIT)
+  - @simplewebauthn/browser(MIT)
+  - argon2                 (MIT)
+  - bcrypt                 (MIT)
+  - secrets.js-grempe      (MIT)
+  - dompurify              (Apache-2.0 OR MPL-2.0)
+  - prisma                 (Apache-2.0)
+  - express                (MIT)
+  - helmet                 (MIT)
+  - react                  (MIT)
+  - react-dom              (MIT)
+  - react-i18next          (MIT)
+  - react-leaflet          (Hippocratic-2.1)
+  - leaflet                (BSD-2-Clause)
+  - vite                   (MIT)
+  - vitest                 (MIT)
+  - lucide-react           (ISC)
+  - date-fns               (MIT)
+  - jsonwebtoken           (MIT)
+
+The above is informational; the authoritative licence text for each
+dependency is shipped with that dependency in node_modules.

@@ -10,7 +10,7 @@
   ![Version](https://img.shields.io/badge/version-ALPHA--1.2-green)
   ![Release Date](https://img.shields.io/badge/release-26.04.26-blue)
   ![Security](https://img.shields.io/badge/E2EE-libsodium-purple)
-  ![License](https://img.shields.io/badge/license-Military%2FGovernment-red)
+  ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
   ![Theme](https://img.shields.io/badge/theme-light%20%2F%20dark-lightgrey)
   ![i18n](https://img.shields.io/badge/i18n-EN%20FR%20DE%20IT-orange)
   
@@ -1997,24 +1997,40 @@ Token-based military design system with dual-theme support.
 
 ## 📄 License
 
-**Military/Government Use**
+Licensed under the **Apache License, Version 2.0** — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 
-This application is designed for military logistics operations. Contact **Lt Alexandre Javet** for licensing information and usage permissions.
+```
+Copyright 2025-2026 Alexandre Javet
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+```
+
+**Why Apache-2.0:** explicit patent grant (matters for the cryptographic code paths — defends users against patent assertions over WebAuthn, X25519, AEAD constructions, etc.), permissive enough for enterprise / government / NATO procurement, and broadly compatible with downstream OSS. Contributions are accepted under the same licence; by submitting a PR you agree your contribution is licensed under Apache-2.0 (Section 5 of the licence).
+
+If your deployment context requires a different licence (e.g., classified-network distribution under restricted-rights government terms), open an issue or contact the maintainer to discuss a separate agreement.
 
 ---
 
 ## 🤝 Contributing
 
-Contributions should maintain the military operational focus and professional interface standards.
+Contributions are welcome. The project's design goals (security-first, military-grade workflow ergonomics, offline / air-gap-friendly) should be preserved — see [Security First](#-security-first) for the threat model the code is shaped around.
 
 **Contribution Guidelines**:
 
 1. Fork the repository
 2. Create a feature branch
-3. Follow existing code style
+3. Follow existing code style; run `npm run build:check` and `npm test` before submitting
 4. Add tests where applicable
-5. Update documentation
-6. Submit pull request
+5. Update documentation when behaviour changes
+6. Submit a pull request — by submitting you agree your contribution is licensed under Apache-2.0 (see [LICENSE](LICENSE), Section 5)
 
 **Priority Areas**:
 
