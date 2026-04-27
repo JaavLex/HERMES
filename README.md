@@ -20,8 +20,39 @@
 
 ---
 
+## 🛡 Security First
+
+HERMES is **not** a generic CRUD app with auth bolted on. Security is the architectural baseline — every feature is built on top of seven layered defenses, each assuming the one above it has failed. The threat model targets a high-stakes operational environment: hostile networks, hostile peers, lost devices, coerced operators.
+
+| Layer | Defenses (default-on) |
+|---|---|
+| **Credentials** | Argon2id (`m=64 MiB, t=3, p=4`) · transparent bcrypt → argon2id rehash · per-email + per-IP 5-fail lockout · strict invite-code limiter · **HIBP k-anonymity breach check on every password set** · public registration disabled |
+| **Sessions** | HttpOnly access JWT (`HS256`, 1 h) · separate refresh JWT scoped to `/api/auth/refresh` with **server-side `jtiHash` revocation registry** + replay detection · **CSRF double-submit token** auto-injected on all state-changing requests · `SameSite=strict` cookies · sudo step-up gate for sensitive ops · **TOTP (RFC 6238) 2FA** with 10 single-use Argon2id-hashed recovery codes · per-user passkey/WebAuthn with attested clone-detection counters |
+| **Transport** | Helmet baseline · per-request CSP nonce · **Trusted Types `require-trusted-types-for 'script'`** in production · HSTS (preload, 2 yr) · COOP/CORP same-origin · explicit Permissions-Policy denylist · 1 MB global body cap |
+| **Tenant isolation** | **Postgres Row-Level Security with `FORCE`** on every multi-tenant table · `withPlatoonContext` GUC bound per-request · cross-platoon reads physically impossible at the DB layer (not just the app layer) |
+| **End-to-end encryption** | libsodium · **X25519 keypair per user** with private key wrapped client-side via Argon2id-derived KEK · platoon master key generated client-side, **wrapped per-member with `crypto_box_seal`** · payloads sealed with **XChaCha20-Poly1305** AEAD · the server stores ciphertext only and cannot decrypt chat / orders / journal / recon data |
+| **Recovery** | **Shamir T-of-N escrow** (secrets.js-grempe) — shards distributed to custodians out-of-band, never uploaded · **sealed-box proof-of-possession challenge** before rekey · atomic `vault rekey + password reset` so a recovered user can sign in immediately · HIBP enforced after PoP so endpoint isn't an enumeration side-channel |
+| **Forensic** | Tamper-evident **SHA-256 hash-chain ActivityLog** with `FOR UPDATE` row-locking · **Ed25519-signed printed PDFs** (every print artefact has a verifiable signature trailer) · Morgan structured access logs |
+
+**Pipeline & supply chain:**
+
+- 🔄 **Dependabot** — weekly bumps for npm + GitHub Actions + Docker, grouped minor/patch.
+- 🔍 **CodeQL** — static analysis on every push, PR, and weekly cron.
+- 🧪 **`npm audit --audit-level=high`** in CI, fails the build on any high/critical advisory.
+- 🚨 **Gitleaks** — runs in CI **and** as a pre-commit hook; custom rules catch placeholder JWT secrets and PEM private keys.
+- 🔏 **GPG-encrypted `pg_dump` backups** — streamed, never lands on disk in plaintext.
+
+**One-page guided setup:** every operator gets a `/security` page with an ordered checklist (passkey → TOTP → vault unlock → platoon E2EE → recovery escrow), inline unlock form, and on-page E2EE bootstrap. No hunting.
+
+For exact algorithms, parameters, file paths, and threat-by-threat justification, jump to [Authentication & Security](#authentication--security).
+
+For the field-deployment hardening roadmap (TPM/HSM key custody, FIDO2-mandatory, duress flow, mTLS, off-box audit sink, self-hosted tiles), see [`docs/superpowers/plans/2026-04-27-security-phase-3.md`](docs/superpowers/plans/2026-04-27-security-phase-3.md).
+
+---
+
 ## 📋 Table of Contents
 
+- [Security First](#-security-first)
 - [Overview](#overview)
 - [Core Features](#core-features)
 - [Technology Stack](#technology-stack)
@@ -43,12 +74,13 @@
 
 ### Key Objectives
 
-- **Digitize Operations**: Replace paper-based logistics tracking
-- **Multi-Platoon System**: Secure isolated environments for different units
-- **Real-Time Collaboration**: Team-based access with invite code system
-- **Professional Documentation**: Military-standard reporting and printing
-- **Operational Security**: Role-based access control and data isolation
-- **Mobile-Responsive**: Field-ready interface for tablets and mobile devices
+- **Security-first architecture**: end-to-end encryption, Postgres row-level security, Argon2id + TOTP + WebAuthn, tamper-evident audit, signed prints, GPG-encrypted backups (see [Security First](#-security-first))
+- **Operational Security**: role-based access control + DB-enforced tenant isolation
+- **Digitize Operations**: replace paper-based logistics tracking
+- **Multi-Platoon System**: cryptographically isolated environments per unit
+- **Real-Time Collaboration**: invite-code joining + per-platoon E2EE chat
+- **Professional Documentation**: military-standard reporting and Ed25519-signed printing
+- **Mobile-Responsive**: field-ready interface for tablets and mobile devices
 
 ---
 
