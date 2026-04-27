@@ -98,15 +98,16 @@ export function useReportForm() {
 			}
 			const input = document.createElement('input');
 			input.type = 'file';
-			input.accept = 'image/*';
-			input.onchange = e => {
+			input.accept = 'image/jpeg,image/png,image/webp';
+			input.onchange = async e => {
 				const file = (e.target as HTMLInputElement).files?.[0];
-				if (file) {
-					const reader = new FileReader();
-					reader.onload = () => {
-						setFormData(prev => ({ ...prev, [field]: reader.result as string }));
-					};
-					reader.readAsDataURL(file);
+				if (!file) return;
+				try {
+					const { readSafeImage } = await import('../../utils/imageGuard');
+					const safe = await readSafeImage(file);
+					setFormData(prev => ({ ...prev, [field]: safe.dataUrl }));
+				} catch (err) {
+					alert((err as Error).message);
 				}
 			};
 			input.click();

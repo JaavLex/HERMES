@@ -1,9 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getDateFnsLocale } from '../i18n';
-import { Plus, Edit2, Trash2, Calendar, FileText } from 'lucide-react';
-import { format, startOfDay } from 'date-fns';
+import { Plus, Edit2, Trash2, Calendar, FileText, Lock } from 'lucide-react';
+import { format } from 'date-fns';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useMemberVault } from '../contexts/MemberVaultContext';
+import {
+	encryptJournalFields,
+	decryptJournalEntry,
+} from '../utils/journalCrypto';
 
 interface JournalEntry {
 	id: string;
@@ -17,12 +22,17 @@ interface JournalEntry {
 	perspectiveInstruction?: string;
 	perspectiveLogistics?: string;
 	perspectiveConduct?: string;
+	encPayload?: string | null;
+	encVersion?: number;
+	encNonce?: string | null;
 	createdAt: string;
 	updatedAt: string;
+	__locked?: boolean;
 }
 
 export default function JournalManager() {
 	const { t } = useTranslation();
+	const vault = useMemberVault();
 
 	const isMobile = useMediaQuery('(max-width: 768px)');
 
@@ -48,12 +58,46 @@ export default function JournalManager() {
 		fetchEntries();
 	}, []);
 
+	// Re-decrypt entries whenever the vault key changes (unlock or lock).
+	useEffect(() => {
+		(async () => {
+			const decrypted = await Promise.all(
+				entries.map(async e => {
+					const { viewable, locked } = await decryptJournalEntry(
+						e,
+						vault.platoonKey,
+					);
+					return { ...(viewable as JournalEntry), __locked: locked };
+				}),
+			);
+			setEntries(prev => {
+				if (prev.length !== decrypted.length) return prev;
+				const same = prev.every((p, i) => {
+					const d = decrypted[i];
+					return p.id === d.id && p.__locked === d.__locked && p.notes === d.notes;
+				});
+				return same ? prev : decrypted;
+			});
+		})();
+		// Watch the platoon master key; entry refetches handle list changes.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [vault.platoonKey]);
+
 	const fetchEntries = async () => {
 		try {
 			const response = await fetch('/api/journal');
 			if (response.ok) {
-				const data = await response.json();
-				setEntries(data);
+				const data: JournalEntry[] = await response.json();
+				const decrypted = await Promise.all(
+					data.map(async e => {
+						const { viewable, locked } = await decryptJournalEntry(
+							e,
+							vault.platoonKey,
+						);
+						return { ...(viewable as JournalEntry), __locked: locked };
+					}),
+				);
+				setEntries(decrypted);
 			} else {
 				// Mock data
 				const today = format(new Date(), 'yyyy-MM-dd');
@@ -109,14 +153,38 @@ export default function JournalManager() {
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 
+		// Sensitive content must always be written encrypted. If the active
+		// platoon's vault is not initialized, refuse the write — the owner
+		// must run the E2EE init flow first.
+		if (vault.state !== 'unlocked' || !vault.platoonKey) {
+			alert(t('vault.locked'));
+			return;
+		}
+
 		try {
 			const method = editingEntry ? 'PUT' : 'POST';
 			const url = editingEntry ? `/api/journal/${editingEntry.id}` : '/api/journal';
 
+			const encrypted = await encryptJournalFields(
+				{
+					notes: formData.notes,
+					retrospectivePersonnel: formData.retrospectivePersonnel,
+					retrospectiveInstruction: formData.retrospectiveInstruction,
+					retrospectiveLogistics: formData.retrospectiveLogistics,
+					retrospectiveConduct: formData.retrospectiveConduct,
+					perspectivePersonnel: formData.perspectivePersonnel,
+					perspectiveInstruction: formData.perspectiveInstruction,
+					perspectiveLogistics: formData.perspectiveLogistics,
+					perspectiveConduct: formData.perspectiveConduct,
+				},
+				vault.platoonKey,
+				vault.keyVersion,
+			);
+
 			const response = await fetch(url, {
 				method,
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(formData),
+				body: JSON.stringify({ date: formData.date, ...encrypted }),
 			});
 
 			if (response.ok) {
@@ -187,7 +255,7 @@ export default function JournalManager() {
 		})
 		.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-	const printEntry = (entry: JournalEntry) => {
+	const printEntry = async (entry: JournalEntry) => {
 		const esc = (s: string) =>
 			s
 				.replace(/&/g, '&amp;')
@@ -195,6 +263,43 @@ export default function JournalManager() {
 				.replace(/>/g, '&gt;')
 				.replace(/"/g, '&quot;')
 				.replace(/'/g, '&#39;');
+
+		// Build the canonical body content for signing. Hash is over the
+		// JSON shape rather than the rendered HTML so cosmetic CSS edits
+		// don't invalidate signatures.
+		const canonicalContent = JSON.stringify({
+			id: entry.id,
+			date: entry.date,
+			notes: entry.notes ?? '',
+			retrospectivePersonnel: entry.retrospectivePersonnel ?? '',
+			retrospectiveInstruction: entry.retrospectiveInstruction ?? '',
+			retrospectiveLogistics: entry.retrospectiveLogistics ?? '',
+			retrospectiveConduct: entry.retrospectiveConduct ?? '',
+			perspectivePersonnel: entry.perspectivePersonnel ?? '',
+			perspectiveInstruction: entry.perspectiveInstruction ?? '',
+			perspectiveLogistics: entry.perspectiveLogistics ?? '',
+			perspectiveConduct: entry.perspectiveConduct ?? '',
+		});
+
+		let sig: {
+			serial: string;
+			signedAt: string;
+			actorEmail: string;
+			contentHash: string;
+			signature: string;
+		} | null = null;
+		try {
+			const r = await fetch('/api/print/sign', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				credentials: 'include',
+				body: JSON.stringify({ content: canonicalContent }),
+			});
+			if (r.ok) sig = await r.json();
+		} catch {
+			// Non-fatal: print proceeds without signature.
+		}
+
 		const printWindow = window.open(
 			'',
 			'_blank',
@@ -420,6 +525,25 @@ export default function JournalManager() {
 								'common.date',
 							)}:</strong> <span class="signature-line"></span></p>
             </div>
+            ${
+							sig
+								? `
+            <div style="margin-top:24px;padding:8px 10px;border:1px solid #999;font-family:'IBM Plex Mono',monospace;font-size:9px;line-height:1.4;color:#333;word-break:break-all">
+              <div style="font-weight:bold;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px;color:#4a5d23">
+                Authenticity / non-repudiation
+              </div>
+              <div>serial: ${esc(sig.serial)}</div>
+              <div>signed-at: ${esc(sig.signedAt)}</div>
+              <div>by: ${esc(sig.actorEmail)}</div>
+              <div>sha256: ${esc(sig.contentHash)}</div>
+              <div>ed25519-sig: ${esc(sig.signature)}</div>
+              <div style="margin-top:4px;color:#777">
+                Verify against /api/print/public-key.
+              </div>
+            </div>
+            `
+								: ''
+						}
           </body>
         </html>
       `);
@@ -977,6 +1101,11 @@ export default function JournalManager() {
 						))}
 					</div>
 				)}
+			{vault.state !== 'unlocked' && entries.some(e => e.__locked) && (
+				<div className="journal-vault-banner">
+					<Lock size={14} /> {t('vault.locked')}
+				</div>
+			)}
 			</div>
 		</div>
 	);

@@ -1,6 +1,8 @@
 import express from 'express';
 import { prisma } from '../../utils/prisma.js';
-import { generateInviteCode } from '../../utils/auth.js';
+import { generateInviteCode, type AuthRequest } from '../../utils/auth.js';
+import { requireSudo } from '../../utils/sudoMode.js';
+import { logActivity } from '../../utils/activityLogger.js';
 
 const router = express.Router();
 
@@ -50,7 +52,7 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
-router.post('/:id/regenerate-invite', async (req, res) => {
+router.post('/:id/regenerate-invite', requireSudo, async (req, res) => {
   try {
     const platoon = await prisma.platoon.update({
       where: { id: req.params.id },
@@ -62,7 +64,7 @@ router.post('/:id/regenerate-invite', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireSudo, async (req, res) => {
   try {
     await prisma.platoon.delete({ where: { id: req.params.id } });
     res.status(204).end();
@@ -71,12 +73,27 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-router.post('/:id/members', async (req, res) => {
+// Membership writes are sudo-gated and audited. Granting/removing access to
+// a platoon is privilege-bearing; an admin session that's been stolen
+// should not be enough to add an attacker to a target platoon undetected.
+router.post('/:id/members', requireSudo, async (req: AuthRequest, res) => {
   const { userId, isOwner } = req.body;
-  if (!userId) return res.status(400).json({ error: 'userId is required' });
+  if (typeof userId !== 'string' || !userId) {
+    return res.status(400).json({ error: 'userId is required' });
+  }
   try {
     const membership = await prisma.platoonMembership.create({
       data: { platoonId: req.params.id, userId, isOwner: !!isOwner },
+    });
+    await logActivity({
+      platoonId: req.params.id,
+      userId: req.user?.userId,
+      module: 'PERSONNEL',
+      action: 'CREATE',
+      entityType: 'PlatoonMembership',
+      entityId: membership.userId,
+      description: `Admin ${req.user?.email ?? 'unknown'} added user ${userId} to platoon ${req.params.id}${isOwner ? ' as owner' : ''}`,
+      details: { isOwner: !!isOwner },
     });
     res.status(201).json(membership);
   } catch {
@@ -84,10 +101,19 @@ router.post('/:id/members', async (req, res) => {
   }
 });
 
-router.delete('/:id/members/:userId', async (req, res) => {
+router.delete('/:id/members/:userId', requireSudo, async (req: AuthRequest, res) => {
   try {
     await prisma.platoonMembership.delete({
       where: { userId_platoonId: { userId: req.params.userId, platoonId: req.params.id } },
+    });
+    await logActivity({
+      platoonId: req.params.id,
+      userId: req.user?.userId,
+      module: 'PERSONNEL',
+      action: 'DELETE',
+      entityType: 'PlatoonMembership',
+      entityId: req.params.userId,
+      description: `Admin ${req.user?.email ?? 'unknown'} removed user ${req.params.userId} from platoon ${req.params.id}`,
     });
     res.status(204).end();
   } catch {

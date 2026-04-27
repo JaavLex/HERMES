@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# HERMES pre-commit: run gitleaks on staged changes.
+#
+# Bypassable in emergencies with `git commit --no-verify`, but the same
+# scan runs in CI on every push, so don't use that as a long-term escape.
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  cat >&2 <<'EOF'
+[pre-commit] gitleaks not found in PATH.
+  Install: https://github.com/gitleaks/gitleaks/releases
+  Skipping secret scan — re-install gitleaks to re-enable.
+EOF
+  exit 0
+fi
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+CONFIG="$REPO_ROOT/.gitleaks.toml"
+
+GITLEAKS_ARGS=(protect --staged --redact -v)
+if [ -f "$CONFIG" ]; then
+  GITLEAKS_ARGS+=(--config "$CONFIG")
+fi
+
+if ! gitleaks "${GITLEAKS_ARGS[@]}"; then
+  cat >&2 <<'EOF'
+
+[pre-commit] gitleaks detected one or more secrets in staged changes.
+Remove the secret or rotate it before committing.
+If this is a documented false positive, add it to .gitleaks.toml [allowlist].
+EOF
+  exit 1
+fi

@@ -1,6 +1,7 @@
 import express from 'express';
 import { authenticateToken, AuthRequest } from '../utils/auth.js';
 import { requireAdmin } from '../utils/requireAdmin.js';
+import { requireSudo } from '../utils/sudoMode.js';
 
 const router = express.Router();
 
@@ -40,11 +41,12 @@ export function broadcastLog(message: string, level: 'info' | 'success' | 'warni
 
 // SSE endpoint for log streaming
 router.get('/stream', (req, res) => {
-  // Set headers for SSE
+  // Set headers for SSE. CORS handling is delegated to the global cors()
+  // middleware in server/index.ts — never override Access-Control-Allow-Origin
+  // with '*' here, since this endpoint is admin-gated and uses cookies.
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
-  res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('X-Accel-Buffering', 'no'); // Disable nginx buffering
   
   // Flush headers immediately
@@ -98,8 +100,8 @@ router.get('/recent', (req, res) => {
   res.json(recentLogs);
 });
 
-// POST endpoint to clear logs
-router.post('/clear', (req: AuthRequest, res) => {
+// POST endpoint to clear logs. Destructive — requires sudo elevation.
+router.post('/clear', requireSudo, (req: AuthRequest, res) => {
   recentLogs.length = 0;
   broadcastLog(`🗑️ Logs cleared by ${req.user?.email ?? 'unknown admin'}`, 'info');
   res.json({ success: true });

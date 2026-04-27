@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
+import { useMemberVault } from '../contexts/MemberVaultContext';
 import { Plus, Package, Calendar, Fuel, CheckCircle } from 'lucide-react';
 import logoSrc from '../assets/logo.svg';
 import { useLookups } from '../contexts/LookupsContext';
@@ -74,10 +75,18 @@ export default function LogisticalOrders() {
 	};
 
 	// Create order
+	const vault = useMemberVault();
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (form.orderItems.length === 0) {
 			alert(t('orders.addAtLeastOneItem'));
+			return;
+		}
+		// If the platoon vault is initialized but locked, the notes
+		// field would be written plaintext — refuse and tell the user.
+		// Uninitialized vault is fine: the platoon hasn't enabled E2EE.
+		if (vault.state === 'locked' && form.formData.notes?.trim()) {
+			alert(t('vault.locked'));
 			return;
 		}
 		await createOrder({ ...form.formData, orderItems: form.orderItems });

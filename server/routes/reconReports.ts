@@ -2,6 +2,7 @@ import express from 'express';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
 import { logActivity } from '../utils/activityLogger';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -10,10 +11,12 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
 
-		const reports = await prisma.reconReport.findMany({
-			where: { platoonId },
-			orderBy: { createdAt: 'desc' },
-		});
+		const reports = await withPlatoonContext(req, tx =>
+			tx.reconReport.findMany({
+				where: { platoonId },
+				orderBy: { createdAt: 'desc' },
+			}),
+		);
 
 		res.json(reports);
 	} catch (error) {
@@ -28,9 +31,9 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const report = await prisma.reconReport.findUnique({
-			where: { id, platoonId },
-		});
+		const report = await withPlatoonContext(req, tx =>
+			tx.reconReport.findUnique({ where: { id, platoonId } }),
+		);
 
 		if (!report) {
 			return res.status(404).json({ error: 'Recon report not found' });
@@ -43,7 +46,9 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	}
 });
 
-// POST /api/recon-reports - Create new recon report
+// POST /api/recon-reports - Create new recon report. Sensitive narrative
+// fields are written ciphertext when encVersion >= 1; structured fields
+// (booleans, coordinates, image refs) stay plaintext.
 router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
@@ -74,39 +79,54 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			overviewImage,
 			detailImage,
 			mapImage,
+			encPayload,
+			encVersion,
+			encNonce,
+			keyVersion,
 		} = req.body;
 
-		const report = await prisma.reconReport.create({
+		const isEncrypted = (encVersion ?? 0) >= 1;
+		if (isEncrypted && (!encPayload || !encNonce)) {
+			return res
+				.status(400)
+				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
+		}
+
+		const report = await withPlatoonContext(req, tx => tx.reconReport.create({
 			data: {
 				platoonId,
-				variantName,
+				variantName: isEncrypted ? '(encrypted)' : variantName,
 				variantRetained: variantRetained || null,
 				coordinates: coordinates || '',
-				bprDescription,
-				remarks: remarks || '',
-				missionReceived: missionReceived || '',
+				bprDescription: isEncrypted ? '' : bprDescription,
+				remarks: isEncrypted ? '' : remarks || '',
+				missionReceived: isEncrypted ? '' : missionReceived || '',
 				baseExplo: baseExplo ?? false,
 				pcCbtAct: pcCbtAct ?? false,
 				pcLogAct: pcLogAct ?? false,
 				poObs: poObs ?? false,
 				relais: relais ?? false,
 				ptLog: ptLog ?? false,
-				autre: autre || '',
+				autre: isEncrypted ? '' : autre || '',
 				parBpc: parBpc ?? false,
-				liaisons: liaisons || '',
-				capacityDuration: capacityDuration || '',
-				approcheFuite: approcheFuite || '',
-				camouflageSurete: camouflageSurete || '',
-				logistique: logistique || '',
-				forces: forces || '',
-				faiblesses: faiblesses || '',
-				divers: divers || '',
-				ownerContact: ownerContact || '',
+				liaisons: isEncrypted ? '' : liaisons || '',
+				capacityDuration: isEncrypted ? '' : capacityDuration || '',
+				approcheFuite: isEncrypted ? '' : approcheFuite || '',
+				camouflageSurete: isEncrypted ? '' : camouflageSurete || '',
+				logistique: isEncrypted ? '' : logistique || '',
+				forces: isEncrypted ? '' : forces || '',
+				faiblesses: isEncrypted ? '' : faiblesses || '',
+				divers: isEncrypted ? '' : divers || '',
+				ownerContact: isEncrypted ? '' : ownerContact || '',
 				overviewImage,
 				detailImage,
 				mapImage,
+				encPayload: isEncrypted ? encPayload : null,
+				encVersion: encVersion ?? 0,
+				encNonce: isEncrypted ? encNonce : null,
+				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion ?? 0 : 0,
 			},
-		});
+		}));
 
 		await logActivity({
 			platoonId,
@@ -133,10 +153,11 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		// Verify the report exists and belongs to this platoon
-		const existing = await prisma.reconReport.findUnique({
-			where: { id, platoonId },
-		});
+		// Verify the report exists and belongs to this platoon. Reads
+		// inside withPlatoonContext so RLS rejects cross-platoon access.
+		const existing = await withPlatoonContext(req, tx =>
+			tx.reconReport.findUnique({ where: { id, platoonId } }),
+		);
 
 		if (!existing) {
 			return res.status(404).json({ error: 'Recon report not found' });
@@ -169,39 +190,54 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			overviewImage,
 			detailImage,
 			mapImage,
+			encPayload,
+			encVersion,
+			encNonce,
+			keyVersion,
 		} = req.body;
 
-		const report = await prisma.reconReport.update({
+		const isEncrypted = (encVersion ?? 0) >= 1;
+		if (isEncrypted && (!encPayload || !encNonce)) {
+			return res
+				.status(400)
+				.json({ error: 'encPayload and encNonce required when encVersion >= 1' });
+		}
+
+		const report = await withPlatoonContext(req, tx => tx.reconReport.update({
 			where: { id },
 			data: {
-				variantName,
+				variantName: isEncrypted ? '(encrypted)' : variantName,
 				variantRetained: variantRetained || null,
 				coordinates,
-				bprDescription,
-				remarks,
-				missionReceived,
+				bprDescription: isEncrypted ? '' : bprDescription,
+				remarks: isEncrypted ? '' : remarks,
+				missionReceived: isEncrypted ? '' : missionReceived,
 				baseExplo,
 				pcCbtAct,
 				pcLogAct,
 				poObs,
 				relais,
 				ptLog,
-				autre,
+				autre: isEncrypted ? '' : autre,
 				parBpc,
-				liaisons,
-				capacityDuration,
-				approcheFuite,
-				camouflageSurete,
-				logistique,
-				forces,
-				faiblesses,
-				divers,
-				ownerContact,
+				liaisons: isEncrypted ? '' : liaisons,
+				capacityDuration: isEncrypted ? '' : capacityDuration,
+				approcheFuite: isEncrypted ? '' : approcheFuite,
+				camouflageSurete: isEncrypted ? '' : camouflageSurete,
+				logistique: isEncrypted ? '' : logistique,
+				forces: isEncrypted ? '' : forces,
+				faiblesses: isEncrypted ? '' : faiblesses,
+				divers: isEncrypted ? '' : divers,
+				ownerContact: isEncrypted ? '' : ownerContact,
 				overviewImage,
 				detailImage,
 				mapImage,
+				encPayload: isEncrypted ? encPayload : null,
+				encVersion: encVersion ?? 0,
+				encNonce: isEncrypted ? encNonce : null,
+				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion ?? 0 : 0,
 			},
-		});
+		}));
 
 		await logActivity({
 			platoonId,
@@ -228,18 +264,17 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		// Verify the report exists and belongs to this platoon
-		const existing = await prisma.reconReport.findUnique({
-			where: { id, platoonId },
-		});
+		// Verify the report exists and belongs to this platoon. Reads
+		// inside withPlatoonContext so RLS rejects cross-platoon access.
+		const existing = await withPlatoonContext(req, tx =>
+			tx.reconReport.findUnique({ where: { id, platoonId } }),
+		);
 
 		if (!existing) {
 			return res.status(404).json({ error: 'Recon report not found' });
 		}
 
-		await prisma.reconReport.delete({
-			where: { id },
-		});
+		await withPlatoonContext(req, tx => tx.reconReport.delete({ where: { id } }));
 
 		await logActivity({
 			platoonId,

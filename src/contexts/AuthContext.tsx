@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { API_ENDPOINTS } from '../config/api';
+import { useMemberVault } from './MemberVaultContext';
 
 interface Platoon {
 	id: string;
@@ -16,12 +17,24 @@ interface User {
 	role: 'USER' | 'ADMIN';
 }
 
+interface TotpStep {
+	requiresTotp: true;
+	totpToken: string;
+}
+
 interface AuthContextType {
 	user: User | null;
 	currentPlatoon: Platoon | null;
 	platoons: Platoon[];
 	loading: boolean;
-	login: (email: string, password: string) => Promise<void>;
+	/** Returns a step descriptor when TOTP is required, otherwise null on full success. */
+	login: (email: string, password: string) => Promise<TotpStep | null>;
+	/** Complete a TOTP-gated login. Either `code` (6-digit) or `recoveryCode`. */
+	loginCompleteTotp: (
+		totpToken: string,
+		password: string,
+		input: { code?: string; recoveryCode?: string },
+	) => Promise<void>;
 	register: (data: RegisterData) => Promise<void>;
 	logout: () => Promise<void>;
 	switchPlatoon: (platoonId: string) => Promise<void>;
@@ -47,6 +60,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const [currentPlatoon, setCurrentPlatoon] = useState<Platoon | null>(null);
 	const [platoons, setPlatoons] = useState<Platoon[]>([]);
 	const [loading, setLoading] = useState(true);
+	// Keep a reference to the member vault so login can bootstrap or
+	// unlock the user's keypair using the password they just entered.
+	const vault = useMemberVault();
 
 	// Verify token on mount
 	useEffect(() => {
@@ -72,7 +88,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		}
 	};
 
-	const login = async (email: string, password: string) => {
+	const finishLoginSession = async (data: {
+		user: User;
+		currentPlatoon: Platoon | null;
+		platoons: Platoon[];
+	}, password: string) => {
+		setUser({ ...data.user, role: data.user.role ?? 'USER' });
+		setCurrentPlatoon(data.currentPlatoon);
+		setPlatoons(data.platoons);
+		try {
+			await vault.unlockWithPassword(password);
+			if (data.currentPlatoon?.id) {
+				await vault.bindPlatoon(data.currentPlatoon.id);
+			}
+		} catch (e) {
+			console.warn('Vault unlock failed:', e);
+		}
+	};
+
+	const login = async (
+		email: string,
+		password: string,
+	): Promise<TotpStep | null> => {
 		const response = await fetch(API_ENDPOINTS.auth.login, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -86,9 +123,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		}
 
 		const data = await response.json();
-		setUser({ ...data.user, role: data.user.role ?? 'USER' });
-		setCurrentPlatoon(data.currentPlatoon);
-		setPlatoons(data.platoons);
+		if (data?.requiresTotp && data?.totpToken) {
+			return { requiresTotp: true, totpToken: data.totpToken };
+		}
+		await finishLoginSession(data, password);
+		return null;
+	};
+
+	const loginCompleteTotp = async (
+		totpToken: string,
+		password: string,
+		input: { code?: string; recoveryCode?: string },
+	) => {
+		const response = await fetch('/api/auth/login/totp', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'include',
+			body: JSON.stringify({ totpToken, ...input }),
+		});
+		if (!response.ok) {
+			const error = await response.json().catch(() => ({}));
+			throw new Error(error.error || 'TOTP verification failed');
+		}
+		const data = await response.json();
+		await finishLoginSession(data, password);
 	};
 
 	const register = async (registerData: RegisterData) => {
@@ -125,6 +183,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 		const data = await response.json();
 		setCurrentPlatoon(data.currentPlatoon);
+		// Re-bind the vault to the newly active platoon. The page reload
+		// below will rerun this anyway, but we update state in case the
+		// reload is suppressed.
+		try {
+			await vault.bindPlatoon(platoonId);
+		} catch {
+			/* non-fatal */
+		}
 
 		// Refresh page to load new platoon data
 		window.location.reload();
@@ -180,6 +246,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			method: 'POST',
 			credentials: 'include',
 		});
+		// Wipe in-memory key material before clearing user state.
+		vault.lock();
 		setUser(null);
 		setCurrentPlatoon(null);
 		setPlatoons([]);
@@ -193,6 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				platoons,
 				loading,
 				login,
+				loginCompleteTotp,
 				register,
 				logout,
 				switchPlatoon,

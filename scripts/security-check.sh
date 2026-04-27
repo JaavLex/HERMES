@@ -42,6 +42,8 @@ if [ -f ".env.production" ]; then
         check_fail "JWT_SECRET not set"
     elif [ ${#JWT_SECRET} -lt 64 ]; then
         check_warn "JWT_SECRET should be at least 64 characters (current: ${#JWT_SECRET})"
+    elif echo "$JWT_SECRET" | grep -qiE '(your_super_secure|change.?in.?production|changeme|placeholder|^secret$)'; then
+        check_fail "JWT_SECRET is still a placeholder value"
     else
         check_pass "JWT_SECRET is strong (${#JWT_SECRET} characters)"
     fi
@@ -114,8 +116,10 @@ fi
 echo ""
 
 # 5. SSL Certificate Check
+# Bash's `[ -f "/path/with/glob/*" ]` does NOT expand the glob — use compgen.
 echo "Checking SSL configuration..."
-if [ -f "/etc/letsencrypt/live/*/fullchain.pem" ] || [ -f "/etc/ssl/certs/hermes.crt" ]; then
+if compgen -G "/etc/letsencrypt/live/*/fullchain.pem" > /dev/null 2>&1 || \
+   [ -f "/etc/ssl/certs/hermes.crt" ]; then
     check_pass "SSL certificate found"
 else
     check_warn "SSL certificate not found - HTTPS not configured"
@@ -196,7 +200,6 @@ fi
 echo ""
 echo "===================================="
 echo "Summary:"
-echo -e "${GREEN}✓ Passed checks${NC}: $(($(grep -c "✓" <<< "$(eval echo $(check_pass test))" || echo 0)))"
 echo -e "${RED}✗ Failed checks${NC}: $ERRORS"
 echo -e "${YELLOW}⚠ Warnings${NC}: $WARNINGS"
 echo ""

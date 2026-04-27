@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -21,10 +22,10 @@ interface OrderItem {
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const orders = await prisma.logisticalOrder.findMany({
+		const orders = await withPlatoonContext(req, tx => tx.logisticalOrder.findMany({
 			where: { platoonId },
 			orderBy: { orderDate: 'desc' },
-		});
+		}));
 		// Map platoonName to platoon for frontend compatibility
 		const mappedOrders = orders.map(order => ({
 			...order,
@@ -42,9 +43,9 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
-		const order = await prisma.logisticalOrder.findUnique({
-			where: { id, platoonId },
-		});
+		const order = await withPlatoonContext(req, tx =>
+			tx.logisticalOrder.findUnique({ where: { id, platoonId } }),
+		);
 		if (!order) {
 			return res.status(404).json({ error: 'Order not found' });
 		}
@@ -72,7 +73,17 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 			personInChargeName,
 			notes,
 			orderItems,
+			encNotes,
+			encVersion,
+			encNonce,
+			keyVersion,
 		} = req.body;
+		const isEncrypted = (encVersion ?? 0) >= 1;
+		if (isEncrypted && (!encNotes || !encNonce)) {
+			return res
+				.status(400)
+				.json({ error: 'encNotes and encNonce required when encVersion >= 1' });
+		}
 
 		if (!orderDate || !platoon || !company || !personInChargeName) {
 			return res.status(400).json({
@@ -104,8 +115,12 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				company,
 				personInChargeRank,
 				personInChargeName,
-				notes,
+				notes: isEncrypted ? null : notes,
 				orderItems: JSON.stringify(items),
+				encNotes: isEncrypted ? encNotes : null,
+				encVersion: encVersion ?? 0,
+				encNonce: isEncrypted ? encNonce : null,
+				keyVersion: (encVersion ?? 0) >= 2 ? keyVersion ?? 0 : 0,
 			},
 		});
 

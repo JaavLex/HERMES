@@ -8032,3 +8032,692 @@ textarea::-moz-placeholder {
 @media (max-width: 480px) {
 	.hermes-auth__foot { flex-direction: column; gap: 4px; }
 }
+
+/* ======================================================================
+   Watermark — anti-exfiltration overlay
+   Repeating diagonal label behind UI. Visible in screenshots; the leaker
+   identifies themselves. Tuned low enough to not impair readability.
+   ====================================================================== */
+.hms-watermark {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+	z-index: 9998;
+	overflow: hidden;
+	mix-blend-mode: overlay;
+}
+.hms-watermark__inner {
+	position: absolute;
+	top: -50%;
+	left: -50%;
+	width: 200%;
+	height: 200%;
+	transform: rotate(-22deg);
+	display: grid;
+	grid-template-columns: repeat(8, 1fr);
+	gap: 56px 92px;
+	padding: 56px;
+	color: var(--text);
+	opacity: 0.045;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	user-select: none;
+}
+:root[data-theme='light'] .hms-watermark { mix-blend-mode: multiply; }
+:root[data-theme='light'] .hms-watermark__inner { opacity: 0.06; }
+.hms-watermark__cell { line-height: 1; }
+
+/* ======================================================================
+   Vault unlock prompt — modal for entering the platoon passphrase.
+   Restrained, matches dark/light design system.
+   ====================================================================== */
+.vault-prompt {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	background: rgba(0, 0, 0, 0.55);
+	display: grid;
+	place-items: center;
+	padding: 16px;
+}
+.vault-prompt__panel {
+	background: var(--surface);
+	border: 1px solid var(--hairline-strong);
+	width: min(420px, 100%);
+	padding: 24px;
+	box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+}
+.vault-prompt__head {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--olive);
+	margin-bottom: 10px;
+}
+.vault-prompt__lede {
+	margin: 0 0 16px;
+	color: var(--text-2);
+	font-size: 13px;
+	line-height: 1.5;
+}
+.vault-prompt__error {
+	margin-bottom: 12px;
+	padding: 8px 10px;
+	background: var(--red-soft);
+	border-left: 2px solid var(--red);
+	color: var(--red);
+	font-size: 12px;
+}
+.vault-prompt__form {
+	display: grid;
+	gap: 12px;
+}
+.vault-prompt__label {
+	display: grid;
+	gap: 6px;
+	font-size: 12px;
+	color: var(--text-2);
+	font-weight: 500;
+}
+.vault-prompt__input {
+	width: 100%;
+	padding: 10px 12px;
+	background: var(--bg) !important;
+	border: 1px solid var(--hairline-strong) !important;
+	border-radius: 4px;
+	color: var(--text) !important;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 14px;
+	outline: none;
+}
+.vault-prompt__input:focus {
+	border-color: var(--olive) !important;
+	box-shadow: 0 0 0 3px var(--olive-soft);
+}
+.vault-prompt__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 4px;
+}
+.vault-prompt__btn-primary,
+.vault-prompt__btn-secondary {
+	padding: 9px 14px;
+	border-radius: 4px;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	border: 1px solid transparent;
+}
+.vault-prompt__btn-primary {
+	background: var(--olive);
+	color: var(--olive-ink);
+	border-color: var(--olive);
+}
+.vault-prompt__btn-primary:hover:not(:disabled) {
+	background: var(--olive-2);
+}
+.vault-prompt__btn-primary:disabled {
+	opacity: 0.55;
+	cursor: progress;
+}
+.vault-prompt__btn-secondary {
+	background: transparent;
+	color: var(--text-2);
+	border-color: var(--hairline-strong);
+}
+.vault-prompt__btn-secondary:hover:not(:disabled) {
+	background: var(--surface-hover);
+}
+.vault-prompt__hint {
+	margin: 14px 0 0;
+	font-size: 11px;
+	color: var(--muted);
+	line-height: 1.5;
+}
+
+/* Encrypted-message indicator inside chat */
+.chat-msg__locked {
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 12px;
+	color: var(--muted);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.chat-vault-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--hairline);
+	background: var(--surface-2);
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.chat-vault-bar.is-locked { color: var(--amber); }
+.chat-vault-bar.is-unlocked { color: var(--olive); }
+.chat-vault-bar button {
+	margin-left: auto;
+	background: transparent;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	color: inherit;
+	padding: 3px 8px;
+	font: inherit;
+	cursor: pointer;
+}
+
+.hermes-auth__submit--secondary {
+	margin-top: 8px;
+	background: transparent;
+	color: var(--text-2);
+	border-color: var(--hairline-strong);
+}
+.hermes-auth__submit--secondary:hover:not(:disabled) {
+	background: var(--surface-hover);
+	border-color: var(--olive);
+	color: var(--text);
+}
+
+.journal-vault-banner {
+	position: sticky;
+	bottom: 12px;
+	margin: 12px auto 0;
+	padding: 8px 12px;
+	max-width: 420px;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	background: var(--amber-soft);
+	border-left: 2px solid var(--amber);
+	color: var(--amber);
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.journal-vault-banner button {
+	background: transparent;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	color: inherit;
+	padding: 3px 8px;
+	font: inherit;
+	cursor: pointer;
+}
+
+/* ======================================================================
+   E2EE init panel — owner action to wrap the platoon master key for
+   each member.
+   ====================================================================== */
+.e2ee-init {
+	background: var(--surface);
+	border: 1px solid var(--hairline);
+	padding: 18px;
+	display: grid;
+	gap: 12px;
+}
+.e2ee-init__head {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--olive);
+}
+.e2ee-init__lede {
+	margin: 0;
+	color: var(--text-2);
+	font-size: 13px;
+}
+.e2ee-init__members {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 4px;
+	max-height: 220px;
+	overflow-y: auto;
+	border: 1px solid var(--hairline);
+	padding: 8px 12px;
+}
+.e2ee-init__members li {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	font-size: 13px;
+	gap: 12px;
+	padding: 4px 0;
+}
+.e2ee-init__members .muted { color: var(--muted); margin-left: 6px; font-size: 12px; }
+.e2ee-init__status .ok {
+	color: var(--olive);
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.06em;
+}
+.e2ee-init__status .warn {
+	color: var(--amber);
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.06em;
+}
+.e2ee-init__btn {
+	padding: 10px 14px;
+	background: var(--olive);
+	color: var(--olive-ink);
+	border: 1px solid var(--olive);
+	border-radius: 4px;
+	font-weight: 600;
+	font-size: 13px;
+	cursor: pointer;
+}
+.e2ee-init__btn:hover:not(:disabled) { background: var(--olive-2); }
+.e2ee-init__btn:disabled { opacity: 0.55; cursor: progress; }
+.e2ee-init__error {
+	padding: 8px 10px;
+	background: var(--amber-soft);
+	border-left: 2px solid var(--amber);
+	color: var(--amber);
+	font-size: 12px;
+}
+.e2ee-init__success {
+	padding: 8px 10px;
+	background: var(--olive-soft);
+	border-left: 2px solid var(--olive);
+	color: var(--olive);
+	font-size: 12px;
+}
+.e2ee-init__hint {
+	margin: 0;
+	font-size: 11px;
+	color: var(--muted);
+}
+
+.e2ee-init__btn--secondary {
+	background: transparent;
+	color: var(--text-2);
+	border: 1px solid var(--hairline-strong);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.e2ee-init__btn--secondary:hover:not(:disabled) {
+	background: var(--surface-hover);
+	border-color: var(--olive);
+	color: var(--text);
+}
+
+/* ======================================================================
+   Vault escrow panel — Shamir-secret-sharing setup UI.
+   ====================================================================== */
+.escrow-panel {
+	background: var(--surface);
+	border: 1px solid var(--hairline);
+	padding: 18px;
+	display: grid;
+	gap: 12px;
+}
+.escrow-panel__head {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--olive);
+}
+.escrow-panel__lede {
+	margin: 0;
+	color: var(--text-2);
+	font-size: 13px;
+	line-height: 1.5;
+}
+.escrow-panel__params {
+	display: flex;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+.escrow-panel__params label {
+	display: grid;
+	gap: 4px;
+	font-size: 12px;
+	color: var(--text-2);
+}
+.escrow-panel__params input {
+	width: 90px;
+	padding: 6px 8px;
+	background: var(--bg) !important;
+	border: 1px solid var(--hairline-strong) !important;
+	border-radius: 4px;
+	color: var(--text) !important;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 13px;
+}
+.escrow-panel__error {
+	padding: 8px 10px;
+	background: var(--red-soft);
+	border-left: 2px solid var(--red);
+	color: var(--red);
+	font-size: 12px;
+}
+.escrow-panel__warn {
+	padding: 8px 10px;
+	background: var(--amber-soft);
+	border-left: 2px solid var(--amber);
+	color: var(--amber);
+	font-size: 12px;
+	margin: 0;
+}
+.escrow-panel__shards {
+	margin: 12px 0;
+	padding: 12px 16px;
+	border: 1px solid var(--hairline-strong);
+	background: var(--bg);
+	max-height: 320px;
+	overflow-y: auto;
+	list-style: none;
+}
+.escrow-panel__shards li {
+	display: flex;
+	gap: 10px;
+	padding: 6px 0;
+	border-bottom: 1px dashed var(--hairline);
+	align-items: flex-start;
+}
+.escrow-panel__shards li:last-child { border-bottom: 0; }
+.escrow-panel__shard-no {
+	font-family: 'IBM Plex Mono', monospace;
+	color: var(--muted);
+	font-size: 11px;
+	min-width: 24px;
+}
+.escrow-panel__shards code {
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	color: var(--text);
+	word-break: break-all;
+	flex: 1;
+}
+.escrow-panel__btn {
+	padding: 9px 14px;
+	background: var(--olive);
+	color: var(--olive-ink);
+	border: 1px solid var(--olive);
+	border-radius: 4px;
+	font-weight: 600;
+	font-size: 13px;
+	cursor: pointer;
+}
+.escrow-panel__btn:hover:not(:disabled) { background: var(--olive-2); }
+.escrow-panel__btn:disabled { opacity: 0.55; cursor: progress; }
+.escrow-panel__btn-secondary {
+	padding: 9px 14px;
+	background: transparent;
+	color: var(--text-2);
+	border: 1px solid var(--hairline-strong);
+	border-radius: 4px;
+	font-weight: 600;
+	font-size: 13px;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.escrow-panel__btn-secondary:hover { background: var(--surface-hover); }
+
+.security-section {
+	margin-top: 24px;
+	padding: 18px;
+	background: var(--surface);
+	border: 1px solid var(--hairline);
+	display: grid;
+	gap: 12px;
+}
+.security-section h2 {
+	margin: 0;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--text);
+}
+.security-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 6px;
+}
+.security-list li {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 12px;
+	border: 1px solid var(--hairline);
+	font-size: 13px;
+}
+.security-list .muted { color: var(--muted); font-size: 11px; }
+.security-error {
+	padding: 8px 10px;
+	background: var(--red-soft);
+	border-left: 2px solid var(--red);
+	color: var(--red);
+	font-size: 12px;
+}
+
+.security-checklist {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 6px;
+}
+.security-checklist__item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border: 1px solid var(--hairline);
+	background: var(--surface-alt, var(--surface));
+	font-size: 13px;
+}
+.security-checklist__item--done {
+	color: var(--muted);
+	background: transparent;
+}
+.security-checklist__item--done .security-checklist__label {
+	text-decoration: line-through;
+}
+.security-checklist__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+}
+.security-checklist__item--done .security-checklist__icon {
+	color: var(--olive, #6b8e23);
+}
+.security-checklist__num {
+	font-variant-numeric: tabular-nums;
+	color: var(--muted);
+	min-width: 18px;
+}
+.security-checklist__label {
+	color: inherit;
+	text-decoration: none;
+	border-bottom: 1px dashed transparent;
+}
+.security-checklist__label:hover {
+	border-bottom-color: var(--hairline);
+}
+
+.security-vault-form {
+	display: grid;
+	gap: 8px;
+}
+.security-vault-form__label {
+	display: grid;
+	gap: 4px;
+	font-size: 12px;
+	color: var(--muted);
+}
+.security-vault-form__input {
+	padding: 8px 10px;
+	border: 1px solid var(--hairline);
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	max-width: 360px;
+}
+.security-vault-form__input:focus {
+	outline: 1px solid var(--olive, #6b8e23);
+}
+
+.hermes-auth__recover {
+	margin-top: 18px;
+	font-size: 12px;
+	text-align: center;
+	color: var(--muted);
+}
+.hermes-auth__recover a {
+	color: var(--olive);
+	text-decoration: none;
+	border-bottom: 1px dashed var(--olive);
+}
+.hermes-auth__recover a:hover { color: var(--olive-2); }
+
+/* Recovery page */
+.recover-page {
+	min-height: 100vh;
+	background: var(--bg);
+	color: var(--text);
+	display: grid;
+	place-items: center;
+	padding: 32px 16px;
+	font-family: 'IBM Plex Sans', sans-serif;
+}
+.recover-page__panel {
+	background: var(--surface);
+	border: 1px solid var(--hairline-strong);
+	width: min(520px, 100%);
+	padding: 28px;
+	display: grid;
+	gap: 14px;
+}
+.recover-page__head {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 11px;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	color: var(--olive);
+}
+.recover-page__lede {
+	margin: 0;
+	font-size: 13px;
+	color: var(--text-2);
+	line-height: 1.5;
+}
+.recover-page__hint {
+	margin: 0;
+	font-size: 12px;
+	color: var(--muted);
+}
+.recover-page__error {
+	padding: 9px 11px;
+	background: var(--red-soft);
+	border-left: 2px solid var(--red);
+	color: var(--red);
+	font-size: 13px;
+}
+.recover-page__form {
+	display: grid;
+	gap: 12px;
+}
+.recover-page__form label {
+	display: grid;
+	gap: 4px;
+	font-size: 12px;
+	color: var(--text-2);
+	font-weight: 500;
+}
+.recover-page__input {
+	padding: 10px 12px;
+	background: var(--bg) !important;
+	border: 1px solid var(--hairline-strong) !important;
+	border-radius: 4px;
+	color: var(--text) !important;
+	font-family: inherit;
+	font-size: 14px;
+	outline: none;
+}
+.recover-page__input:focus {
+	border-color: var(--olive) !important;
+	box-shadow: 0 0 0 3px var(--olive-soft);
+}
+.recover-page__textarea {
+	font-family: 'IBM Plex Mono', monospace;
+	font-size: 12px;
+	line-height: 1.5;
+	resize: vertical;
+}
+.recover-page__btn,
+.recover-page__btn-secondary {
+	padding: 10px 16px;
+	border-radius: 4px;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	text-decoration: none;
+}
+.recover-page__btn {
+	background: var(--olive);
+	color: var(--olive-ink);
+	border: 1px solid var(--olive);
+}
+.recover-page__btn:hover:not(:disabled) { background: var(--olive-2); }
+.recover-page__btn:disabled { opacity: 0.55; cursor: progress; }
+.recover-page__btn-secondary {
+	background: transparent;
+	color: var(--text-2);
+	border: 1px solid var(--hairline-strong);
+}
+.recover-page__btn-secondary:hover { background: var(--surface-hover); }
+.recover-page__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+.recover-page__success {
+	display: grid;
+	gap: 16px;
+	text-align: center;
+	padding: 16px;
+	background: var(--olive-soft);
+	border-left: 2px solid var(--olive);
+	color: var(--olive);
+}

@@ -117,56 +117,10 @@ router.get('/entity/:entityId', authenticateToken, async (req: AuthRequest, res)
 	}
 });
 
-// POST /api/activity-log - Create new log entry
-router.post('/', async (req, res) => {
-	try {
-		const {
-			module,
-			action,
-			entityType,
-			entityId,
-			entityName,
-			description,
-			details,
-		} = req.body;
-
-		const log = await prisma.activityLog.create({
-			data: {
-				module,
-				action,
-				entityType,
-				entityId,
-				entityName,
-				description,
-				details: details ? JSON.stringify(details) : null,
-			},
-		});
-
-		res.status(201).json(log);
-	} catch (error) {
-		console.error('Error creating activity log:', error);
-		res.status(500).json({ error: 'Failed to create activity log' });
-	}
-});
-
-// DELETE /api/activity-log/clear - Clear old logs (optional, for maintenance)
-router.delete('/clear', async (req, res) => {
-	try {
-		const { daysOld = '30' } = req.query;
-		const cutoffDate = new Date();
-		cutoffDate.setDate(cutoffDate.getDate() - parseInt(daysOld as string));
-
-		const result = await prisma.activityLog.deleteMany({
-			where: {
-				timestamp: { lt: cutoffDate },
-			},
-		});
-
-		res.json({ deleted: result.count });
-	} catch (error) {
-		console.error('Error clearing old logs:', error);
-		res.status(500).json({ error: 'Failed to clear old logs' });
-	}
-});
+// Activity logs are append-only and chained (see server/utils/activityLogger.ts).
+// Direct create/delete endpoints would let callers forge or break the chain,
+// so writes go exclusively through `logActivity()` from authenticated handlers.
+// Retention/truncation, if ever needed, must preserve chain continuity and
+// belongs in an offline maintenance script — not an HTTP route.
 
 export default router;

@@ -1,7 +1,11 @@
 import express from 'express';
-import bcrypt from 'bcryptjs';
 import { prisma } from '../../utils/prisma.js';
-import { type AuthRequest } from '../../utils/auth.js';
+import { hashPassword, type AuthRequest } from '../../utils/auth.js';
+import { requireSudo, verifySudoToken } from '../../utils/sudoMode.js';
+import {
+  enforcePasswordPolicy,
+  PasswordPolicyError,
+} from '../../utils/passwordPolicy.js';
 
 const router = express.Router();
 
@@ -14,6 +18,11 @@ const SAFE_USER = {
   createdAt: true,
   updatedAt: true,
 };
+
+function policyError(res: express.Response, err: PasswordPolicyError) {
+  const status = err.code === 'HIBP_UNREACHABLE' ? 503 : 400;
+  return res.status(status).json({ error: err.message, code: err.code });
+}
 
 router.get('/', async (_req, res) => {
   const users = await prisma.user.findMany({
@@ -37,15 +46,18 @@ router.post('/', async (req, res) => {
   if (!email || !password || !firstName || !lastName) {
     return res.status(400).json({ error: 'email, password, firstName, lastName are required' });
   }
-  if (password.length < 8) {
-    return res.status(400).json({ error: 'Password must be at least 8 characters' });
-  }
   if (role && role !== 'USER' && role !== 'ADMIN') {
     return res.status(400).json({ error: 'role must be USER or ADMIN' });
   }
+  try {
+    await enforcePasswordPolicy(password, 'admin-user-create');
+  } catch (err) {
+    if (err instanceof PasswordPolicyError) return policyError(res, err);
+    throw err;
+  }
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) return res.status(409).json({ error: 'Email already in use' });
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await hashPassword(password);
   const user = await prisma.user.create({
     data: { email, passwordHash, firstName, lastName, role: role ?? 'USER' },
     select: SAFE_USER,
@@ -53,8 +65,21 @@ router.post('/', async (req, res) => {
   res.status(201).json(user);
 });
 
-router.patch('/:id', async (req, res) => {
+// PATCH a user. Identity-only edits (email/firstName/lastName) require admin.
+// Privilege-affecting edits (role, password) additionally require sudo
+// elevation — a stolen admin session shouldn't be enough to escalate another
+// user to ADMIN or to take over their account.
+router.patch('/:id', async (req: AuthRequest, res) => {
   const { email, firstName, lastName, role, password } = req.body;
+  if (role !== undefined || password !== undefined) {
+    const sudoCookie = req.cookies?.sudo;
+    if (!req.user || !sudoCookie || !verifySudoToken(sudoCookie, req.user.userId)) {
+      return res.status(403).json({
+        error: 'Sudo mode required for role or password changes',
+        code: 'SUDO_REQUIRED',
+      });
+    }
+  }
   const data: Record<string, unknown> = {};
   if (email !== undefined) data.email = email;
   if (firstName !== undefined) data.firstName = firstName;
@@ -66,8 +91,13 @@ router.patch('/:id', async (req, res) => {
     data.role = role;
   }
   if (password !== undefined) {
-    if (password.length < 8) return res.status(400).json({ error: 'Password too short' });
-    data.passwordHash = await bcrypt.hash(password, 10);
+    try {
+      await enforcePasswordPolicy(password, 'admin-user-update');
+    } catch (err) {
+      if (err instanceof PasswordPolicyError) return policyError(res, err);
+      throw err;
+    }
+    data.passwordHash = await hashPassword(password);
   }
   try {
     const user = await prisma.user.update({
@@ -81,7 +111,7 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req: AuthRequest, res) => {
+router.delete('/:id', requireSudo, async (req: AuthRequest, res) => {
   if (req.user?.userId === req.params.id) {
     return res.status(400).json({ error: 'You cannot delete your own account' });
   }

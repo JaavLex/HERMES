@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger.js';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -187,13 +188,13 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 		}
 		where.platoonId = platoonId;
 
-		const bookings = await prisma.trailerBooking.findMany({
+		const bookings = await withPlatoonContext(req, tx => tx.trailerBooking.findMany({
 			where,
 			include: {
 				trailer: true,
 			},
 			orderBy: { startDate: 'asc' },
-		});
+		}));
 
 		res.json(bookings);
 	} catch (error) {

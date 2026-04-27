@@ -97,6 +97,7 @@ export default function Layout({ children }: LayoutProps) {
 		{ to: '/supplies', icon: Package, label: 'nav.supplies' },
 		{ to: '/journal', icon: BookOpen, label: 'nav.journal' },
 		{ to: '/activity', icon: History, label: 'nav.history' },
+		{ to: '/security', icon: Shield, label: 'security.title' },
 		...(isAdmin ? [{ to: '/admindash', icon: Shield, label: 'admin.title' }] : []),
 	];
 

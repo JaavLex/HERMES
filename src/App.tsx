@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LookupsProvider } from './contexts/LookupsContext';
+import {
+	MemberVaultProvider,
+	useMemberVault,
+} from './contexts/MemberVaultContext';
 import { AdminGuard } from './components/admin/AdminGuard';
 import AdminLayout from './layouts/AdminLayout';
 import { SplashScreen } from './components/SplashScreen';
@@ -20,6 +24,9 @@ import CalendarView from './pages/CalendarView';
 import Organigram from './pages/Organigram';
 import ReconReports from './pages/ReconReports';
 import ActivityLogViewer from './components/ActivityLogViewer';
+import Watermark from './components/Watermark';
+import SecuritySettings from './pages/SecuritySettings';
+import RecoverVault from './pages/RecoverVault';
 import StatsAdmin from './pages/admin/StatsAdmin';
 import UsersAdmin from './pages/admin/UsersAdmin';
 import PlatoonsAdmin from './pages/admin/PlatoonsAdmin';
@@ -40,6 +47,7 @@ function App() {
 	}
 
 	return (
+		<MemberVaultProvider>
 		<AuthProvider>
 			<LookupsProvider>
 				<AuthGuard>
@@ -82,6 +90,7 @@ function App() {
 										<Route path="/journal" element={<JournalManager />} />
 										<Route path="/calendar" element={<CalendarView />} />
 										<Route path="/activity" element={<ActivityLogPage />} />
+										<Route path="/security" element={<SecuritySettings />} />
 									</Routes>
 								</Layout>
 							}
@@ -91,12 +100,27 @@ function App() {
 				</AuthGuard>
 			</LookupsProvider>
 		</AuthProvider>
+		</MemberVaultProvider>
 	);
 }
 
 // Auth guard to show login if not authenticated
 function AuthGuard({ children }: { children: React.ReactNode }) {
 	const { user, currentPlatoon, loading } = useAuth();
+	const vault = useMemberVault();
+	useEffect(() => {
+		// Whenever the active platoon changes (from /verify on mount, or
+		// switchPlatoon, or join), re-bind the member vault so
+		// `useMemberVault().platoonKey` reflects the current platoon's
+		// master key. If the keypair isn't unlocked yet (page reload after
+		// session-cookie auth), bind will resolve to 'locked' and the user
+		// will be prompted to unlock when they touch encrypted content.
+		(async () => {
+			await vault.bindPlatoon(currentPlatoon?.id ?? null);
+		})();
+		// vault.bindPlatoon is stable (useCallback); referenced via vault.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [currentPlatoon?.id]);
 
 	if (loading) {
 		return (
@@ -128,14 +152,32 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 	}
 
 	if (!user) {
+		// Allow the unauthenticated recovery flow at /recover-vault. The
+		// rest of the app still routes through AuthPage when no session.
+		if (
+			typeof window !== 'undefined' &&
+			window.location.pathname.startsWith('/recover-vault')
+		) {
+			return <RecoverVault />;
+		}
 		return <AuthPage />;
 	}
 
 	if (!currentPlatoon) {
-		return <NoPlatoonPage />;
+		return (
+			<>
+				<Watermark />
+				<NoPlatoonPage />
+			</>
+		);
 	}
 
-	return <>{children}</>;
+	return (
+		<>
+			<Watermark />
+			{children}
+		</>
+	);
 }
 
 // Wrapper component for Activity Log page

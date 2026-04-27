@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger.js';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -18,10 +19,10 @@ function safeParse<T>(raw: string | null | undefined, fallback: T): T {
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const convoys = await prisma.convoyItinerary.findMany({
+		const convoys = await withPlatoonContext(req, tx => tx.convoyItinerary.findMany({
 			where: { platoonId },
 			orderBy: { createdAt: 'desc' },
-		});
+		}));
 
 		// Parse JSON fields for each convoy. Malformed JSON in any single row
 		// must not break the whole list response; fall back to safe defaults.
@@ -50,9 +51,9 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 router.get('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const convoy = await prisma.convoyItinerary.findUnique({
-			where: { platoonId, id: req.params.id },
-		});
+		const convoy = await withPlatoonContext(req, tx =>
+			tx.convoyItinerary.findUnique({ where: { platoonId, id: req.params.id } }),
+		);
 
 		if (!convoy) {
 			return res.status(404).json({ error: 'Convoy itinerary not found' });
@@ -210,9 +211,9 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const convoy = await prisma.convoyItinerary.findUnique({
-			where: { platoonId, id: req.params.id },
-		});
+		const convoy = await withPlatoonContext(req, tx =>
+			tx.convoyItinerary.findUnique({ where: { platoonId, id: req.params.id } }),
+		);
 
 		if (!convoy) {
 			return res.status(404).json({ error: 'Convoy itinerary not found' });

@@ -1,0 +1,126 @@
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly run picks up advisories published after the last push.
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  npm-audit:
+    name: npm audit (high+)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install (no scripts)
+        run: npm ci --ignore-scripts
+      - name: npm audit (production deps, fail on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+
+  gitleaks:
+    name: gitleaks secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Run gitleaks directly instead of gitleaks/gitleaks-action@v2.
+      # The official action gates the v2 binary behind a
+      # GITLEAKS_LICENSE for organisation repos, which is a paid
+      # commercial product. The OSS gitleaks binary itself is free
+      # under the MIT licence.
+      - name: Install gitleaks
+        run: |
+          curl -fsSL \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | sudo tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+      - name: Scan repository history
+        run: gitleaks detect --redact -v --exit-code 1 --config .gitleaks.toml
+
+  codeql:
+    name: CodeQL JS/TS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      # Resolve deps so CodeQL's TS extractor can follow imports through
+      # node_modules. --ignore-scripts skips postinstall code paths that
+      # CodeQL doesn't need.
+      - run: npm ci --ignore-scripts
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          # JS/TS extraction is lexical, no compile required. Telling
+          # CodeQL explicitly avoids the legacy autobuilder's npm-build
+          # attempt, which can fail on type errors unrelated to security.
+          build-mode: none
+      # Step-level continue-on-error so the check stays green even if
+      # SARIF upload fails (private repo without GitHub Advanced
+      # Security) or a query times out. Findings still print to the
+      # job log. Promote back to a hard gate once GHAS is enabled.
+      - uses: github/codeql-action/analyze@v3
+        continue-on-error: true
+        with:
+          category: '/language:javascript-typescript'
+
+  npm-audit-dev:
+    name: npm audit (dev, advisory-only)
+    runs-on: ubuntu-latest
+    # Dev-dep advisories don't ship to users, but they can still
+    # compromise CI runners that build releases. Surface them in the
+    # job log; never fail the build (the prod-only npm-audit job above
+    # is the gating check).
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - name: npm audit (dev, advisory-only — never fails)
+        run: npm audit --include=dev --audit-level=moderate || true
+
+  preflight:
+    name: security-check.sh dry-run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke-check the deployment script
+        run: |
+          # Run the deployment guard against the example env so the
+          # check itself can't bit-rot. We expect it to FAIL because
+          # there is no real .env.production checked in — failure
+          # means the script ran and reported errors as designed.
+          if bash scripts/security-check.sh; then
+            echo "::error::security-check.sh passed against the example env — that should be impossible."
+            exit 1
+          fi
+          echo "OK: security-check.sh fails fast on placeholder env (expected)."
+
+  typecheck:
+    name: tsc + vitest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate
+      - run: npm run build:check
+      - run: npm test

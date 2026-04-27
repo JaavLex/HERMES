@@ -21,12 +21,148 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  // E2EE keypair (per-member wrapping vault).
+  // - publicKey: base64 X25519 public key. Anyone can wrap content keys to it.
+  // - encryptedPrivateKey: base64 ciphertext of the X25519 private key,
+  //   encrypted client-side with a key derived from the user's password
+  //   via Argon2id(password, vaultSalt). Server cannot decrypt.
+  // - encPrivateKeyNonce: base64 24-byte XChaCha20-Poly1305 nonce.
+  // - vaultSalt: base64 16-byte salt for the password→vaultKey KDF.
+  //   Per-user random; required to make the same password yield different
+  //   vault keys per account.
+  // - encPrivateKeyVersion: schema version for future KDF/algorithm migrations.
+  publicKey            String?
+  encryptedPrivateKey  String?
+  encPrivateKeyNonce   String?
+  vaultSalt            String?
+  encPrivateKeyVersion Int      @default(0)
+
+  // Optional Shamir-escrow recovery package. The recovery key is split
+  // T-of-N client-side; shards go to trusted custodians out-of-band. If
+  // the user forgets their password, T custodians can pool their shards
+  // to reconstruct the recovery key and decrypt this blob.
+  recoveryBlob         String?
+  recoveryNonce        String?
+  recoveryThreshold    Int?
+  recoveryShardCount   Int?
+
+  // TOTP (RFC 6238) two-factor.
+  //   - totpSecret: AES-256-GCM-encrypted base32 secret. Wrap key derived
+  //     from JWT_SECRET via HKDF, so a database leak alone does not yield
+  //     usable TOTP secrets.
+  //   - totpEnabled: separate flag so a user can begin enrollment (secret
+  //     stored, encrypted) and only flip enabled=true after verifying
+  //     their first code.
+  //   - totpRecoveryHashes: JSON array of Argon2id hashes for one-time
+  //     recovery codes, given to the user once at enable time.
+  totpSecret           String?
+  totpEnabled          Boolean  @default(false)
+  totpRecoveryHashes   Json?
+
+  // Login telemetry + lockout.
+  //   - lastLoginAt / lastFailedLoginAt: anomaly detection input.
+  //   - failedLoginCount: incremented on each failed verifyPassword;
+  //     cleared on success.
+  //   - lockedUntil: when set in the future, login is refused without
+  //     even checking the password (timing-safe early-out). Cleared on
+  //     successful login, by an admin, or when the wall clock passes it.
+  //   - passwordChangedAt: support for password-rotation policy and a
+  //     "force re-auth after password change" feature.
+  lastLoginAt          DateTime?
+  lastFailedLoginAt    DateTime?
+  failedLoginCount     Int      @default(0)
+  lockedUntil          DateTime?
+  passwordChangedAt    DateTime @default(now())
+
+  // Force a fresh TOTP enrollment for this account on next login.
+  // Used by the admin "rotate 2FA" action; ignored when totpEnabled is
+  // already false.
+  totpEnrollmentRequired Boolean @default(false)
+
   // Many-to-many relationship with platoons
   memberships  PlatoonMembership[]
   chatMessages ChatMessage[]
   activityLogs ActivityLog[]
+  webauthnCredentials WebAuthnCredential[]
+  platoonKeyShares    PlatoonKeyShare[]
+  refreshTokens       RefreshToken[]
 
   @@index([email])
+}
+
+// Per-session refresh-token registry. The refresh JWT carries a random
+// `jti`; we store SHA-256(jti) so a database leak does not yield a
+// usable token. Rotation: each successful /api/auth/refresh revokes the
+// presented row and issues a fresh `jti`. Replay detection: if a caller
+// presents a `jti` that is already revoked, the chain is treated as
+// compromised — every refresh token for that user is revoked
+// (`revokeAllForUser`), forcing re-authentication everywhere.
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jtiHash    String    @unique
+  parentJti  String?
+  issuedAt   DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  reason     String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// One row per (platoon, user, keyVersion). Stores the platoon master key
+// wrapped to a specific user's X25519 public key via crypto_box_seal. Only
+// that user (with the corresponding private key) can unwrap it.
+//
+// Membership change flow (deferred to a later iteration):
+//   - On member add: existing member wraps current platoon key for the
+//     newcomer's pubkey, INSERTs a new row.
+//   - On member remove: any remaining member generates a new platoon key,
+//     re-wraps for all remaining members at keyVersion+1, DELETEs all
+//     rows for the removed user across versions.
+model PlatoonKeyShare {
+  id          String   @id @default(cuid())
+  platoonId   String
+  platoon     Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Monotonic per-platoon counter. Matches Platoon.currentKeyVersion at
+  // the time this share was minted.
+  keyVersion  Int
+  // base64-encoded crypto_box_seal output: the platoon master key wrapped
+  // to this user's X25519 public key.
+  wrappedKey  String
+  createdAt   DateTime @default(now())
+
+  @@unique([platoonId, userId, keyVersion])
+  @@index([platoonId, keyVersion])
+  @@index([userId])
+}
+
+// FIDO2 / WebAuthn credentials. Each row binds one hardware key (or
+// platform authenticator like Touch ID) to a user. Login with a passkey
+// is phish-proof: the browser verifies the relying party origin before
+// asking the authenticator to sign the challenge.
+model WebAuthnCredential {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // base64url-encoded credential ID returned by the authenticator
+  credentialId   String   @unique
+  // base64url-encoded COSE public key
+  publicKey      String
+  // signature counter for clone-detection (incremented by authenticator)
+  counter        BigInt   @default(0)
+  // CSV transports hint: "usb,nfc,ble,internal"
+  transports     String?
+  // user-supplied label, e.g. "YubiKey 5C", "iPhone Touch ID"
+  name           String?
+  createdAt      DateTime @default(now())
+  lastUsedAt     DateTime @default(now())
+
+  @@index([userId])
 }
 
 model PlatoonMembership {
@@ -50,6 +186,9 @@ model Platoon {
   name           String // e.g., "Log Platoon 1"
   inviteCode     String   @unique // 6-character code for joining
   invitesEnabled Boolean  @default(true) // Can new members join?
+  // E2EE: monotonic counter incremented every time the platoon master key
+  // is rotated (e.g. on member removal). 0 means E2EE not yet initialized.
+  currentKeyVersion Int   @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -73,6 +212,7 @@ model Platoon {
   convoyItineraries ConvoyItinerary[]
   chatMessages      ChatMessage[]
   reconReports      ReconReport[]
+  keyShares         PlatoonKeyShare[]
 }
 
 model MapPoint {
@@ -131,7 +271,21 @@ model Personnel {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
+  // PII lifecycle (Swiss DSG / GDPR).
+  //   - consentAt: when the subject acknowledged data processing.
+  //   - retentionUntil: hard-delete cutoff; a scheduled job purges rows
+  //     past this date. Set on create from PERSONNEL_RETENTION_DAYS env.
+  //   - deletedAt: soft-delete tombstone for the right-to-erasure flow.
+  //     A row with deletedAt set must be excluded from every read path
+  //     (reports, exports, organigram) and physically purged after a
+  //     short grace period.
+  consentAt         DateTime?
+  retentionUntil    DateTime?
+  deletedAt         DateTime?
+
   @@index([platoonId])
+  @@index([deletedAt])
+  @@index([retentionUntil])
 }
 
 model Vehicle {
@@ -300,7 +454,10 @@ model JournalEntry {
   platoonId                String
   platoon                  Platoon  @relation(fields: [platoonId], references: [id], onDelete: Cascade)
   date                     DateTime
-  notes                    String? // Large text field
+  // Plaintext columns. Used only when encVersion=0 (legacy rows). Writes
+  // from a vault-unlocked client put all sensitive content into encPayload
+  // and leave these columns null.
+  notes                    String?
   retrospectivePersonnel   String?
   retrospectiveInstruction String?
   retrospectiveLogistics   String?
@@ -309,6 +466,12 @@ model JournalEntry {
   perspectiveInstruction   String?
   perspectiveLogistics     String?
   perspectiveConduct       String?
+  // E2EE payload: base64 ciphertext of JSON.stringify({ notes,
+  // retrospective*, perspective* }). Server cannot decrypt.
+  encPayload               String?
+  encVersion               Int      @default(0)
+  encNonce                 String?
+  keyVersion               Int      @default(0)
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 
@@ -326,8 +489,15 @@ model LogisticalOrder {
   personInChargeRank String // Rank of person in charge
   personInChargeName String // Name of person in charge
   status             OrderStatus @default(PENDING)
-  notes              String?
+  notes              String? // plaintext (legacy when encVersion=0); null when encrypted
   orderItems         String // JSON array of OrderItem
+  // E2EE: when encVersion >= 1, sensitive notes are stored ciphertext
+  // here and `notes` is null. Structured fields (status, items quantities)
+  // remain plaintext so server-side aggregation continues to work.
+  encNotes   String?
+  encVersion Int     @default(0)
+  encNonce   String?
+  keyVersion Int     @default(0)
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
 
@@ -488,7 +658,13 @@ enum Role {
   ADMIN
 }
 
-// Activity Log for tracking all system changes
+// Activity Log for tracking all system changes.
+//
+// Append-only with hash chain: each row's `entryHash` = SHA-256(prevHash || canonicalJSON(row)).
+// `seq` is a per-platoon monotonic counter so verification doesn't depend on
+// timestamp ordering. Tampering with any row invalidates every later row's
+// hash, making silent rewrites detectable. UPDATE/DELETE on this table
+// should be revoked at the DB role level in production.
 model ActivityLog {
   id          String    @id @default(cuid())
   platoonId   String
@@ -504,8 +680,14 @@ model ActivityLog {
   details     String? // JSON for extra data
   timestamp   DateTime  @default(now())
 
+  // Tamper-evidence chain (per platoon).
+  seq       BigInt @default(0)
+  prevHash  String @default("") // hex-encoded SHA-256 of previous row, or "" for genesis
+  entryHash String @default("") // hex-encoded SHA-256(prevHash || canonical_json(this row sans entryHash))
+
   @@index([platoonId])
   @@index([userId])
+  @@index([platoonId, seq])
 }
 
 enum LogModule {
@@ -562,7 +744,19 @@ model ChatMessage {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userName  String // Cached name for display
+  // Content: when encVersion=0 this is plaintext; when encVersion>=1 this
+  // is the base64-encoded XChaCha20-Poly1305 ciphertext + tag.
   message   String
+  // Encryption envelope version:
+  //   0 = plaintext (legacy)
+  //   1 = passphrase-derived shared platoon key (vault v1)
+  //   2 = per-member-wrapped platoon master key (vault v2)
+  encVersion Int     @default(0)
+  // Base64-encoded 24-byte nonce. NULL when encVersion=0.
+  encNonce   String?
+  // Which Platoon.currentKeyVersion was active when this row was encrypted.
+  // 0 for legacy / passphrase rows. >=1 for per-member-wrapped rows.
+  keyVersion Int     @default(0)
   createdAt DateTime @default(now())
 
   @@index([platoonId])
@@ -629,6 +823,16 @@ model ReconReport {
   overviewImage String? // Vue d'ensemble
   detailImage   String? // Extrait de carte / croquis plan
   mapImage      String? // Photo(s) de la zone observée
+
+  // E2EE: opaque ciphertext of all sensitive narrative columns
+  // (bprDescription, remarks, missionReceived, liaisons, capacityDuration,
+  // approcheFuite, camouflageSurete, logistique, forces, faiblesses,
+  // divers, autre, ownerContact, variantName) packed as JSON.
+  // When encVersion >= 1 the plaintext columns above are stored null.
+  encPayload String?
+  encVersion Int     @default(0)
+  encNonce   String?
+  keyVersion Int     @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -15,6 +15,11 @@ const __dirname = path.dirname(__filename);
 
 // Import routes
 import authRoutes from './routes/auth.js';
+import passkeyRoutes from './routes/passkey.js';
+import totpRoutes from './routes/totp.js';
+import printRoutes from './routes/print.js';
+import vaultKeysRoutes from './routes/vaultKeys.js';
+import vaultRecoveryRoutes from './routes/vaultRecovery.js';
 import mapRoutes from './routes/map.js';
 import personnelRoutes from './routes/personnel.js';
 import vehiclesRoutes from './routes/vehicles.js';
@@ -38,47 +43,30 @@ import adminRouter from './routes/admin/index.js';
 import lookupsRouter from './routes/lookups.js';
 import { prisma } from './utils/prisma.js';
 import { isSSERoute } from './utils/sseRoute.js';
+import { csrfProtect } from './utils/csrf.js';
 
 // Load environment variables
 config();
+
+// BigInt JSON serialization. Prisma returns bigint columns (e.g. ActivityLog.seq)
+// as native BigInt; res.json() throws "Do not know how to serialize a BigInt"
+// without this. Serialize as a string to preserve precision over JSON.
+(BigInt.prototype as unknown as { toJSON(): string }).toJSON = function () {
+	return this.toString();
+};
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const isProduction = process.env.NODE_ENV === 'production';
 
-// Security: Helmet middleware for security headers
-// 'unsafe-inline' for scripts is only allowed in development for Vite's HMR
-// runtime. The production bundle is fully external, so we drop it there.
-const scriptSrc: string[] = isProduction
-	? ["'self'"]
-	: ["'self'", "'unsafe-inline'"];
+// Security: Helmet for non-CSP headers + a custom CSP middleware so we can
+// inject a per-request nonce. Helmet 8 dropped function-valued directives,
+// so we set the CSP header ourselves.
+import crypto from 'node:crypto';
+
 app.use(
 	helmet({
-		contentSecurityPolicy: {
-			directives: {
-				defaultSrc: ["'self'"],
-				scriptSrc,
-				styleSrc: ["'self'", "'unsafe-inline'"],
-				imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
-				connectSrc: [
-					"'self'",
-					'https://nominatim.openstreetmap.org',
-					'https://api.open-meteo.com',
-					'https://*.tile.openstreetmap.org',
-					'https://router.project-osrm.org',
-					'https://routing.openstreetmap.de',
-					'https://overpass-api.de',
-				],
-				fontSrc: ["'self'", 'data:'],
-				objectSrc: ["'none'"],
-				mediaSrc: ["'self'"],
-				frameSrc: ["'none'"],
-				frameAncestors: ["'none'"],
-				baseUri: ["'self'"],
-				formAction: ["'self'"],
-				upgradeInsecureRequests: isProduction ? [] : null,
-			},
-		},
+		contentSecurityPolicy: false, // we set this ourselves below
 		crossOriginEmbedderPolicy: false,
 		crossOriginOpenerPolicy: { policy: 'same-origin' },
 		crossOriginResourcePolicy: { policy: 'same-origin' },
@@ -86,8 +74,46 @@ app.use(
 		strictTransportSecurity: isProduction
 			? { maxAge: 63072000, includeSubDomains: true, preload: true }
 			: false,
-	})
+	}),
 );
+
+// Per-request nonce + CSP header. Vite's prod bundle emits only external
+// <script src> tags, so 'self' is sufficient there; the nonce is still
+// generated and exposed via res.locals.cspNonce for any future inline use
+// (e.g. server-rendered bootstrap script). Dev allows 'unsafe-inline' for
+// Vite's HMR client.
+app.use((_req, res, next) => {
+	const nonce = crypto.randomBytes(16).toString('base64');
+	(res.locals as Record<string, string>).cspNonce = nonce;
+
+	const scriptSrc = isProduction
+		? `'self' 'nonce-${nonce}'`
+		: `'self' 'nonce-${nonce}' 'unsafe-inline'`;
+
+	const directives = [
+		`default-src 'self'`,
+		`script-src ${scriptSrc}`,
+		`style-src 'self' 'unsafe-inline'`,
+		`img-src 'self' data: https: blob:`,
+		`connect-src 'self' https://nominatim.openstreetmap.org https://api.open-meteo.com https://*.tile.openstreetmap.org https://router.project-osrm.org https://routing.openstreetmap.de https://overpass-api.de`,
+		`font-src 'self' data:`,
+		`object-src 'none'`,
+		`media-src 'self'`,
+		`frame-src 'none'`,
+		`frame-ancestors 'none'`,
+		`base-uri 'self'`,
+		`form-action 'self'`,
+	];
+	if (isProduction) {
+		directives.push(`upgrade-insecure-requests`);
+		// Trusted Types: block unsafe DOM sinks (innerHTML etc.) unless the
+		// caller goes through a registered policy. See src/main.tsx for the
+		// matching client-side policy registration.
+		directives.push(`require-trusted-types-for 'script'`);
+	}
+	res.setHeader('Content-Security-Policy', directives.join('; '));
+	next();
+});
 
 // Extra security headers not covered by Helmet defaults
 app.use((_req, res, next) => {
@@ -139,10 +165,11 @@ if (isProduction) {
 	app.use(morgan('dev'));
 }
 
-// Rate limiting
+// Rate limiting. The auth router has a tighter per-(email,IP) limiter on
+// /login (see routes/auth.ts), so this is the coarse outer guard.
 const generalLimiter = rateLimit({
 	windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000'), // 15 minutes
-	max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000'), // Increased from 100 to 1000
+	max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000'),
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: 'Too many requests from this IP, please try again later.',
@@ -150,7 +177,7 @@ const generalLimiter = rateLimit({
 
 const authLimiter = rateLimit({
 	windowMs: parseInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS || '900000'), // 15 minutes
-	max: parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || '20'), // Increased from 5 to 20
+	max: parseInt(process.env.AUTH_RATE_LIMIT_MAX_REQUESTS || '10'),
 	standardHeaders: true,
 	legacyHeaders: false,
 	message: 'Too many authentication attempts, please try again later.',
@@ -187,15 +214,26 @@ app.use(
 app.use(cookieParser());
 // Per-route bigger body limit for endpoints carrying GeoJSON. Mounted
 // before the global parser so it runs first; the global parser then no-ops
-// because express.json marks the request as already parsed.
-app.use('/api/convoys', express.json({ limit: '10mb' }));
-app.use('/api/routes', express.json({ limit: '10mb' }));
+// because express.json marks the request as already parsed. 2 MB is large
+// enough for realistic convoy/route polylines but well below RAM-amp DoS
+// territory.
+app.use('/api/convoys', express.json({ limit: '2mb' }));
+app.use('/api/routes', express.json({ limit: '2mb' }));
 // Tight global body-size cap.
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
+// CSRF double-submit. Mounted after cookies+body so the middleware can
+// read req.cookies.csrf, before any state-changing route.
+app.use('/api', csrfProtect);
+
 // Auth routes (public)
 app.use('/api/auth', authRoutes);
+app.use('/api/auth/passkey', passkeyRoutes);
+app.use('/api/auth/totp', totpRoutes);
+app.use('/api/print', printRoutes);
+app.use('/api/vault', vaultKeysRoutes);
+app.use('/api/vault-recovery', vaultRecoveryRoutes);
 
 // Protected routes (require authentication) - we'll add auth middleware later
 app.use('/api/points', mapRoutes);
@@ -235,23 +273,69 @@ app.get('/api/health', (req, res) => {
 	});
 });
 
+// Metrics endpoint for Prometheus. Bound to localhost-only so the scrape
+// has to come from a sibling container or an SSH tunnel; never expose this
+// publicly. If the deployment requires remote scraping, front it with mTLS
+// or a token-aware sidecar instead of opening the bare endpoint. Must be
+// registered BEFORE the SPA fallback below — otherwise '*' would swallow
+// /metrics and return index.html.
+app.get('/metrics', (req, res) => {
+	const remote = req.socket.remoteAddress ?? '';
+	const isLocal =
+		remote === '127.0.0.1' ||
+		remote === '::1' ||
+		remote === '::ffff:127.0.0.1';
+	if (!isLocal) {
+		return res.status(404).end();
+	}
+	res.set('Content-Type', 'text/plain');
+	res.send('# HELP hermes_up Server status\n# TYPE hermes_up gauge\nhermes_up 1\n');
+});
+
 // SPA fallback - serve index.html for all non-API routes
 app.get('*', (req, res) => {
 	res.sendFile(path.join(distPath, 'index.html'));
 });
 
-// Metrics endpoint for Prometheus (optional)
-app.get('/metrics', (req, res) => {
-	// Add Prometheus metrics here if needed
-	res.set('Content-Type', 'text/plain');
-	res.send('# HELP hermes_up Server status\n# TYPE hermes_up gauge\nhermes_up 1\n');
-});
-
 // Error handling middleware. Always log full error server-side; never return
 // stack traces to the client (even in dev — staging deploys are routinely
 // exposed and the stack reveals internal paths and dependency versions).
-app.use((err: any, _req: any, res: any, _next: any) => {
-	console.error('Error:', err);
+//
+// Never log the request body verbatim: Express will pass through to this
+// handler bodies that may contain passwords, recovery codes, vault keys, or
+// TOTP secrets. Log the route, the error message, and the stack only.
+const SENSITIVE_BODY_FIELDS = new Set([
+	'password',
+	'newPassword',
+	'oldPassword',
+	'currentPassword',
+	'passwordHash',
+	'recoveryCode',
+	'totpToken',
+	'totpSecret',
+	'token',
+	'refreshToken',
+	'sudoToken',
+	'inviteCode',
+	'apiKey',
+	'secret',
+]);
+function redactBody(body: unknown): unknown {
+	if (!body || typeof body !== 'object') return body;
+	const out: Record<string, unknown> = {};
+	for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
+		out[k] = SENSITIVE_BODY_FIELDS.has(k) ? '[redacted]' : v;
+	}
+	return out;
+}
+app.use((err: any, req: any, res: any, _next: any) => {
+	console.error('Error:', {
+		method: req?.method,
+		path: req?.originalUrl,
+		message: err?.message,
+		stack: err?.stack,
+		body: redactBody(req?.body),
+	});
 	const safeMessage = isProduction
 		? 'An error occurred processing your request'
 		: err?.message || 'Internal server error';

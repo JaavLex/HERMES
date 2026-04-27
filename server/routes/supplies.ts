@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -9,10 +10,10 @@ const router = express.Router();
 router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const supplies = await prisma.supply.findMany({
+		const supplies = await withPlatoonContext(req, tx => tx.supply.findMany({
 			where: { platoonId },
 			orderBy: [{ natoClass: 'asc' }, { name: 'asc' }],
-		});
+		}));
 		res.json(supplies);
 	} catch (error) {
 		console.error('Error fetching supplies:', error);
@@ -25,10 +26,10 @@ router.get('/class/:natoClass', authenticateToken, async (req: AuthRequest, res)
 	try {
 		const platoonId = getPlatoonId(req);
 		const { natoClass } = req.params;
-		const supplies = await prisma.supply.findMany({
+		const supplies = await withPlatoonContext(req, tx => tx.supply.findMany({
 			where: { platoonId, natoClass: natoClass as any },
 			orderBy: { name: 'asc' },
-		});
+		}));
 		res.json(supplies);
 	} catch (error) {
 		console.error('Error fetching supplies by class:', error);
@@ -40,10 +41,10 @@ router.get('/class/:natoClass', authenticateToken, async (req: AuthRequest, res)
 router.get('/low-stock', authenticateToken, async (req: AuthRequest, res) => {
 	try {
 		const platoonId = getPlatoonId(req);
-		const supplies = await prisma.supply.findMany({
+		const supplies = await withPlatoonContext(req, tx => tx.supply.findMany({
 			where: { platoonId },
 			orderBy: { name: 'asc' },
-		});
+		}));
 		// Filter in memory since Prisma doesn't support comparing two columns directly
 		const lowStock = supplies.filter(s => s.minLevel && s.quantity < s.minLevel);
 		res.json(lowStock);
@@ -59,7 +60,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { natoClass, name, quantity, unit, description, minLevel } = req.body;
 
-		const supply = await prisma.supply.create({
+		const supply = await withPlatoonContext(req, tx => tx.supply.create({
 			data: {
 				platoonId,
 				natoClass,
@@ -69,7 +70,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res) => {
 				description,
 				minLevel: minLevel ? parseFloat(minLevel) : null,
 			},
-		});
+		}));
 
 		await logActivity({
 			userId: req.user?.userId,
@@ -97,7 +98,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const { id } = req.params;
 		const { natoClass, name, quantity, unit, description, minLevel } = req.body;
 
-		const supply = await prisma.supply.update({
+		const supply = await withPlatoonContext(req, tx => tx.supply.update({
 			where: { platoonId, id },
 			data: {
 				natoClass,
@@ -112,7 +113,7 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
 							: null
 						: undefined,
 			},
-		});
+		}));
 
 		await logActivity({
 			userId: req.user?.userId,
@@ -143,10 +144,10 @@ router.patch('/:id', authenticateToken, async (req: AuthRequest, res) => {
 			updates.quantity = parseFloat(req.body.quantity);
 		}
 
-		const supply = await prisma.supply.update({
+		const supply = await withPlatoonContext(req, tx => tx.supply.update({
 			where: { platoonId, id },
 			data: updates,
-		});
+		}));
 
 		res.json(supply);
 	} catch (error) {
@@ -161,10 +162,10 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
 		const platoonId = getPlatoonId(req);
 		const { id } = req.params;
 
-		const supply = await prisma.supply.findUnique({ where: { platoonId, id } });
-
-		await prisma.supply.delete({
-			where: { platoonId, id },
+		const supply = await withPlatoonContext(req, async tx => {
+			const found = await tx.supply.findUnique({ where: { platoonId, id } });
+			await tx.supply.delete({ where: { platoonId, id } });
+			return found;
 		});
 
 		if (supply) {

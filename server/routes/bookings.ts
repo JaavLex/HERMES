@@ -2,6 +2,7 @@ import express from 'express';
 import { logActivity } from '../utils/activityLogger';
 import { prisma } from '../utils/prisma.js';
 import { authenticateToken, getPlatoonId, type AuthRequest } from '../utils/auth.js';
+import { withPlatoonContext } from '../utils/platoonContext.js';
 
 const router = express.Router();
 
@@ -229,13 +230,13 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 			today.setHours(0, 0, 0, 0);
 			where.endDate = { gte: today };
 		}
-		const bookings = await prisma.vehicleBooking.findMany({
+		const bookings = await withPlatoonContext(req, tx => tx.vehicleBooking.findMany({
 			where,
 			include: {
 				vehicle: true,
 			},
 			orderBy: [{ startDate: 'asc' }, { startTime: 'asc' }],
-		});
+		}));
 
 		res.json(bookings);
 	} catch (error) {
