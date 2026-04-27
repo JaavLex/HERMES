@@ -54,9 +54,9 @@ jobs:
     name: npm audit (dev, advisory-only)
     runs-on: ubuntu-latest
     # Dev-dep advisories don't ship to users, but they can still
-    # compromise CI runners that build releases. Surface them without
-    # failing the build.
-    continue-on-error: true
+    # compromise CI runners that build releases. Surface them in the
+    # job log; never fail the build (the prod-only npm-audit job above
+    # is the gating check).
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,7 +64,8 @@ jobs:
           node-version: '20'
           cache: 'npm'
       - run: npm ci --ignore-scripts
-      - run: npm audit --include=dev --audit-level=moderate
+      - name: npm audit (dev, advisory-only — never fails)
+        run: npm audit --include=dev --audit-level=moderate || true
 
   preflight:
     name: security-check.sh dry-run

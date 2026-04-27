@@ -33,10 +33,17 @@ paths = [
   '''libsodium-wrappers''',
   # Demo seed creds are intentionally weak — they only run in dev-mode.
   '''^prisma/seed\.ts$''',
+  # Vitest config + setup use a fixed 64-hex JWT_SECRET so the auth
+  # boot-time check (>=32 chars) does not reject the test environment.
+  # The value never reaches any deployed environment.
+  '''^vitest\.config\.ts$''',
+  '''^server/__tests__/''',
 ]
 regexes = [
   # The "DEV2026" platoon invite code is documented in README and seed.
   '''DEV2026''',
   # `admin1234` / `user1234` are documented dev seeds.
   '''(admin|user)1234''',
+  # HIBP example password used in README test plan.
+  '''qwerty123456''',
 ]
