@@ -37,6 +37,21 @@ vi.mock('../utils/auth', async () => {
   };
 });
 
+// Stub the sudo gate. The self-delete-prevention test exists to prove the
+// route's own guard, not the sudo middleware (which has its own coverage).
+// Without this, every state-changing admin call would 403 before reaching
+// the route handler.
+vi.mock('../utils/sudoMode', async () => {
+  const actual = await vi.importActual<typeof import('../utils/sudoMode')>(
+    '../utils/sudoMode',
+  );
+  return {
+    ...actual,
+    requireSudo: (_req: any, _res: any, next: any) => next(),
+    verifySudoToken: () => true,
+  };
+});
+
 // Import AFTER mocks are set up
 const { default: adminRouter } = await import('../routes/admin/index');
 

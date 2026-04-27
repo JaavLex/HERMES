@@ -1,9 +1,24 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import express from 'express';
 import compression from 'compression';
-import logStreamRouter from '../routes/logStream';
-import { isSSERoute } from '../utils/sseRoute';
+
+// Bypass auth + admin gates: this suite only exercises the compression
+// filter, not access control. Without these stubs the SSE handler is
+// never reached because authenticateToken short-circuits with 401.
+vi.mock('../utils/auth', async () => {
+  const actual = await vi.importActual<typeof import('../utils/auth')>('../utils/auth');
+  return {
+    ...actual,
+    authenticateToken: (_req: any, _res: any, next: any) => next(),
+  };
+});
+vi.mock('../utils/requireAdmin', () => ({
+  requireAdmin: (_req: any, _res: any, next: any) => next(),
+}));
+
+const { default: logStreamRouter } = await import('../routes/logStream');
+const { isSSERoute } = await import('../utils/sseRoute');
 
 function buildApp() {
   const app = express();
