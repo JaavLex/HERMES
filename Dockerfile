@@ -1,5 +1,5 @@
 # HERMES Production Dockerfile
-FROM node:20-alpine AS builder
+FROM node:26-alpine AS builder
 
 # Build dependencies (some npm packages compile native modules)
 RUN apk add --no-cache python3 make g++
@@ -24,7 +24,7 @@ RUN npx prisma generate
 RUN npm run build && npm run build:server
 
 # Production stage
-FROM node:20-alpine
+FROM node:26-alpine
 
 RUN apk add --no-cache dumb-init curl
 
